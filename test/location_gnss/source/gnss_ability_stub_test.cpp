@@ -524,6 +524,47 @@ HWTEST_F(GnssAbilityStubTest, GnssAbilityStubTestInit001, TestSize.Level1)
     LBSLOGI(GNSS, "[GnssAbilityStubTest] GnssAbilityStubTestInit001 end");
 }
 
+HWTEST_F(GnssAbilityStubTest, GnssAbilityStubExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityStubTest, GnssAbilityStubExtTest001, TestSize.Level1";
+    auto gnssAbilityStub = sptr<MockGnssAbilityStub>(new (std::nothrow) MockGnssAbilityStub());
+    ASSERT_NE(gnssAbilityStub, nullptr);
+    std::vector<uint32_t> codes = {
+        static_cast<uint32_t>(GnssInterfaceCode::IS_SUPPORT_GPS),
+        static_cast<uint32_t>(GnssInterfaceCode::IS_SUPPORT_GEOFENCE),
+        static_cast<uint32_t>(GnssInterfaceCode::IS_SUPPORT_BATCHING),
+        static_cast<uint32_t>(GnssInterfaceCode::IS_FUSION_FENCE_SUPPORTED),
+        static_cast<uint32_t>(GnssInterfaceCode::ADD_FUSION_FENCE),
+        static_cast<uint32_t>(GnssInterfaceCode::REMOVE_FUSION_FENCE),
+    };
+    for (auto code : codes) {
+        MessageParcel parcel;
+        parcel.WriteInterfaceToken(GnssAbilityProxy::GetDescriptor());
+        MessageParcel reply;
+        MessageOption option;
+        gnssAbilityStub->OnRemoteRequest(code, parcel, reply, option);
+    }
+    GnssStatusCallbackDeathRecipient statusRecipient;
+    NmeaCallbackDeathRecipient nmeaRecipient;
+    CachedLocationCallbackDeathRecipient cachedRecipient;
+    GnssGeofenceCallbackDeathRecipient geofenceRecipient;
+    EXPECT_NE(nullptr, gnssAbilityStub);
+}
+
+HWTEST_F(GnssAbilityStubTest, GnssAbilityProxyExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityStubTest, GnssAbilityProxyExtTest001, TestSize.Level1";
+    auto gnssAbilityStub = sptr<MockGnssAbilityStub>(new (std::nothrow) MockGnssAbilityStub());
+    ASSERT_NE(gnssAbilityStub, nullptr);
+    GnssAbilityProxy proxy(gnssAbilityStub->AsObject());
+    proxy.IsSupportGps();
+    proxy.IsSupportGeofence();
+    proxy.IsSupportBatching();
+    std::map<int, std::shared_ptr<Geofence>> fenceMap;
+    proxy.GetActiveGeoFences("bundleName", fenceMap);
+    EXPECT_TRUE(true);
+}
+
 }  // namespace Location
 }  // namespace OHOS
 #endif // FEATURE_GNSS_SUPPORT

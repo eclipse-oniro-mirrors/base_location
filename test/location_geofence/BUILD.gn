@@ -22,6 +22,7 @@ ohos_unittest("GeofenceSdkTest") {
     "$LOCATION_ROOT_DIR/test/location_geofence/source/geofence_sdk_test.cpp",
     "$LOCATION_ROOT_DIR/test/location_geofence/source/location_gnss_geofence_callback_host_test.cpp",
     "$LOCATION_ROOT_DIR/test/location_geofence/source/geofence_request_test.cpp",
+    "$LOCATION_ROOT_DIR/test/location_geofence/source/fusion_fence_request_test.cpp",
   ]
 
   include_dirs = [ "$LOCATION_ROOT_DIR/test/location_geofence/include" ]
@@ -30,6 +31,7 @@ ohos_unittest("GeofenceSdkTest") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
     blocklist = "./../../cfi_blocklist.txt"
   }
   branch_protector_ret = "pac_ret"
@@ -53,7 +55,6 @@ ohos_unittest("GeofenceSdkTest") {
     "bundle_framework:appexecfwk_core",
     "c_utils:utils",
     "common_event_service:cesfwk_innerkits",
-    "config_policy:configpolicy_util",
     "data_share:datashare_common",
     "data_share:datashare_consumer",
     "hilog:libhilog",

@@ -310,5 +310,13 @@ HWTEST_F(WorkRecordTest, GetTimeInterval001, TestSize.Level1)
     EXPECT_EQ("", workrecord->GetUuid(-1));
     LBSLOGI(LOCATOR, "[WorkRecordTest] GetTimeInterval001 end");
 }
+
+HWTEST_F(WorkRecordTest, GetPackageNameByUuid001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "WorkRecordTest, GetPackageNameByUuid001, TestSize.Level1";
+    auto workrecord = std::make_unique<WorkRecord>();
+    workrecord->GetPackageNameByUuid("uuid");
+    EXPECT_NE(nullptr, workrecord);
+}
 } // namespace Location
 } // namespace OHOS

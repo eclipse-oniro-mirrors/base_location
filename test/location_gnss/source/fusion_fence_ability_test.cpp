@@ -1,17 +1,17 @@
 /*
-* Copyright (C) 2026 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (C) 2026 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #ifdef FEATURE_GNSS_SUPPORT
 #include "fusion_fence_ability_test.h"
@@ -98,8 +98,7 @@ std::shared_ptr<FusionFenceRequest> CreateFusionFenceRequest(
     request->SetFenceType(fenceType);
     request->SetScene(FusionFenceScene::AIRPORT);
     request->SetMonitorTransitionEvents(1);
-    int64_t expirationMs = 1000;
-    request->SetExpirationMs(expirationMs);
+    request->SetExpirationMs(1000);
     return request;
 }
 
@@ -338,6 +337,7 @@ HWTEST_F(FusionFenceAbilityTest, ExecuteFusionFenceProcess_NullRequest, TestSize
     std::shared_ptr<FusionFenceRequest> request = nullptr;
     auto result = FusionFenceAbility::GetInstance()->ExecuteFusionFenceProcess(
         request, static_cast<int>(GnssInterfaceCode::ADD_FUSION_FENCE));
+    LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_NullRequest result=%{public}d", result);
     LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_NullRequest end");
 }
 
@@ -348,6 +348,7 @@ HWTEST_F(FusionFenceAbilityTest, ExecuteFusionFenceProcess_AddFusionFence, TestS
     auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
     auto result = FusionFenceAbility::GetInstance()->ExecuteFusionFenceProcess(
         request, static_cast<int>(GnssInterfaceCode::ADD_FUSION_FENCE));
+    LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_AddFusionFence result=%{public}d", result);
     LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_AddFusionFence end");
 }
 
@@ -358,6 +359,7 @@ HWTEST_F(FusionFenceAbilityTest, ExecuteFusionFenceProcess_RemoveFusionFence, Te
     auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
     auto result = FusionFenceAbility::GetInstance()->ExecuteFusionFenceProcess(
         request, static_cast<int>(GnssInterfaceCode::REMOVE_FUSION_FENCE));
+    LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_RemoveFusionFence result=%{public}d", result);
     LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_RemoveFusionFence end");
 }
 
@@ -399,6 +401,267 @@ HWTEST_F(FusionFenceAbilityTest, FusionFenceAbility_GetInstance, TestSize.Level1
     auto instance2 = FusionFenceAbility::GetInstance();
     EXPECT_EQ(instance1, instance2);
     LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] FusionFenceAbility_GetInstance end");
+}
+
+HWTEST_F(FusionFenceAbilityTest, FusionFenceHandlerExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, FusionFenceHandlerExtTest001, TestSize.Level1";
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<FusionFenceHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    for (auto& item : handler->fusionFenceEventProcessMap_) {
+        auto event = AppExecFwk::InnerEvent::Get(item.first, 0);
+        handler->ProcessEvent(event);
+    }
+    EXPECT_FALSE(handler->fusionFenceEventProcessMap_.empty());
+    FusionFenceCallbackDeathRecipient recipient;
+    EXPECT_NE(nullptr, handler);
+}
+/*
+ * @tc.name: fusionFenceHasDuplicateInListBranches003
+ * @tc.desc: cover HasDuplicateAddFusionFenceRequest hit branch by pre-populating the request list.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceHasDuplicateInListBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceHasDuplicateInListBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
+    ability->fusionFenceRequestList_.push_back(request);
+    EXPECT_TRUE(ability->HasDuplicateAddFusionFenceRequest(request));
+    ability->fusionFenceRequestList_.clear();
+}
+
+/*
+ * @tc.name: fusionFenceIsExistsInListBranches003
+ * @tc.desc: cover IsFusionFenceExists hit branch by pre-populating the request list.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceIsExistsInListBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceIsExistsInListBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
+    ability->fusionFenceRequestList_.push_back(request);
+    EXPECT_TRUE(ability->IsFusionFenceExists(TEST_IDENTIFIER));
+    ability->fusionFenceRequestList_.clear();
+}
+
+/*
+ * @tc.name: fusionFenceCheckFenceLimitTotalExceedBranches003
+ * @tc.desc: cover CheckFenceLimit total gnss count exceed branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceCheckFenceLimitTotalExceedBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceCheckFenceLimitTotalExceedBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    ability->totalGnssFenceCount_ = 1000;
+    auto request = CreateFusionFenceRequestWithGnss(TEST_IDENTIFIER, TEST_BUNDLE_NAME, 1);
+    LocationErrCode ret = ability->CheckFenceLimit(request);
+    EXPECT_EQ(ERRCODE_GEOFENCE_EXCEED_MAXIMUM, ret);
+    ability->totalGnssFenceCount_ = 0;
+}
+
+/*
+ * @tc.name: fusionFenceCheckFenceLimitOneAppExceedBranches003
+ * @tc.desc: cover CheckFenceLimit per-app gnss count exceed branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceCheckFenceLimitOneAppExceedBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceCheckFenceLimitOneAppExceedBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    ability->totalGnssFenceCount_ = 0;
+    ability->gnssFenceCountMap_[TEST_BUNDLE_NAME] = 100;
+    auto request = CreateFusionFenceRequestWithGnss(TEST_IDENTIFIER, TEST_BUNDLE_NAME, 1);
+    LocationErrCode ret = ability->CheckFenceLimit(request);
+    EXPECT_EQ(ERRCODE_GEOFENCE_EXCEED_MAXIMUM, ret);
+    ability->gnssFenceCountMap_.erase(TEST_BUNDLE_NAME);
+}
+
+/*
+ * @tc.name: fusionFenceAddRemoveFenceCountBranches003
+ * @tc.desc: cover AddFenceCount and RemoveFenceCount map hit / underflow branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceAddRemoveFenceCountBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceAddRemoveFenceCountBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    ability->gnssFenceCountMap_.clear();
+    ability->totalGnssFenceCount_ = 0;
+    auto request = CreateFusionFenceRequestWithGnss(TEST_IDENTIFIER, TEST_BUNDLE_NAME, 2);
+    ability->AddFenceCount(request);
+    EXPECT_GE(ability->GetGnssFenceCount(), 2u);
+    EXPECT_GE(ability->GetGnssFenceCountForOneApp(TEST_BUNDLE_NAME), 2);
+    ability->RemoveFenceCount(request);
+    EXPECT_EQ(0, ability->GetGnssFenceCountForOneApp(TEST_BUNDLE_NAME));
+    ability->gnssFenceCountMap_[TEST_BUNDLE_NAME] = 1;
+    ability->totalGnssFenceCount_ = 2;
+    ability->RemoveFenceCount(request);
+    EXPECT_EQ(0, ability->GetGnssFenceCountForOneApp(TEST_BUNDLE_NAME));
+    ability->gnssFenceCountMap_.clear();
+    ability->totalGnssFenceCount_ = 0;
+}
+
+/*
+ * @tc.name: fusionFenceRemoveNotExistBranches003
+ * @tc.desc: cover RemoveFusionFence branches when the identifier is not registered.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceRemoveNotExistBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceRemoveNotExistBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    ability->fusionFenceRequestList_.clear();
+    auto request = CreateFusionFenceRequest("not_exist_identifier_003", TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
+    LocationErrCode ret = ability->RemoveFusionFence(request);
+    EXPECT_TRUE(ret == ERRCODE_GEOFENCE_INCORRECT_ID || ret == ERRCODE_NOT_SUPPORTED ||
+        ret == ERRCODE_SERVICE_UNAVAILABLE);
+}
+
+/*
+ * @tc.name: fusionFenceReportEventFoundNullCallbackBranches003
+ * @tc.desc: cover ReportFusionFenceEvent match branch when the transition callback is null.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceReportEventFoundNullCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceReportEventFoundNullCallbackBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    ability->fusionFenceRequestList_.clear();
+    auto request = CreateFusionFenceRequest("event_identifier_003", TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
+    request->SetScene(FusionFenceScene::AIRPORT);
+    request->SetTransitionCallback(nullptr);
+    ability->fusionFenceRequestList_.push_back(request);
+    FusionFenceTransition transition;
+    transition.identifier = "event_identifier_003";
+    transition.scene = FusionFenceScene::AIRPORT;
+    transition.transitionEvent = GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER;
+    ability->ReportFusionFenceEvent(transition);
+    EXPECT_FALSE(ability->fusionFenceRequestList_.empty());
+    ability->fusionFenceRequestList_.clear();
+}
+
+/*
+ * @tc.name: fusionFenceReportOperateResultNullCallbackBranches003
+ * @tc.desc: cover ReportOperateResult branch when the request has no transition callback.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceReportOperateResultNullCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceReportOperateResultNullCallbackBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
+    request->SetTransitionCallback(nullptr);
+    ability->ReportOperateResult(request, GnssGeofenceOperateType::GNSS_GEOFENCE_OPT_TYPE_ADD, ERRCODE_SUCCESS);
+    EXPECT_NE(nullptr, request);
+}
+
+/*
+ * @tc.name: fusionFenceGetRequestFoundBranches003
+ * @tc.desc: cover GetFusionFenceRequest found branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceGetRequestFoundBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceGetRequestFoundBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
+    ability->fusionFenceRequestList_.push_back(request);
+    auto found = ability->GetFusionFenceRequest(TEST_IDENTIFIER);
+    EXPECT_NE(nullptr, found);
+    ability->fusionFenceRequestList_.clear();
+}
+
+/*
+ * @tc.name: fusionFenceRemoveByCallbackMatchBranches003
+ * @tc.desc: cover RemoveFusionFenceByCallbackWhenAppDie match branch with a non-null handler.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceRemoveByCallbackMatchBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceRemoveByCallbackMatchBranches003, TestSize.Level1";
+    auto ability = FusionFenceAbility::GetInstance();
+    ASSERT_NE(nullptr, ability);
+    ability->fusionFenceRequestList_.clear();
+    auto callback = sptr<IRemoteObject>(new (std::nothrow) FusionFenceEventCallback());
+    ASSERT_NE(nullptr, callback);
+    auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
+    request->SetTransitionCallback(callback);
+    ability->fusionFenceRequestList_.push_back(request);
+    ability->RemoveFusionFenceByCallbackWhenAppDie(callback);
+    EXPECT_NE(nullptr, ability->fusionFenceHandler_);
+    ability->fusionFenceRequestList_.clear();
+}
+
+/*
+ * @tc.name: fusionFenceHandlerInitTwiceBranches003
+ * @tc.desc: cover InitFusionFenceEventProcessMap early-return branch when map is not empty.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceHandlerInitTwiceBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceHandlerInitTwiceBranches003, TestSize.Level1";
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<FusionFenceHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    handler->InitFusionFenceEventProcessMap();
+    EXPECT_FALSE(handler->fusionFenceEventProcessMap_.empty());
+}
+
+/*
+ * @tc.name: fusionFenceHandlerProcessRemoveEventBranches003
+ * @tc.desc: cover ProcessEvent dispatch and HandleRemoveFusionFence non-empty list branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceHandlerProcessRemoveEventBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceHandlerProcessRemoveEventBranches003, TestSize.Level1";
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<FusionFenceHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    std::vector<std::string> identifierList = {"identifier_a", "identifier_b"};
+    auto event = AppExecFwk::InnerEvent::Get(
+        static_cast<uint32_t>(GnssInterfaceCode::REMOVE_FUSION_FENCE),
+        std::make_shared<std::vector<std::string>>(identifierList));
+    ASSERT_NE(event, nullptr);
+    handler->ProcessEvent(event);
+    EXPECT_FALSE(handler->fusionFenceEventProcessMap_.empty());
+}
+
+/*
+ * @tc.name: fusionFenceHandlerProcessEmptyEventBranches003
+ * @tc.desc: cover HandleRemoveFusionFence empty identifier list early-return branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(FusionFenceAbilityTest, fusionFenceHandlerProcessEmptyEventBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceHandlerProcessEmptyEventBranches003, TestSize.Level1";
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<FusionFenceHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    std::vector<std::string> emptyList;
+    auto event = AppExecFwk::InnerEvent::Get(
+        static_cast<uint32_t>(GnssInterfaceCode::REMOVE_FUSION_FENCE),
+        std::make_shared<std::vector<std::string>>(emptyList));
+    ASSERT_NE(event, nullptr);
+    handler->ProcessEvent(event);
+    EXPECT_FALSE(handler->fusionFenceEventProcessMap_.empty());
 }
 } // namespace Location
 } // namespace OHOS

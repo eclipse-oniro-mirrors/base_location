@@ -24,10 +24,10 @@ if (location_feature_with_gnss) {
       "$GNSS_UNIT_TEST_DIR/mock/src/mock_i_cellular_data_manager.cpp",
       "$GNSS_UNIT_TEST_DIR/source/gnss_ability_stub_test.cpp",
       "$GNSS_UNIT_TEST_DIR/source/gnss_ability_test.cpp",
+      "$GNSS_UNIT_TEST_DIR/source/geofence_event_callback_test.cpp",
       "$GNSS_UNIT_TEST_DIR/source/fusion_fence_ability_test.cpp",
       "$GNSS_UNIT_TEST_DIR/source/fusion_fence_event_callback_test.cpp",
       "$GNSS_UNIT_TEST_DIR/source/agnss_ni_manager_test.cpp",
-      "$GNSS_UNIT_TEST_DIR/source/geofence_event_callback_test.cpp",
       "$GNSS_UNIT_TEST_DIR/source/gnss_event_callback_test.cpp",
       "$GNSS_UNIT_TEST_DIR/source/gnss_interface_test.cpp",
       "$GNSS_UNIT_TEST_DIR/source/ntp_time_test.cpp",
@@ -48,6 +48,7 @@ if (location_feature_with_gnss) {
       cfi = true
       cfi_cross_dso = true
       debug = false
+      cfi_vcall_icall_only = true
       blocklist = "./../../cfi_blocklist.txt"
     }
     branch_protector_ret = "pac_ret"
@@ -64,14 +65,12 @@ if (location_feature_with_gnss) {
 
     external_deps = [
       "ability_base:want",
-      "ability_runtime:ability_connect_callback_stub",
       "access_token:libaccesstoken_sdk",
       "access_token:libnativetoken",
       "access_token:libtoken_setproc",
       "c_utils:utils",
       "cellular_data:tel_cellular_data_api",
       "common_event_service:cesfwk_innerkits",
-      "config_policy:configpolicy_util",
       "core_service:tel_core_service_api",
       "distributed_notification_service:ans_innerkits",
       "eventhandler:libeventhandler",
@@ -89,6 +88,7 @@ if (location_feature_with_gnss) {
       "samgr:dynamic_cache",
       "samgr:samgr_proxy",
       "selinux_adapter:librestorecon",
+      "cJSON:cjson",
     ]
 
     defines = []
@@ -108,7 +108,7 @@ if (location_feature_with_gnss) {
     if (hdf_drivers_interface_location_geofence_enable) {
       external_deps += [
         "drivers_interface_location_geofence:liblocation_geofence_proxy_2.0",
-        "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0",
+        "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0"
       ]
       defines += [ "HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE" ]
     }
@@ -145,7 +145,8 @@ if (location_feature_with_gnss) {
 
     if (hdf_drivers_interface_location_agnss_enable) {
       external_deps +=
-          [ "drivers_interface_location_agnss:liblocation_agnss_proxy_2.0" ]
+          [ "drivers_interface_location_agnss:liblocation_agnss_proxy_2.0",
+            "drivers_interface_location_agnss:liblocation_agnss_proxy_2.1" ]
       defines += [ "HDF_DRIVERS_INTERFACE_AGNSS_ENABLE" ]
     }
 

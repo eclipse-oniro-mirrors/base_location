@@ -34,6 +34,7 @@ ohos_unittest("LocationCommonTest") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
     blocklist = "./../../cfi_blocklist.txt"
   }
   branch_protector_ret = "pac_ret"
@@ -50,7 +51,6 @@ ohos_unittest("LocationCommonTest") {
   external_deps = [
     "ability_base:configuration",
     "ability_base:want",
-    "ability_runtime:ability_connect_callback_stub",
     "ability_runtime:dataobs_manager",
     "ability_runtime:wantagent_innerkits",
     "access_token:libaccesstoken_sdk",
@@ -61,7 +61,6 @@ ohos_unittest("LocationCommonTest") {
     "bundle_framework:appexecfwk_core",
     "c_utils:utils",
     "common_event_service:cesfwk_innerkits",
-    "config_policy:configpolicy_util",
     "data_share:datashare_common",
     "data_share:datashare_consumer",
     "hilog:libhilog",
@@ -74,6 +73,7 @@ ohos_unittest("LocationCommonTest") {
     "relational_store:native_rdb",
     "samgr:samgr_proxy",
     "selinux_adapter:librestorecon",
+    "cJSON:cjson",
   ]
 
   defines = []

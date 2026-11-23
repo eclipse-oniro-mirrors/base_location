@@ -87,5 +87,15 @@ HWTEST_F(LocatorMsdpMonitorManagerTest, OnRemoveSystemAbility001, TestSize.Level
    
     LBSLOGI(LOCATOR, "[WorkRecordTest] OnRemoveSystemAbility001 end");
 }
+
+HWTEST_F(LocatorMsdpMonitorManagerTest, SetInVehicleStatus001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "WorkRecordTest, SetInVehicleStatus001, TestSize.Level1";
+    auto locatorMsdpMonitorManager = LocatorMsdpMonitorManager::GetInstance();
+    ASSERT_NE(locatorMsdpMonitorManager, nullptr);
+    locatorMsdpMonitorManager->SetInVehicleStatus(true);
+    locatorMsdpMonitorManager->SetInVehicleStatus(false);
+    EXPECT_NE(locatorMsdpMonitorManager, nullptr);
+}
 } // namespace Location
 } // namespace OHOS

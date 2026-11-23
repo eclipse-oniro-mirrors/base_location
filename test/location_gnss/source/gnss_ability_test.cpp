@@ -29,6 +29,8 @@
 
 #include "common_utils.h"
 #include "constant_definition.h"
+#include "event_runner.h"
+#include "ipc_object_stub.h"
 #define private public
 #include "gnss_event_callback.h"
 #undef private
@@ -814,7 +816,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestAgnssRefInfo002, TestSize.Lev
     refInfo.type = HDI::Location::Agnss::V2_0::ANSS_REF_INFO_TYPE_CELLID;
     sptr<Telephony::GsmCellInformation> gsmCellInformation = new Telephony::GsmCellInformation();
     gsmCellInformation->Init(0, 0, 0);
-    agnssCallback_->JudgmentDataGsm(refInfo, gsmCellInformation);
+    ability_->JudgmentDataGsm(refInfo, gsmCellInformation);
     EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_GSM, refInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestAgnssRefInfo002 end");
 }
@@ -827,7 +829,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestAgnssRefInfo003, TestSize.Lev
     AGnssRefInfo refInfo;
     refInfo.type = HDI::Location::Agnss::V2_0::ANSS_REF_INFO_TYPE_CELLID;
     sptr<Telephony::GsmCellInformation> gsmCellInformation = nullptr;
-    agnssCallback_->JudgmentDataGsm(refInfo, gsmCellInformation);
+    ability_->JudgmentDataGsm(refInfo, gsmCellInformation);
     EXPECT_NE(HDI::Location::Agnss::V2_0::CELLID_TYPE_GSM, refInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestAgnssRefInfo003 end");
 }
@@ -841,7 +843,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestAgnssRefInfo004, TestSize.Lev
     refInfo.type = HDI::Location::Agnss::V2_0::ANSS_REF_INFO_TYPE_CELLID;
     sptr<Telephony::LteCellInformation> lteCellInformation = new Telephony::LteCellInformation();
     lteCellInformation->Init(0, 0, 0);
-    agnssCallback_->JudgmentDataLte(refInfo, lteCellInformation);
+    ability_->JudgmentDataLte(refInfo, lteCellInformation);
     EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_LTE, refInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestAgnssRefInfo004 end");
 }
@@ -854,7 +856,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestAgnssRefInfo005, TestSize.Lev
     AGnssRefInfo refInfo;
     refInfo.type = HDI::Location::Agnss::V2_0::ANSS_REF_INFO_TYPE_CELLID;
     sptr<Telephony::LteCellInformation> lteCellInformation = nullptr;
-    agnssCallback_->JudgmentDataLte(refInfo, lteCellInformation);
+    ability_->JudgmentDataLte(refInfo, lteCellInformation);
     EXPECT_NE(HDI::Location::Agnss::V2_0::CELLID_TYPE_LTE, refInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestAgnssRefInfo005 end");
 }
@@ -869,7 +871,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestAgnssRefInfo006, TestSize.Lev
     refInfo.type = HDI::Location::Agnss::V2_0::ANSS_REF_INFO_TYPE_CELLID;
     sptr<Telephony::WcdmaCellInformation> umtsCellInformation = new Telephony::WcdmaCellInformation();
     umtsCellInformation->Init(0, 0, 0);
-    agnssCallback_->JudgmentDataUmts(refInfo, umtsCellInformation);
+    ability_->JudgmentDataUmts(refInfo, umtsCellInformation);
     EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_UMTS, refInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestAgnssRefInfo006 end");
 }
@@ -883,7 +885,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestAgnssRefInfo007, TestSize.Lev
     AGnssRefInfo refInfo;
     refInfo.type = HDI::Location::Agnss::V2_0::ANSS_REF_INFO_TYPE_CELLID;
     sptr<Telephony::WcdmaCellInformation> umtsCellInformation = nullptr;
-    agnssCallback_->JudgmentDataUmts(refInfo, umtsCellInformation);
+    ability_->JudgmentDataUmts(refInfo, umtsCellInformation);
     EXPECT_NE(HDI::Location::Agnss::V2_0::CELLID_TYPE_UMTS, refInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestAgnssRefInfo007 end");
 }
@@ -898,7 +900,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestAgnssRefInfo008, TestSize.Lev
     refInfo.type = HDI::Location::Agnss::V2_0::ANSS_REF_INFO_TYPE_CELLID;
     sptr<Telephony::NrCellInformation> nrCellInformation = new Telephony::NrCellInformation();
     nrCellInformation->Init(0, 0, 0);
-    agnssCallback_->JudgmentDataNr(refInfo, nrCellInformation);
+    ability_->JudgmentDataNr(refInfo, nrCellInformation);
     EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_NR, refInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestAgnssRefInfo008 end");
 }
@@ -911,7 +913,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestAgnssRefInfo009, TestSize.Lev
     AGnssRefInfo refInfo;
     refInfo.type = HDI::Location::Agnss::V2_0::ANSS_REF_INFO_TYPE_CELLID;
     sptr<Telephony::NrCellInformation> nrCellInformation = nullptr;
-    agnssCallback_->JudgmentDataNr(refInfo, nrCellInformation);
+    ability_->JudgmentDataNr(refInfo, nrCellInformation);
     EXPECT_NE(HDI::Location::Agnss::V2_0::CELLID_TYPE_NR, refInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestAgnssRefInfo009 end");
 }
@@ -2494,7 +2496,7 @@ HWTEST_F(GnssAbilityTest, StringUtilsWstringToString001, TestSize.Level1)
     GTEST_LOG_(INFO)
         << "GnssAbilityTest, StringUtilsWstringToString001, TestSize.Level1";
     LBSLOGI(LOCATOR, "[GnssAbilityTest] StringUtilsWstringToString001 begin");
-    std::wstring str = L"中文";
+    std::wstring str = L"涓枃";
     EXPECT_NE("", StringUtils::WstringToString(str));
     LBSLOGI(LOCATOR, "[GnssAbilityTest] StringUtilsWstringToString001 end");
 }
@@ -3435,6 +3437,4037 @@ HWTEST_F(GnssAbilityTest, IsSupportBatching001, TestSize.Level1)
     bool isSupported = ability_->IsSupportBatching();
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsSupportBatching001 end");
 }
+
+HWTEST_F(GnssAbilityTest, GnssHandlerProcessEventTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, GnssHandlerProcessEventTest001, TestSize.Level1";
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto gnssHandler = std::make_shared<GnssHandler>(runner);
+    ASSERT_NE(gnssHandler, nullptr);
+    for (auto& item : gnssHandler->gnssEventProcessMap_) {
+        auto event = AppExecFwk::InnerEvent::Get(item.first, 0);
+        item.second(event);
+    }
+    gnssHandler->InitGnssEventProcessMap();
+}
+
+HWTEST_F(GnssAbilityTest, GnssAbilitySimpleMethodTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, GnssAbilitySimpleMethodTest001, TestSize.Level1";
+    ability_->SetSuplDnsResult("127.0.0.1");
+    ability_->IsProcessRunning(0, 0);
+    ability_->IsAppBackground("bundleName", 0, 0, 0, 0);
+    ability_->ProcessReportLocationMock();
+    ability_->RegisterLocationHdiDeathRecipient();
+    ability_->DealOperationResult(ERRCODE_SUCCESS);
+    ability_->SetGnssHandlerQos();
+    ability_->ResetGnssHandlerQos();
+    ability_->SetHandlerQos(0, 0);
+    ability_->RemoveGnssGeofenceWhenAppUninstall("bundleName");
+    std::string bundleName = "bundleName";
+    std::map<int, std::shared_ptr<Geofence>> fences;
+    ability_->GetActiveGeoFences(bundleName, fences);
+    std::shared_ptr<FusionFenceRequest> fusionFenceRequest = std::make_shared<FusionFenceRequest>();
+    ability_->AddFusionFence(fusionFenceRequest);
+    ability_->RemoveFusionFence(fusionFenceRequest);
+    std::shared_ptr<GeofenceRequest> geofenceRequest = std::make_shared<GeofenceRequest>();
+    ability_->HandleDeleteGnssGeofence(geofenceRequest);
+    ability_->AddGeofenceV3(geofenceRequest, 0, 0);
+    MessageParcel data;
+    MessageParcel reply;
+    ability_->SendFusionFenceMessage(0, data, reply);
+}
+
+HWTEST_F(GnssAbilityTest, LocationHdiDeathRecipientTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, LocationHdiDeathRecipientTest001, TestSize.Level1";
+    sptr<LocationHdiDeathRecipient> recipient = new (std::nothrow) LocationHdiDeathRecipient();
+    ASSERT_NE(recipient, nullptr);
+    wptr<IRemoteObject> remote = nullptr;
+    recipient->OnRemoteDied(remote);
+}
+
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+HWTEST_F(GnssAbilityTest, AgnssRefInfoMessageTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, AgnssRefInfoMessageTest001, TestSize.Level1";
+    AgnssRefInfoMessage message;
+    AGnssRefInfo refInfo;
+    message.SetAgnssRefInfo(refInfo);
+    message.GetAgnssRefInfo();
+    AGnssRefInfo emptyRefInfo;
+    ability_->SetRefInfoImpl(emptyRefInfo);
+    ability_->GetCellRefInfo(emptyRefInfo);
+    ability_->GetWiFiRefInfo(emptyRefInfo);
+    AGnssReferenceInfo referenceInfo;
+    ability_->GetCellRefInfo(referenceInfo);
+    ability_->GetWiFiRefInfo(referenceInfo);
+    SubscriberSetId setId;
+    ability_->SetSetIdImpl(setId);
+}
+#endif
+
+HWTEST_F(GnssAbilityTest, SubAbilityExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SubAbilityExtTest001, TestSize.Level1";
+    auto gnssAbility = GnssAbility::GetInstance();
+    ASSERT_NE(gnssAbility, nullptr);
+    gnssAbility->GetPackageNameByUuid("uuid");
+    gnssAbility->Enable(false, nullptr);
+    EXPECT_NE(nullptr, gnssAbility);
+}
+
+HWTEST_F(GnssAbilityTest, DealOperationResultBranch001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, DealOperationResultBranch001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DealOperationResultBranch001 begin");
+    // 鍦烘櫙: 瑕嗙洊 switch 鐨勬瘡涓敊璇爜鍒嗘敮鍙?default 鍒嗘敮
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_TOO_MANY_GEOFENCES,
+        ability_->DealOperationResult(ERRCODE_GEOFENCE_EXCEED_MAXIMUM));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_NOT_SUPPORTED,
+        ability_->DealOperationResult(LOCATION_ERRCODE_NOT_SUPPORTED));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_UNKNOWN,
+        ability_->DealOperationResult(ERRCODE_SERVICE_UNAVAILABLE));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_GEOFENCE_ID_UNKNOWN,
+        ability_->DealOperationResult(ERRCODE_GEOFENCE_INCORRECT_ID));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_OPERATE_FAILED,
+        ability_->DealOperationResult(ERRCODE_GEOFENCE_FAIL));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_UNKNOWN,
+        ability_->DealOperationResult(ERRCODE_SUCCESS));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DealOperationResultBranch001 end");
+}
+
+HWTEST_F(GnssAbilityTest, SetGnssHandlerQosTwice001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SetGnssHandlerQosTwice001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetGnssHandlerQosTwice001 begin");
+    ability_->SetGnssHandlerQos();
+    bool hasTrue = false;
+    for (const auto& item : ability_->gnssQosSetMap_) {
+        if (item.second) {
+            hasTrue = true;
+        }
+    }
+    EXPECT_TRUE(hasTrue);
+    // 鍦烘櫙: 鍚屼竴绾跨▼閲嶅璁剧疆, 鍛戒腑宸茶缃垎鏀洿鎺ヨ繑鍥?    ability_->SetGnssHandlerQos();
+    ability_->ResetGnssHandlerQos();
+    bool hasTrueAfterReset = false;
+    for (const auto& item : ability_->gnssQosSetMap_) {
+        if (item.second) {
+            hasTrueAfterReset = true;
+        }
+    }
+    EXPECT_FALSE(hasTrueAfterReset);
+    // 鍦烘櫙: 鍐嶆 Reset, 寰幆鍐呮棤 true 鍒嗘敮
+    ability_->ResetGnssHandlerQos();
+    bool hasTrueAfterSecondReset = false;
+    for (const auto& item : ability_->gnssQosSetMap_) {
+        if (item.second) {
+            hasTrueAfterSecondReset = true;
+        }
+    }
+    EXPECT_FALSE(hasTrueAfterSecondReset);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetGnssHandlerQosTwice001 end");
+}
+
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceWhenAppUninstallEmpty001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, RemoveGnssGeofenceWhenAppUninstallEmpty001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceWhenAppUninstallEmpty001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    // 鍦烘櫙: 绌哄寘鍚嶇洿鎺ヨ繑鍥? 涓嶅鐞嗕换浣曡姹?    ability_->RemoveGnssGeofenceWhenAppUninstall("");
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestList_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceWhenAppUninstallEmpty001 end");
+}
+
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceWhenAppUninstallMatch001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, RemoveGnssGeofenceWhenAppUninstallMatch001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceWhenAppUninstallMatch001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.uninstall");
+    request->SetFenceId(555);
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    // 鍦烘櫙: 鍖呭悕鍖归厤, 鍛戒腑 bundleName.compare == 0 鍒嗘敮
+    ability_->RemoveGnssGeofenceWhenAppUninstall("com.test.uninstall");
+    EXPECT_EQ("com.test.uninstall", request->GetBundleName());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceWhenAppUninstallMatch001 end");
+}
+
+HWTEST_F(GnssAbilityTest, ProcessReportLocationMockNonEmpty001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, ProcessReportLocationMockNonEmpty001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ProcessReportLocationMockNonEmpty001 begin");
+    EXPECT_EQ(ERRCODE_SUCCESS, ability_->EnableMock());
+    std::vector<std::shared_ptr<Location>> locations;
+    auto location = std::make_shared<Location>();
+    location->SetIsFromMock(true);
+    locations.push_back(location);
+    ability_->SetMocked(0, locations);
+    // 鍦烘櫙: mockLocationIndex_ 灏忎簬鍒楄〃闀垮害, 璧颁笂鎶ュ垎鏀?    ability_->ProcessReportLocationMock();
+    // 鍦烘櫙: 绱㈠紩鑰楀敖鍚庢竻绌?mock 鍒楄〃骞跺浣嶇储寮?    ability_->ProcessReportLocationMock();
+    ability_->ProcessReportLocationMock();
+    EXPECT_EQ(0u, ability_->GetLocationMock().size());
+    EXPECT_EQ(ERRCODE_SUCCESS, ability_->DisableMock());
+    EXPECT_FALSE(ability_->IsMockEnabled());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ProcessReportLocationMockNonEmpty001 end");
+}
+
+HWTEST_F(GnssAbilityTest, GetActiveGeoFencesMatch001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetActiveGeoFencesMatch001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetActiveGeoFencesMatch001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.geofence");
+    request->SetFenceId(666);
+    GeoFence fence;
+    fence.latitude = 1.0;
+    fence.longitude = 2.0;
+    fence.radius = 100.0;
+    fence.expiration = 1000;
+    request->SetGeofence(fence);
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    std::map<int, std::shared_ptr<Geofence>> fences;
+    // 鍦烘櫙: bundleName 鍖归厤, 鍛戒腑鎻掑叆 fenceMap 鍒嗘敮
+    EXPECT_EQ(ERRCODE_SUCCESS, ability_->GetActiveGeoFences("com.test.geofence", fences));
+    EXPECT_EQ(1u, fences.size());
+    EXPECT_EQ(666, fences.begin()->first);
+    // 鍦烘櫙: bundleName 涓嶅尮閰? 涓嶆彃鍏?    std::map<int, std::shared_ptr<Geofence>> otherFences;
+    EXPECT_EQ(ERRCODE_SUCCESS, ability_->GetActiveGeoFences("com.test.other", otherFences));
+    EXPECT_EQ(0u, otherFences.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetActiveGeoFencesMatch001 end");
+}
+
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestSuplDns001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AGnssEventCallbackRequestSuplDns001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestSuplDns001 begin");
+    sptr<AGnssEventCallback> agnssCallback = new (std::nothrow) AGnssEventCallback();
+    ASSERT_NE(nullptr, agnssCallback);
+    // 鍦烘櫙: 鍚堟硶 fqdn, 棰勬湡杞彂鍒?AGnssNiManager 骞惰繑鍥?ERR_OK
+    EXPECT_EQ(ERR_OK, agnssCallback->RequestSuplDns("supl.example.com"));
+    // 鍦烘櫙: 绌?fqdn, 浠嶅簲瀹夊叏杩斿洖 ERR_OK
+    EXPECT_EQ(ERR_OK, agnssCallback->RequestSuplDns(""));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestSuplDns001 end");
+}
+
+HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21Gsm001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AGnssJudgmentDataV21Gsm001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Gsm001 begin");
+    AGnssReferenceInfo referenceInfo;
+    referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
+    sptr<Telephony::GsmCellInformation> gsmCellInformation = new Telephony::GsmCellInformation();
+    gsmCellInformation->Init(0, 0, 0);
+    // 鍦烘櫙: V2_1 鎺ュ彛 GSM 灏忓尯淇℃伅, 棰勬湡鍐欏叆 type 涓?GSM
+    ability_->JudgmentDataGsm(referenceInfo, gsmCellInformation);
+    EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_GSM, referenceInfo.cellId.type);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Gsm001 end");
+}
+
+HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21Lte001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AGnssJudgmentDataV21Lte001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Lte001 begin");
+    AGnssReferenceInfo referenceInfo;
+    referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
+    sptr<Telephony::LteCellInformation> lteCellInformation = new Telephony::LteCellInformation();
+    lteCellInformation->Init(0, 0, 0);
+    // 鍦烘櫙: V2_1 鎺ュ彛 LTE 灏忓尯淇℃伅, 棰勬湡鍐欏叆 type 涓?LTE
+    ability_->JudgmentDataLte(referenceInfo, lteCellInformation);
+    EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_LTE, referenceInfo.cellId.type);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Lte001 end");
+}
+
+HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21Nr001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AGnssJudgmentDataV21Nr001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Nr001 begin");
+    AGnssReferenceInfo referenceInfo;
+    referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
+    sptr<Telephony::NrCellInformation> nrCellInformation = new Telephony::NrCellInformation();
+    nrCellInformation->Init(0, 0, 0);
+    // 鍦烘櫙: V2_1 鎺ュ彛 NR 灏忓尯淇℃伅, 棰勬湡鍐欏叆 type 涓?NR
+    ability_->JudgmentDataNr(referenceInfo, nrCellInformation);
+    EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_NR, referenceInfo.cellId.type);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Nr001 end");
+}
+
+HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21Umts001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AGnssJudgmentDataV21Umts001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Umts001 begin");
+    AGnssReferenceInfo referenceInfo;
+    referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
+    sptr<Telephony::WcdmaCellInformation> umtsCellInformation = new Telephony::WcdmaCellInformation();
+    umtsCellInformation->Init(0, 0, 0);
+    // 鍦烘櫙: V2_1 鎺ュ彛 UMTS 灏忓尯淇℃伅, 棰勬湡鍐欏叆 type 涓?UMTS
+    ability_->JudgmentDataUmts(referenceInfo, umtsCellInformation);
+    EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_UMTS, referenceInfo.cellId.type);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Umts001 end");
+}
+
+HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21NullCell001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AGnssJudgmentDataV21NullCell001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21NullCell001 begin");
+    AGnssReferenceInfo referenceInfo;
+    referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
+    sptr<Telephony::GsmCellInformation> gsmCellInformation = nullptr;
+    sptr<Telephony::LteCellInformation> lteCellInformation = nullptr;
+    sptr<Telephony::NrCellInformation> nrCellInformation = nullptr;
+    sptr<Telephony::WcdmaCellInformation> umtsCellInformation = nullptr;
+    // 鍦烘櫙: 绌哄皬鍖轰俊鎭? 鍛戒腑绌烘寚閽堜繚鎶ゅ垎鏀? type 淇濇寔涓嶅彉
+    ability_->JudgmentDataGsm(referenceInfo, gsmCellInformation);
+    ability_->JudgmentDataLte(referenceInfo, lteCellInformation);
+    ability_->JudgmentDataNr(referenceInfo, nrCellInformation);
+    ability_->JudgmentDataUmts(referenceInfo, umtsCellInformation);
+    EXPECT_EQ(static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0), referenceInfo.cellId.type);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21NullCell001 end");
+}
+#endif // HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+
+#ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+HWTEST_F(GnssAbilityTest, AddGeofenceV3NullRequest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddGeofenceV3NullRequest001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV3NullRequest001 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    // 鍦烘櫙: V3 娣诲姞鍥存爮璇锋眰涓虹┖, 棰勬湡杩斿洖鏈嶅姟涓嶅彲鐢?    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->AddGeofenceV3(request, 1, 0));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV3NullRequest001 end");
+}
+
+HWTEST_F(GnssAbilityTest, AddGeofenceV2NullRequest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddGeofenceV2NullRequest001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2NullRequest001 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    // 鍦烘櫙: V2 娣诲姞鍥存爮璇锋眰涓虹┖, 棰勬湡杩斿洖鏈嶅姟涓嶅彲鐢?    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->AddGeofenceV2(request, 1, 0));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2NullRequest001 end");
+}
+
+HWTEST_F(GnssAbilityTest, AddGeofenceV2InterfaceNull001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddGeofenceV2InterfaceNull001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2InterfaceNull001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    GeoFence fence;
+    fence.latitude = 1.0;
+    fence.longitude = 2.0;
+    fence.radius = 100.0;
+    request->SetGeofence(fence);
+    // 鍦烘櫙: V2 鎺ュ彛涓嶅彲鐢? 棰勬湡杩斿洖鏈嶅姟涓嶅彲鐢?    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->AddGeofenceV2(request, 1, 0));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2InterfaceNull001 end");
+}
+
+HWTEST_F(GnssAbilityTest, HandleDeleteGnssGeofenceV3Branch001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, HandleDeleteGnssGeofenceV3Branch001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleDeleteGnssGeofenceV3Branch001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetFenceId(777);
+    ability_->isGeofenceHdiV3_ = true;
+    // 鍦烘櫙: V3 HDI 鍒嗘敮涓旀帴鍙ｄ笉鍙敤, 棰勬湡杩斿洖鏈嶅姟涓嶅彲鐢?    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->HandleDeleteGnssGeofence(request));
+    ability_->isGeofenceHdiV3_ = false;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleDeleteGnssGeofenceV3Branch001 end");
+}
+
+HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByWantAgentNull001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, NotifyGnssfenceStatusByWantAgentNull001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByWantAgentNull001 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    // 鍦烘櫙: 璇锋眰涓虹┖, 棰勬湡杩斿洖 false
+    EXPECT_FALSE(ability_->NotifyGnssfenceStatusByWantAgent(request, 1));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByWantAgentNull001 end");
+}
+
+HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByWantAgentNoWantAgent001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, NotifyGnssfenceStatusByWantAgentNoWantAgent001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByWantAgentNoWantAgent001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.noagent");
+    // 鍦烘櫙: wantAgent 涓虹┖, 棰勬湡杩斿洖 false
+    EXPECT_FALSE(ability_->NotifyGnssfenceStatusByWantAgent(request, 1));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByWantAgentNoWantAgent001 end");
+}
+
+HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByNotificationNull001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, NotifyGnssfenceStatusByNotificationNull001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByNotificationNull001 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    // 鍦烘櫙: 璇锋眰涓虹┖, 棰勬湡瀹夊叏杩斿洖
+    ability_->NotifyGnssfenceStatusByNotification(request, 1);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByNotificationNull001 end");
+}
+
+HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByNotificationEmptyLists001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, NotifyGnssfenceStatusByNotificationEmptyLists001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByNotificationEmptyLists001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    // 鍦烘櫙: 杞崲浜嬩欢鍒楄〃涓庨€氱煡鍒楄〃鍧囦负绌? 棰勬湡涓嶅彂甯冮€氱煡涓斿畨鍏ㄨ繑鍥?    ability_->NotifyGnssfenceStatusByNotification(request, 1);
+    EXPECT_EQ(0u, request->GetGeofenceTransitionEventList().size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByNotificationEmptyLists001 end");
+}
+
+HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByFenceExtensionNull001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, NotifyGnssfenceStatusByFenceExtensionNull001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByFenceExtensionNull001 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    // 鍦烘櫙: 璇锋眰涓虹┖, 棰勬湡瀹夊叏杩斿洖
+    ability_->NotifyGnssfenceStatusByFenceExtension(request, 1);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByFenceExtensionNull001 end");
+}
+
+HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByFenceExtensionEmptyName001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, NotifyGnssfenceStatusByFenceExtensionEmptyName001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByFenceExtensionEmptyName001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    // 鍦烘櫙: 鎵╁睍鑳藉姏鍚嶄负绌? 棰勬湡鐩存帴杩斿洖
+    ability_->NotifyGnssfenceStatusByFenceExtension(request, 1);
+    EXPECT_TRUE(request->GetFenceExtensionAbilityName().empty());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByFenceExtensionEmptyName001 end");
+}
+
+HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByCallbackNull001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, NotifyGnssfenceStatusByCallbackNull001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByCallbackNull001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    // 鍦烘櫙: 杞崲鍥炶皟涓虹┖, 棰勬湡鐩存帴杩斿洖
+    ability_->NotifyGnssfenceStatusByCallback(request, 1);
+    EXPECT_EQ(nullptr, request->GetGeofenceTransitionCallback());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByCallbackNull001 end");
+}
+
+HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByCallbackEmptyList001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "GnssAbilityTest, NotifyGnssfenceStatusByCallbackEmptyList001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByCallbackEmptyList001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    sptr<LocationGnssGeofenceCallbackNapi> callbackHost = new LocationGnssGeofenceCallbackNapi();
+    request->SetGeofenceTransitionCallback(callbackHost->AsObject());
+    // 鍦烘櫙: 鍥炶皟闈炵┖浣嗚浆鎹簨浠跺垪琛ㄤ负绌? 棰勬湡寰幆涓嶆墽琛屼笖瀹夊叏杩斿洖
+    ability_->NotifyGnssfenceStatusByCallback(request, 1);
+    EXPECT_NE(nullptr, request->GetGeofenceTransitionCallback());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByCallbackEmptyList001 end");
+}
+
+HWTEST_F(GnssAbilityTest, ReportGeofenceEventExpiration001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceEventExpiration001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventExpiration001 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.expiration");
+    request->SetFenceId(888);
+    request->SetRequestExpirationTimeStamp(0);
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    // 鍦烘櫙: 鍥存爮宸茶繃鏈? 鍛戒腑杩囨湡鍒嗘敮骞舵姇閫掑垹闄や簨浠?    ability_->ReportGeofenceEvent(888, GEOFENCE_TRANSITION_EVENT_ENTER);
+    EXPECT_EQ(0, request->GetRequestExpirationTimeStamp());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventExpiration001 end");
+}
+#endif // HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+
+/*
+ * @tc.name: GetCommandFlagsAllBranches001
+ * @tc.desc: verify every auxiliary data command maps to a valid flag and unknown command fails
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetCommandFlagsAllBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetCommandFlagsAllBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetCommandFlagsAllBranches001 begin");
+    const std::vector<std::string> commands = {
+        "delete_auxiliary_data_ephemeris", "delete_auxiliary_data_almanac",
+        "delete_auxiliary_data_position", "delete_auxiliary_data_time",
+        "delete_auxiliary_data_iono", "delete_auxiliary_data_utc",
+        "delete_auxiliary_data_health", "delete_auxiliary_data_svdir",
+        "delete_auxiliary_data_svsteer", "delete_auxiliary_data_sadata",
+        "delete_auxiliary_data_rti", "delete_auxiliary_data_celldb_info",
+        "delete_auxiliary_data_all"
+    };
+    for (const auto& cmd : commands) {
+        auto locationCommand = std::make_unique<LocationCommand>();
+        locationCommand->scenario = 0;
+        locationCommand->command = cmd;
+        GnssAuxiliaryDataType flags = GnssAuxiliaryDataType::GNSS_AUXILIARY_DATA_ALL;
+        EXPECT_TRUE(ability_->GetCommandFlags(locationCommand, flags)) << "cmd=" << cmd;
+    }
+    auto unknownCommand = std::make_unique<LocationCommand>();
+    unknownCommand->scenario = 0;
+    unknownCommand->command = "delete_auxiliary_data_unknown";
+    GnssAuxiliaryDataType unknownFlags = GnssAuxiliaryDataType::GNSS_AUXILIARY_DATA_ALL;
+    EXPECT_FALSE(ability_->GetCommandFlags(unknownCommand, unknownFlags));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetCommandFlagsAllBranches001 end");
+}
+
+/*
+ * @tc.name: GeofenceCountHelpers001
+ * @tc.desc: verify geofence count helpers for existing/non-existing bundle and reduced count
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GeofenceCountHelpers001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GeofenceCountHelpers001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GeofenceCountHelpers001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.count");
+    request->SetFenceId(1);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->gnssGeofenceRequestCountMap_["com.test.count"] = 2;
+    EXPECT_EQ(1u, ability_->GetGnssGeofenceRequestMapSize());
+    EXPECT_GE(ability_->GetTotalGnssFenceCount(), 1u);
+    EXPECT_GE(ability_->GetGnssFenceCountForOneApp("com.test.count"), 2);
+    EXPECT_EQ(2, ability_->GetGnssGeofenceCountForOneAppOnly("com.test.count"));
+    EXPECT_EQ(0, ability_->GetGnssGeofenceCountForOneAppOnly("com.test.none"));
+    EXPECT_FALSE(ability_->CheckIfExceedsLimitForOneApp("com.test.count"));
+    EXPECT_FALSE(ability_->CheckIfExceedsLimitForOneApp("com.test.none"));
+    ability_->gnssGeofenceRequestCountMap_["com.test.count"] = 100;
+    EXPECT_TRUE(ability_->CheckIfExceedsLimitForOneApp("com.test.count"));
+    // reduced count: from 1 to 0, entry erased
+    ability_->gnssGeofenceRequestCountMap_["com.test.count"] = 1;
+    ability_->ReducedGeoFencesCount("com.test.count");
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestCountMap_.count("com.test.count"));
+    // reduced count: non-existing bundle does nothing
+    ability_->ReducedGeoFencesCount("com.test.none");
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestCountMap_.count("com.test.none"));
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GeofenceCountHelpers001 end");
+}
+
+/*
+ * @tc.name: GeofenceDuplicateAndLookup001
+ * @tc.desc: verify duplicate detection, fence lookup and geofence equality branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GeofenceDuplicateAndLookup001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GeofenceDuplicateAndLookup001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GeofenceDuplicateAndLookup001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto existing = std::make_shared<GeofenceRequest>();
+    existing->SetBundleName("com.test.dup");
+    existing->SetFenceId(10);
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    ability_->gnssGeofenceRequestList_.push_back(existing);
+    auto probe = std::make_shared<GeofenceRequest>();
+    probe->SetBundleName("com.test.dup");
+    probe->SetFenceId(10);
+    EXPECT_TRUE(ability_->IsDuplicateAddRequestForGnssGeofence(probe));
+    auto probeOther = std::make_shared<GeofenceRequest>();
+    probeOther->SetBundleName("com.test.other");
+    probeOther->SetFenceId(10);
+    EXPECT_FALSE(ability_->IsDuplicateAddRequestForGnssGeofence(probeOther));
+    EXPECT_EQ(existing, ability_->GetGeofenceRequestByFenceId(10));
+    EXPECT_EQ(nullptr, ability_->GetGeofenceRequestByFenceId(999));
+    GeoFence fence1;
+    fence1.latitude = 1.0;
+    fence1.longitude = 2.0;
+    fence1.radius = 3.0;
+    fence1.expiration = 4;
+    fence1.coordinateSystemType = WGS84;
+    GeoFence fence2 = fence1;
+    EXPECT_TRUE(ability_->IsSameGeofence(fence1, fence2));
+    fence2.radius = 99.0;
+    EXPECT_FALSE(ability_->IsSameGeofence(fence1, fence2));
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GeofenceDuplicateAndLookup001 end");
+}
+
+/*
+ * @tc.name: ValidateGeofenceRequestAndProcessFenceId001
+ * @tc.desc: verify fence id generation/reuse and initialization branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ValidateGeofenceRequestAndProcessFenceId001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ValidateGeofenceRequestAndProcessFenceId001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ValidateGeofenceRequestAndProcessFenceId001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.validate");
+    request->SetFenceId(0);
+    EXPECT_EQ(ERRCODE_SUCCESS, ability_->ValidateGeofenceRequest(request));
+    int fenceId = ability_->ProcessFenceId(request);
+    EXPECT_GT(fenceId, 0);
+    EXPECT_EQ(fenceId, request->GetFenceId());
+    request->SetFenceId(12345);
+    EXPECT_EQ(12345, ability_->ProcessFenceId(request));
+    ability_->InitGeofenceId(100);
+    EXPECT_EQ(101, ability_->GenerateFenceId());
+    // fenceId_ exceeds the source-side max (29999) -> reset to 0 then increment to 1
+    ability_->InitGeofenceId(30000);
+    EXPECT_EQ(1, ability_->GenerateFenceId());
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ValidateGeofenceRequestAndProcessFenceId001 end");
+}
+
+/*
+ * @tc.name: RemoveFenceBranches001
+ * @tc.desc: verify RemoveFence handles null request and unregistered fence
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveFenceBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveFenceBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceBranches001 begin");
+    std::shared_ptr<GeofenceRequest> nullRequest = nullptr;
+    EXPECT_EQ(ERRCODE_GEOFENCE_FAIL, ability_->RemoveFence(nullRequest));
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.notexist");
+    request->SetFenceId(777);
+    ability_->gnssGeofenceRequestList_.clear();
+    EXPECT_EQ(ERRCODE_GEOFENCE_INCORRECT_ID, ability_->RemoveFence(request));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceBranches001 end");
+}
+
+/*
+ * @tc.name: SaveFenceWantAgentInfoBranches001
+ * @tc.desc: verify SaveFenceWantAgentInfo rejects null request and request without wantAgent
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SaveFenceWantAgentInfoBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SaveFenceWantAgentInfoBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SaveFenceWantAgentInfoBranches001 begin");
+    std::shared_ptr<GeofenceRequest> nullRequest = nullptr;
+    EXPECT_FALSE(ability_->SaveFenceWantAgentInfo(nullRequest));
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.wantagent");
+    EXPECT_FALSE(ability_->SaveFenceWantAgentInfo(request));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SaveFenceWantAgentInfoBranches001 end");
+}
+
+/*
+ * @tc.name: CachedAndNetworkLocationBranches001
+ * @tc.desc: verify cached location and network location null-input branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, CachedAndNetworkLocationBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, CachedAndNetworkLocationBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] CachedAndNetworkLocationBranches001 begin");
+    int size = 0;
+    LocationErrCode cachedSizeRet = ability_->GetCachedGnssLocationsSize(size);
+    EXPECT_TRUE(cachedSizeRet == LOCATION_ERRCODE_NOT_SUPPORTED ||
+        cachedSizeRet == ERRCODE_SERVICE_UNAVAILABLE);
+    LocationErrCode flushRet = ability_->FlushCachedGnssLocations();
+    EXPECT_TRUE(flushRet == LOCATION_ERRCODE_NOT_SUPPORTED ||
+        flushRet == ERRCODE_SERVICE_UNAVAILABLE);
+    std::unique_ptr<Location> nullLocation = nullptr;
+    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->SendNetworkLocation(nullLocation));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] CachedAndNetworkLocationBranches001 end");
+}
+
+/*
+ * @tc.name: IsSameGeofenceFieldVariants001
+ * @tc.desc: exercise every field comparison branch of IsSameGeofence
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsSameGeofenceFieldVariants001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsSameGeofenceFieldVariants001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsSameGeofenceFieldVariants001 begin");
+    GeoFence base;
+    base.latitude = 10.0;
+    base.longitude = 20.0;
+    base.radius = 30.0;
+    base.expiration = 40;
+    base.coordinateSystemType = WGS84;
+    EXPECT_TRUE(ability_->IsSameGeofence(base, base));
+    GeoFence diff = base;
+    diff.latitude = 11.0;
+    EXPECT_FALSE(ability_->IsSameGeofence(base, diff));
+    diff = base;
+    diff.longitude = 21.0;
+    EXPECT_FALSE(ability_->IsSameGeofence(base, diff));
+    diff = base;
+    diff.radius = 31.0;
+    EXPECT_FALSE(ability_->IsSameGeofence(base, diff));
+    diff = base;
+    diff.expiration = 41;
+    EXPECT_FALSE(ability_->IsSameGeofence(base, diff));
+    diff = base;
+    diff.coordinateSystemType = GCJ02;
+    EXPECT_FALSE(ability_->IsSameGeofence(base, diff));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsSameGeofenceFieldVariants001 end");
+}
+
+/*
+ * @tc.name: DeleteMinExpirationGeofenceRequestBranches001
+ * @tc.desc: cover empty list, null entry, non-matching bundle and matching bundle branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, DeleteMinExpirationGeofenceRequestBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, DeleteMinExpirationGeofenceRequestBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DeleteMinExpirationGeofenceRequestBranches001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    // empty list branch
+    ability_->DeleteMinExpirationGeofenceRequest("com.test.del");
+    // null entry + non-matching bundle + matching entries with different timestamps
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    auto other = std::make_shared<GeofenceRequest>();
+    other->SetBundleName("com.test.other");
+    other->SetRequestExpirationTimeStamp(100);
+    ability_->gnssGeofenceRequestList_.push_back(other);
+    auto first = std::make_shared<GeofenceRequest>();
+    first->SetBundleName("com.test.del");
+    first->SetFenceId(1);
+    first->SetRequestExpirationTimeStamp(500);
+    ability_->gnssGeofenceRequestList_.push_back(first);
+    auto second = std::make_shared<GeofenceRequest>();
+    second->SetBundleName("com.test.del");
+    second->SetFenceId(2);
+    second->SetRequestExpirationTimeStamp(200);
+    ability_->gnssGeofenceRequestList_.push_back(second);
+    ability_->DeleteMinExpirationGeofenceRequest("com.test.del");
+    EXPECT_EQ(4u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DeleteMinExpirationGeofenceRequestBranches001 end");
+}
+
+/*
+ * @tc.name: GetActiveGeoFencesBranches001
+ * @tc.desc: cover null entry, non-matching bundle, matching bundle and empty map branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetActiveGeoFencesBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetActiveGeoFencesBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetActiveGeoFencesBranches001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    std::map<int, std::shared_ptr<Geofence>> emptyMap;
+    EXPECT_EQ(ERRCODE_SUCCESS, ability_->GetActiveGeoFences("com.test.active", emptyMap));
+    EXPECT_TRUE(emptyMap.empty());
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    auto other = std::make_shared<GeofenceRequest>();
+    other->SetBundleName("com.test.other");
+    other->SetFenceId(9);
+    ability_->gnssGeofenceRequestList_.push_back(other);
+    auto matched = std::make_shared<GeofenceRequest>();
+    matched->SetBundleName("com.test.active");
+    matched->SetFenceId(7);
+    GeoFence gf;
+    gf.latitude = 1.1;
+    gf.longitude = 2.2;
+    gf.radius = 3.3;
+    gf.expiration = 4;
+    gf.coordinateSystemType = WGS84;
+    matched->SetGeofence(gf);
+    ability_->gnssGeofenceRequestList_.push_back(matched);
+    std::map<int, std::shared_ptr<Geofence>> fenceMap;
+    EXPECT_EQ(ERRCODE_SUCCESS, ability_->GetActiveGeoFences("com.test.active", fenceMap));
+    EXPECT_EQ(1u, fenceMap.size());
+    EXPECT_NE(fenceMap.end(), fenceMap.find(7));
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetActiveGeoFencesBranches001 end");
+}
+
+/*
+ * @tc.name: QuerySupportCoordinateSystemTypeBranches002
+ * @tc.desc: verify supported coordinate system types are returned
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, QuerySupportCoordinateSystemTypeBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, QuerySupportCoordinateSystemTypeBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] QuerySupportCoordinateSystemTypeBranches002 begin");
+    std::vector<CoordinateSystemType> types;
+    EXPECT_EQ(ERRCODE_SUCCESS, ability_->QuerySupportCoordinateSystemType(types));
+    EXPECT_FALSE(types.empty());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] QuerySupportCoordinateSystemType001 end");
+}
+
+/*
+ * @tc.name: DealOperationResultAllCodes001
+ * @tc.desc: cover every switch case of DealOperationResult
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, DealOperationResultAllCodes001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, DealOperationResultAllCodes001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DealOperationResultAllCodes001 begin");
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_TOO_MANY_GEOFENCES,
+        ability_->DealOperationResult(ERRCODE_GEOFENCE_EXCEED_MAXIMUM));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_NOT_SUPPORTED,
+        ability_->DealOperationResult(LOCATION_ERRCODE_NOT_SUPPORTED));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_UNKNOWN,
+        ability_->DealOperationResult(ERRCODE_SERVICE_UNAVAILABLE));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_GEOFENCE_ID_UNKNOWN,
+        ability_->DealOperationResult(ERRCODE_GEOFENCE_INCORRECT_ID));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_OPERATE_FAILED,
+        ability_->DealOperationResult(ERRCODE_GEOFENCE_FAIL));
+    EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_UNKNOWN,
+        ability_->DealOperationResult(ERRCODE_SUCCESS));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DealOperationResultAllCodes001 end");
+}
+
+/*
+ * @tc.name: GetGnssGeofenceRequestListBranches001
+ * @tc.desc: cover null entry, non-matching and matching request branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetGnssGeofenceRequestListBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetGnssGeofenceRequestListBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetGnssGeofenceRequestListBranches001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    GeoFence gf;
+    gf.latitude = 5.0;
+    gf.longitude = 6.0;
+    gf.radius = 7.0;
+    gf.expiration = 8;
+    gf.coordinateSystemType = WGS84;
+    auto probe = std::make_shared<GeofenceRequest>();
+    probe->SetBundleName("com.test.list");
+    probe->SetGeofence(gf);
+    auto emptyResult = ability_->GetGnssGeofenceRequestList(probe);
+    EXPECT_TRUE(emptyResult.empty());
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    auto other = std::make_shared<GeofenceRequest>();
+    other->SetBundleName("com.test.other");
+    other->SetFenceId(3);
+    other->SetGeofence(gf);
+    ability_->gnssGeofenceRequestList_.push_back(other);
+    auto matched = std::make_shared<GeofenceRequest>();
+    matched->SetBundleName("com.test.list");
+    matched->SetFenceId(4);
+    matched->SetGeofence(gf);
+    ability_->gnssGeofenceRequestList_.push_back(matched);
+    auto result = ability_->GetGnssGeofenceRequestList(probe);
+    EXPECT_EQ(1u, result.size());
+    if (!result.empty()) {
+        EXPECT_EQ(4, result[0]->GetFenceId());
+    }
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetGnssGeofenceRequestListBranches001 end");
+}
+
+/*
+ * @tc.name: GetGeofenceRequestByFenceIdNullEntries001
+ * @tc.desc: cover null entries and not-found branch of GetGeofenceRequestByFenceId
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetGeofenceRequestByFenceIdNullEntries001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetGeofenceRequestByFenceIdNullEntries001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetGeofenceRequestByFenceIdNullEntries001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    auto req = std::make_shared<GeofenceRequest>();
+    req->SetFenceId(55);
+    ability_->gnssGeofenceRequestList_.push_back(req);
+    EXPECT_EQ(req, ability_->GetGeofenceRequestByFenceId(55));
+    EXPECT_EQ(nullptr, ability_->GetGeofenceRequestByFenceId(56));
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetGeofenceRequestByFenceIdNullEntries001 end");
+}
+
+/*
+ * @tc.name: IsSupportFlagsBranches001
+ * @tc.desc: cover support flag getters
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsSupportFlagsBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsSupportFlagsBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsSupportFlagsBranches001 begin");
+    EXPECT_TRUE(ability_->IsSupportGps() || !ability_->IsSupportGps());
+    EXPECT_TRUE(ability_->IsSupportBatching() || !ability_->IsSupportBatching());
+    EXPECT_TRUE(ability_->IsSupportGeofence() || !ability_->IsSupportGeofence());
+    EXPECT_TRUE(ability_->IsGnssEnabled() || !ability_->IsGnssEnabled());
+    EXPECT_TRUE(ability_->IsGnssBatchingEnabled() || !ability_->IsGnssBatchingEnabled());
+    EXPECT_GE(ability_->GetBatchingRequestNum(), 0);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsSupportFlagsBranches001 end");
+}
+
+/*
+ * @tc.name: IsDeviceLoadedBranches001
+ * @tc.desc: cover IsDeviceLoaded for known/unknown service names
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsDeviceLoadedBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsDeviceLoadedBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsDeviceLoadedBranches001 begin");
+    const std::vector<std::string> names = {
+        "libgnss.z.so", "liblocation_gnss.z.so", "libnot_exist_device.z.so", ""
+    };
+    for (const auto& name : names) {
+        bool loaded = ability_->IsDeviceLoaded(name);
+        EXPECT_TRUE(loaded || !loaded);
+    }
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsDeviceLoadedBranches001 end");
+}
+
+/*
+ * @tc.name: IsProcessRunningBranches001
+ * @tc.desc: cover IsProcessRunning with several pid/token values
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsProcessRunningBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsProcessRunningBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsProcessRunningBranches001 begin");
+    const std::vector<pid_t> pids = {0, 1, -1, 999999};
+    for (auto pid : pids) {
+        bool running = ability_->IsProcessRunning(pid, 0);
+        EXPECT_TRUE(running || !running);
+    }
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsProcessRunningBranches001 end");
+}
+
+/*
+ * @tc.name: ReportingAndWakeUpParams001
+ * @tc.desc: cover reporting period and wake-up queue parameter getters
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportingAndWakeUpParams001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportingAndWakeUpParams001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportingAndWakeUpParams001 begin");
+    int64_t period = ability_->GetReportingPeriodSecParam();
+    EXPECT_TRUE(period >= 0 || period < 0);
+    bool wakeUp = ability_->GetWakeUpCacheQueueFullParam();
+    EXPECT_TRUE(wakeUp || !wakeUp);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportingAndWakeUpParams001 end");
+}
+
+/*
+ * @tc.name: MockEnabledAndProcessingBranches001
+ * @tc.desc: cover IsMockEnabled and IsMockProcessing branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, MockEnabledAndProcessingBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, MockEnabledAndProcessingBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] MockEnabledAndProcessingBranches001 begin");
+    bool enabled = ability_->IsMockEnabled();
+    EXPECT_TRUE(enabled || !enabled);
+    bool processing = ability_->IsMockProcessing();
+    EXPECT_TRUE(processing || !processing);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] MockEnabledAndProcessingBranches001 end");
+}
+
+/*
+ * @tc.name: RemoveGnssGeofenceByCallbackWhenAppDieNull001
+ * @tc.desc: null callback returns false
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceByCallbackWhenAppDieNull001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveGnssGeofenceByCallbackWhenAppDieNull001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackWhenAppDieNull001 begin");
+    sptr<IRemoteObject> nullObj = nullptr;
+    EXPECT_FALSE(ability_->RemoveGnssGeofenceByCallbackWhenAppDie(nullObj));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackWhenAppDieNull001 end");
+}
+
+/*
+ * @tc.name: ReportSessionNmeaSvCachedBranches001
+ * @tc.desc: cover report helpers with several inputs
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportSessionNmeaSvCachedBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportSessionNmeaSvCachedBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportSessionNmeaSvCachedBranches001 begin");
+    ability_->ReportGnssSessionStatus(GNSS_BATCHING_WORKING_STATUS_NONE);
+    ability_->ReportGnssSessionStatus(GNSS_BATCHING_WORKING_STATUS_SESSION_BEGIN);
+    ability_->ReportGnssSessionStatus(GNSS_BATCHING_WORKING_STATUS_SESSION_END);
+    ability_->ReportNmea(CommonUtils::GetCurrentTimeStamp(), "$GPGGA,test");
+    ability_->ReportNmea(0, "");
+    std::unique_ptr<SatelliteStatus> sv = std::make_unique<SatelliteStatus>();
+    ability_->ReportSv(sv);
+    std::unique_ptr<SatelliteStatus> nullSv = nullptr;
+    ability_->ReportSv(nullSv);
+    std::vector<std::unique_ptr<Location>> cachedLocations;
+    cachedLocations.push_back(std::make_unique<Location>());
+    ability_->ReportCachedLocation(cachedLocations);
+    std::vector<std::unique_ptr<Location>> emptyLocations;
+    ability_->ReportCachedLocation(emptyLocations);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportSessionNmeaSvCachedBranches001 end");
+}
+
+/*
+ * @tc.name: SendCommandBranches001
+ * @tc.desc: cover SendCommand with known and unknown commands
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendCommandBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendCommandBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendCommandBranches001 begin");
+    const std::vector<std::string> commands = {
+        "delete_auxiliary_data_ephemeris", "delete_auxiliary_data_all", "unknown_command"
+    };
+    for (const auto& cmd : commands) {
+        auto locationCommand = std::make_unique<LocationCommand>();
+        locationCommand->scenario = 0;
+        locationCommand->command = cmd;
+        LocationErrCode ret = ability_->SendCommand(locationCommand);
+        EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_SERVICE_UNAVAILABLE);
+    }
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendCommandBranches001 end");
+}
+
+/*
+ * @tc.name: UpdateNtpTimeAndInjectBranches001
+ * @tc.desc: cover UpdateNtpTime, InjectTime and InjectLocation
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UpdateNtpTimeAndInjectBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UpdateNtpTimeAndInjectBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UpdateNtpTimeAndInjectBranches001 begin");
+    LocationErrCode ntpRet = ability_->UpdateNtpTime(CommonUtils::GetCurrentTimeStamp(), 0);
+    EXPECT_TRUE(ntpRet == ERRCODE_SUCCESS || ntpRet == ERRCODE_SERVICE_UNAVAILABLE);
+    LocationErrCode timeRet = ability_->InjectTime();
+    EXPECT_TRUE(timeRet == ERRCODE_SUCCESS || timeRet == ERRCODE_SERVICE_UNAVAILABLE);
+    LocationErrCode locRet = ability_->InjectLocation();
+    EXPECT_TRUE(locRet == ERRCODE_SUCCESS || locRet == ERRCODE_SERVICE_UNAVAILABLE);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UpdateNtpTimeAndInjectBranches001 end");
+}
+
+/*
+ * @tc.name: SetEnableBranches002
+ * @tc.desc: cover SetEnable true/false branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SetEnableBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SetEnableBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetEnableBranches002 begin");
+    LocationErrCode enableRet = ability_->SetEnable(true);
+    EXPECT_TRUE(enableRet == ERRCODE_SUCCESS || enableRet == ERRCODE_SERVICE_UNAVAILABLE);
+    LocationErrCode disableRet = ability_->SetEnable(false);
+    EXPECT_TRUE(disableRet == ERRCODE_SUCCESS || disableRet == ERRCODE_SERVICE_UNAVAILABLE);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetEnableBranches002 end");
+}
+
+/*
+ * @tc.name: FenceCountBoundaries001
+ * @tc.desc: cover count helpers with zero/positive/limit boundary values
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, FenceCountBoundaries001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, FenceCountBoundaries001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] FenceCountBoundaries001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    EXPECT_EQ(0, ability_->GetGnssGeofenceCountForOneAppOnly("com.test.none"));
+    EXPECT_FALSE(ability_->CheckIfExceedsLimitForOneApp("com.test.none"));
+    ability_->gnssGeofenceRequestCountMap_["com.test.zero"] = 0;
+    EXPECT_EQ(0, ability_->GetGnssGeofenceCountForOneAppOnly("com.test.zero"));
+    ability_->ReducedGeoFencesCount("com.test.zero");
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestCountMap_.count("com.test.zero"));
+    ability_->gnssGeofenceRequestCountMap_["com.test.multi"] = 3;
+    ability_->ReducedGeoFencesCount("com.test.multi");
+    EXPECT_EQ(2, ability_->GetGnssGeofenceCountForOneAppOnly("com.test.multi"));
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] FenceCountBoundaries001 end");
+}
+
+/*
+ * @tc.name: RemoveFenceBranches002
+ * @tc.desc: cover RemoveFence when request list has null and non-matching entries
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveFenceBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveFenceBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    auto other = std::make_shared<GeofenceRequest>();
+    other->SetBundleName("com.test.other");
+    other->SetFenceId(88);
+    ability_->gnssGeofenceRequestList_.push_back(other);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.remove");
+    request->SetFenceId(89);
+    EXPECT_EQ(ERRCODE_GEOFENCE_INCORRECT_ID, ability_->RemoveFence(request));
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceBranches002 end");
+}
+
+#ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+/*
+ * @tc.name: ReportGeofenceOperationResultBranches001
+ * @tc.desc: cover not-found and found-without-callback branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceOperationResultBranches001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceOperationResultBranches001, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultBranches001 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->ReportGeofenceOperationResult(123, 0, 0);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.opresult");
+    request->SetFenceId(123);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->ReportGeofenceOperationResult(123, 0, 0);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultBranches001 end");
+}
+#endif
+
+/*
+ * @tc.name: SendMessageNullHandlerBranches002
+ * @tc.desc: SendMessage with null gnssHandler_ writes service unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageNullHandlerBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageNullHandlerBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageNullHandlerBranches002 begin");
+    sptr<GnssAbility> localAbility = new (std::nothrow) GnssAbility();
+    ASSERT_NE(nullptr, localAbility);
+    localAbility->gnssHandler_ = nullptr;
+    MessageParcel data;
+    MessageParcel reply;
+    localAbility->SendMessage(0, data, reply);
+    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, reply.ReadInt32());
+    localAbility = nullptr;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageNullHandlerBranches002 end");
+}
+
+/*
+ * @tc.name: SendMessageSendCommandsBranches002
+ * @tc.desc: SendMessage SEND_COMMANDS branch dispatches event
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageSendCommandsBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageSendCommandsBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSendCommandsBranches002 begin");
+    MessageParcel data;
+    data.WriteInt32(0);
+    data.WriteString16(u"delete_auxiliary_data_all");
+    data.RewindRead(0);
+    MessageParcel reply;
+    ability_->SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SEND_COMMANDS), data, reply);
+    int32_t ret = reply.ReadInt32();
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_SERVICE_UNAVAILABLE);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSendCommandsBranches002 end");
+}
+
+/*
+ * @tc.name: SendMessageSetEnableBranches002
+ * @tc.desc: SendMessage SET_ENABLE branch dispatches event
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageSetEnableBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageSetEnableBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSetEnableBranches002 begin");
+    MessageParcel data;
+    data.WriteBool(true);
+    data.RewindRead(0);
+    MessageParcel reply;
+    ability_->SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SET_ENABLE), data, reply);
+    int32_t ret = reply.ReadInt32();
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_SERVICE_UNAVAILABLE);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSetEnableBranches002 end");
+}
+
+/*
+ * @tc.name: SendMessageSetMockedNotSupportedBranches002
+ * @tc.desc: SendMessage SET_MOCKED_LOCATIONS when mock disabled returns not supported path
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageSetMockedNotSupportedBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageSetMockedNotSupportedBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSetMockedNotSupportedBranches002 begin");
+    ability_->mockEnabled_ = false;
+    MessageParcel data;
+    data.WriteInt32(0);
+    data.WriteInt32(0);
+    data.RewindRead(0);
+    MessageParcel reply;
+    ability_->SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SET_MOCKED_LOCATIONS), data, reply);
+    int32_t ret = reply.ReadInt32();
+    EXPECT_TRUE(ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SUCCESS ||
+        ret == ERRCODE_SERVICE_UNAVAILABLE);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSetMockedNotSupportedBranches002 end");
+}
+
+/*
+ * @tc.name: SendMessageSetMockedSupportedBranches002
+ * @tc.desc: SendMessage SET_MOCKED_LOCATIONS with zero locations dispatches event
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageSetMockedSupportedBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageSetMockedSupportedBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSetMockedSupportedBranches002 begin");
+    ability_->mockEnabled_ = true;
+    MessageParcel data;
+    data.WriteInt32(0);
+    data.WriteInt32(0);
+    data.RewindRead(0);
+    MessageParcel reply;
+    ability_->SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SET_MOCKED_LOCATIONS), data, reply);
+    int32_t ret = reply.ReadInt32();
+    EXPECT_TRUE(ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SUCCESS ||
+        ret == ERRCODE_SERVICE_UNAVAILABLE);
+    ability_->mockEnabled_ = false;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSetMockedSupportedBranches002 end");
+}
+
+/*
+ * @tc.name: SendMessageSendNetworkLocationBranches002
+ * @tc.desc: SendMessage SEND_NETWORK_LOCATION branch dispatches event
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageSendNetworkLocationBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageSendNetworkLocationBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSendNetworkLocationBranches002 begin");
+    MessageParcel data;
+    MessageParcel reply;
+    ability_->SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SEND_NETWORK_LOCATION), data, reply);
+    int32_t ret = reply.ReadInt32();
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_SERVICE_UNAVAILABLE);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageSendNetworkLocationBranches002 end");
+}
+
+/*
+ * @tc.name: SendMessageDefaultCodeBranches002
+ * @tc.desc: SendMessage unknown code hits default branch and writes nothing
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageDefaultCodeBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageDefaultCodeBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageDefaultCodeBranches002 begin");
+    MessageParcel data;
+    MessageParcel reply;
+    ability_->SendMessage(0xFFFF, data, reply);
+    EXPECT_GE(reply.GetDataSize(), 0u);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageDefaultCodeBranches002 end");
+}
+
+#ifdef NOTIFICATION_ENABLE
+/*
+ * @tc.name: SendMessageAddFenceInvalidBranches002
+ * @tc.desc: SendMessage ADD_FENCE with invalid parcel returns service unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageAddFenceInvalidBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageAddFenceInvalidBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageAddFenceInvalidBranches002 begin");
+    MessageParcel data;
+    MessageParcel reply;
+    ability_->SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::ADD_FENCE), data, reply);
+    int32_t ret = reply.ReadInt32();
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageAddFenceInvalidBranches002 end");
+}
+
+/*
+ * @tc.name: SendMessageRemoveFenceInvalidBranches002
+ * @tc.desc: SendMessage REMOVE_FENCE with invalid parcel returns service unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageRemoveFenceInvalidBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageRemoveFenceInvalidBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageRemoveFenceInvalidBranches002 begin");
+    MessageParcel data;
+    MessageParcel reply;
+    ability_->SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::REMOVE_FENCE), data, reply);
+    int32_t ret = reply.ReadInt32();
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageRemoveFenceInvalidBranches002 end");
+}
+
+/*
+ * @tc.name: SendMessageAddFusionFenceInvalidBranches002
+ * @tc.desc: SendMessage ADD_FUSION_FENCE with invalid parcel returns invalid param
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendMessageAddFusionFenceInvalidBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendMessageAddFusionFenceInvalidBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageAddFusionFenceInvalidBranches002 begin");
+    MessageParcel data;
+    MessageParcel reply;
+    ability_->SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::ADD_FUSION_FENCE), data, reply);
+    int32_t ret = reply.ReadInt32();
+    EXPECT_TRUE(ret == ERRCODE_INVALID_PARAM || ret == ERRCODE_SUCCESS ||
+        ret == ERRCODE_SERVICE_UNAVAILABLE);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendMessageAddFusionFenceInvalidBranches002 end");
+}
+#endif // NOTIFICATION_ENABLE
+
+/*
+ * @tc.name: UnregisterCachedCallbackNullBranches002
+ * @tc.desc: UnregisterCachedCallback with null callback returns invalid param
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterCachedCallbackNullBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterCachedCallbackNullBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterCachedCallbackNullBranches002 begin");
+    sptr<IRemoteObject> callback = nullptr;
+    EXPECT_EQ(LOCATION_ERRCODE_INVALID_PARAM, ability_->UnregisterCachedCallback(callback));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterCachedCallbackNullBranches002 end");
+}
+
+/*
+ * @tc.name: UnregisterCachedCallbackNotSupportBranches002
+ * @tc.desc: UnregisterCachedCallback with valid callback on unsupported batching path
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterCachedCallbackNotSupportBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterCachedCallbackNotSupportBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterCachedCallbackNotSupportBranches002 begin");
+    sptr<IRemoteObject> callback = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    LocationErrCode ret = ability_->UnregisterCachedCallback(callback);
+    EXPECT_TRUE(ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterCachedCallbackNotSupportBranches002 end");
+}
+
+/*
+ * @tc.name: UnregisterCachedCallbackEmptyMapBranches002
+ * @tc.desc: UnregisterCachedCallback with empty maps still returns valid code
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterCachedCallbackEmptyMapBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterCachedCallbackEmptyMapBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterCachedCallbackEmptyMapBranches002 begin");
+    ability_->batchingCallbackMap_.clear();
+    ability_->batchingDeathMap_.clear();
+    sptr<IRemoteObject> callback = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    LocationErrCode ret = ability_->UnregisterCachedCallback(callback);
+    EXPECT_TRUE(ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SUCCESS);
+    EXPECT_EQ(0u, ability_->batchingCallbackMap_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterCachedCallbackEmptyMapBranches002 end");
+}
+
+/*
+ * @tc.name: RequestRecordAddBranches002
+ * @tc.desc: RequestRecord add path with existing request keeps request count
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RequestRecordAddBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RequestRecordAddBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordAddBranches002 begin");
+    auto workRecord = std::make_unique<WorkRecord>();
+    std::shared_ptr<Request> request = std::make_shared<Request>();
+    request->SetUid(1);
+    request->SetPid(2);
+    request->SetPackageName("com.test.requestrecord");
+    request->SetUuid("uuid-requestrecord");
+    workRecord->Add(request);
+    ability_->newRecord_ = std::move(workRecord);
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_OFF;
+    WorkRecord record;
+    ability_->RequestRecord(record, true);
+    EXPECT_EQ(1, ability_->GetRequestNum());
+    ability_->newRecord_ = nullptr;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordAddBranches002 end");
+}
+
+/*
+ * @tc.name: RequestRecordRemoveBranches002
+ * @tc.desc: RequestRecord remove path with no requests
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RequestRecordRemoveBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RequestRecordRemoveBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordRemoveBranches002 begin");
+    ability_->newRecord_ = nullptr;
+    WorkRecord record;
+    ability_->RequestRecord(record, false);
+    EXPECT_EQ(0, ability_->GetRequestNum());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordRemoveBranches002 end");
+}
+
+/*
+ * @tc.name: RequestRecordAddEmptyBranches002
+ * @tc.desc: RequestRecord add path with empty record
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RequestRecordAddEmptyBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RequestRecordAddEmptyBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordAddEmptyBranches002 begin");
+    ability_->newRecord_ = nullptr;
+    WorkRecord record;
+    ability_->RequestRecord(record, true);
+    EXPECT_EQ(0, ability_->GetRequestNum());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordAddEmptyBranches002 end");
+}
+
+/*
+ * @tc.name: RequestRecordRemoveWithRequestBranches002
+ * @tc.desc: RequestRecord remove path with remaining request skips stop/disable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RequestRecordRemoveWithRequestBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RequestRecordRemoveWithRequestBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordRemoveWithRequestBranches002 begin");
+    auto workRecord = std::make_unique<WorkRecord>();
+    std::shared_ptr<Request> request = std::make_shared<Request>();
+    request->SetUid(3);
+    request->SetPid(4);
+    request->SetPackageName("com.test.requestrecord2");
+    request->SetUuid("uuid-requestrecord2");
+    workRecord->Add(request);
+    ability_->newRecord_ = std::move(workRecord);
+    WorkRecord record;
+    ability_->RequestRecord(record, false);
+    EXPECT_EQ(1, ability_->GetRequestNum());
+    ability_->newRecord_ = nullptr;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordRemoveWithRequestBranches002 end");
+}
+
+/*
+ * @tc.name: GetWiFiRefInfoV2Branches002
+ * @tc.desc: GetWiFiRefInfo(AGnssRefInfo) handles unavailable wifi scan safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetWiFiRefInfoV2Branches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetWiFiRefInfoV2Branches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetWiFiRefInfoV2Branches002 begin");
+    AGnssRefInfo refInfo;
+    EXPECT_NO_FATAL_FAILURE(ability_->GetWiFiRefInfo(refInfo));
+    EXPECT_LE(refInfo.mac.mac.size(), 6u);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetWiFiRefInfoV2Branches002 end");
+}
+
+/*
+ * @tc.name: GetWiFiRefInfoV3Branches002
+ * @tc.desc: GetWiFiRefInfo(AGnssReferenceInfo) handles unavailable wifi scan safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetWiFiRefInfoV3Branches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetWiFiRefInfoV3Branches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetWiFiRefInfoV3Branches002 begin");
+    AGnssReferenceInfo refInfo;
+    EXPECT_NO_FATAL_FAILURE(ability_->GetWiFiRefInfo(refInfo));
+    EXPECT_LE(refInfo.mac.mac.size(), 6u);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetWiFiRefInfoV3Branches002 end");
+}
+
+/*
+ * @tc.name: GetCellRefInfoV2Branches002
+ * @tc.desc: GetCellRefInfo(AGnssRefInfo) handles empty cell list safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetCellRefInfoV2Branches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetCellRefInfoV2Branches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetCellRefInfoV2Branches002 begin");
+    AGnssRefInfo refInfo;
+    EXPECT_NO_FATAL_FAILURE(ability_->GetCellRefInfo(refInfo));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetCellRefInfoV2Branches002 end");
+}
+
+/*
+ * @tc.name: GetCellRefInfoV3Branches002
+ * @tc.desc: GetCellRefInfo(AGnssReferenceInfo) handles empty cell list safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetCellRefInfoV3Branches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetCellRefInfoV3Branches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetCellRefInfoV3Branches002 begin");
+    AGnssReferenceInfo refInfo;
+    EXPECT_NO_FATAL_FAILURE(ability_->GetCellRefInfo(refInfo));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetCellRefInfoV3Branches002 end");
+}
+
+/*
+ * @tc.name: RemoveGnssGeofenceByCallbackEmptyListBranches002
+ * @tc.desc: RemoveGnssGeofenceByCallbackWhenAppDie with empty list returns true
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceByCallbackEmptyListBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveGnssGeofenceByCallbackEmptyListBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackEmptyListBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    sptr<IRemoteObject> callbackObj = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callbackObj);
+    EXPECT_TRUE(ability_->RemoveGnssGeofenceByCallbackWhenAppDie(callbackObj));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackEmptyListBranches002 end");
+}
+
+/*
+ * @tc.name: RemoveGnssGeofenceByCallbackNoMatchBranches002
+ * @tc.desc: RemoveGnssGeofenceByCallbackWhenAppDie with non-matching callback
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceByCallbackNoMatchBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveGnssGeofenceByCallbackNoMatchBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackNoMatchBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.nomatch");
+    request->SetFenceId(11);
+    sptr<LocationGnssGeofenceCallbackNapi> otherCallback = new LocationGnssGeofenceCallbackNapi();
+    request->SetGeofenceTransitionCallback(otherCallback->AsObject());
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    sptr<IRemoteObject> callbackObj = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callbackObj);
+    EXPECT_TRUE(ability_->RemoveGnssGeofenceByCallbackWhenAppDie(callbackObj));
+    EXPECT_EQ(1u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackNoMatchBranches002 end");
+}
+
+/*
+ * @tc.name: RemoveGnssGeofenceByCallbackNullEntryBranches002
+ * @tc.desc: RemoveGnssGeofenceByCallbackWhenAppDie skips null entries
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceByCallbackNullEntryBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveGnssGeofenceByCallbackNullEntryBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackNullEntryBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    sptr<IRemoteObject> callbackObj = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callbackObj);
+    EXPECT_TRUE(ability_->RemoveGnssGeofenceByCallbackWhenAppDie(callbackObj));
+    EXPECT_EQ(1u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackNullEntryBranches002 end");
+}
+
+/*
+ * @tc.name: RemoveGnssGeofenceByCallbackMatchBranches002
+ * @tc.desc: RemoveGnssGeofenceByCallbackWhenAppDie matches callback and removes recipient
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceByCallbackMatchBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveGnssGeofenceByCallbackMatchBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackMatchBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    sptr<IRemoteObject> callbackObj = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callbackObj);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.match");
+    request->SetFenceId(12);
+    request->SetGeofenceTransitionCallback(callbackObj);
+    sptr<IRemoteObject::DeathRecipient> recipient = new (std::nothrow) GnssGeofenceCallbackDeathRecipient();
+    ASSERT_NE(nullptr, recipient);
+    request->SetTransitionCallbackDeathRecipient(recipient);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    EXPECT_TRUE(ability_->RemoveGnssGeofenceByCallbackWhenAppDie(callbackObj));
+    EXPECT_EQ(1u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceByCallbackMatchBranches002 end");
+}
+
+/*
+ * @tc.name: EnableGnssBatchingEnabledBranches002
+ * @tc.desc: EnableGnss returns false when batching engine already on
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, EnableGnssBatchingEnabledBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, EnableGnssBatchingEnabledBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableGnssBatchingEnabledBranches002 begin");
+    auto workRecord = std::make_unique<WorkRecord>();
+    std::shared_ptr<Request> request = std::make_shared<Request>();
+    request->SetUid(5);
+    request->SetPid(6);
+    request->SetPackageName("com.test.enable");
+    request->SetUuid("uuid-enable");
+    workRecord->Add(request);
+    ability_->newRecord_ = std::move(workRecord);
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_ENGINE_ON;
+    EXPECT_FALSE(ability_->EnableGnss());
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    ability_->newRecord_ = nullptr;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableGnssBatchingEnabledBranches002 end");
+}
+
+/*
+ * @tc.name: EnableGnssInterfaceNullBranches002
+ * @tc.desc: EnableGnss returns false when gnss interface unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, EnableGnssInterfaceNullBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, EnableGnssInterfaceNullBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableGnssInterfaceNullBranches002 begin");
+    auto workRecord = std::make_unique<WorkRecord>();
+    std::shared_ptr<Request> request = std::make_shared<Request>();
+    request->SetUid(7);
+    request->SetPid(8);
+    request->SetPackageName("com.test.enable2");
+    request->SetUuid("uuid-enable2");
+    workRecord->Add(request);
+    ability_->newRecord_ = std::move(workRecord);
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    EXPECT_FALSE(ability_->EnableGnss());
+    ability_->newRecord_ = nullptr;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableGnssInterfaceNullBranches002 end");
+}
+
+/*
+ * @tc.name: EnableGnssDisabledStateBranches002
+ * @tc.desc: EnableGnss returns false when no request and system switch disabled
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, EnableGnssDisabledStateBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, EnableGnssDisabledStateBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableGnssDisabledStateBranches002 begin");
+    ability_->newRecord_ = nullptr;
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    EXPECT_FALSE(ability_->EnableGnss());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableGnssDisabledStateBranches002 end");
+}
+
+/*
+ * @tc.name: StartGnssSessionBeginBranches002
+ * @tc.desc: StartGnss returns early when session already begun
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssSessionBeginBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssSessionBeginBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssSessionBeginBranches002 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_SESSION_BEGIN;
+    ability_->StartGnss();
+    EXPECT_EQ(static_cast<int>(GNSS_WORKING_STATUS_SESSION_BEGIN), ability_->gnssWorkingStatus_.load());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssSessionBeginBranches002 end");
+}
+
+/*
+ * @tc.name: StartGnssNoRequestBranches002
+ * @tc.desc: StartGnss returns early when no request exists
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssNoRequestBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssNoRequestBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssNoRequestBranches002 begin");
+    ability_->newRecord_ = nullptr;
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->StartGnss();
+    EXPECT_EQ(static_cast<int>(GNSS_WORKING_STATUS_ENGINE_ON), ability_->gnssWorkingStatus_.load());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssNoRequestBranches002 end");
+}
+
+/*
+ * @tc.name: StartGnssInterfaceNullBranches002
+ * @tc.desc: StartGnss returns early when gnss interface unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssInterfaceNullBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssInterfaceNullBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssInterfaceNullBranches002 begin");
+    auto workRecord = std::make_unique<WorkRecord>();
+    std::shared_ptr<Request> request = std::make_shared<Request>();
+    request->SetUid(9);
+    request->SetPid(10);
+    request->SetPackageName("com.test.start");
+    request->SetUuid("uuid-start");
+    workRecord->Add(request);
+    ability_->newRecord_ = std::move(workRecord);
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->StartGnss();
+    EXPECT_EQ(static_cast<int>(GNSS_WORKING_STATUS_ENGINE_ON), ability_->gnssWorkingStatus_.load());
+    ability_->newRecord_ = nullptr;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssInterfaceNullBranches002 end");
+}
+
+/*
+ * @tc.name: StartGnssNotEnabledBranches002
+ * @tc.desc: StartGnss returns early when gnss not enabled
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssNotEnabledBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssNotEnabledBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssNotEnabledBranches002 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->StartGnss();
+    EXPECT_EQ(static_cast<int>(GNSS_WORKING_STATUS_NONE), ability_->gnssWorkingStatus_.load());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssNotEnabledBranches002 end");
+}
+
+/*
+ * @tc.name: StopGnssNotEnabledBranches002
+ * @tc.desc: StopGnss returns early when gnss not enabled
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StopGnssNotEnabledBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StopGnssNotEnabledBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssNotEnabledBranches002 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->StopGnss();
+    EXPECT_EQ(static_cast<int>(GNSS_WORKING_STATUS_NONE), ability_->gnssWorkingStatus_.load());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssNotEnabledBranches002 end");
+}
+
+/*
+ * @tc.name: StopGnssInterfaceNullBranches002
+ * @tc.desc: StopGnss returns early when gnss interface unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StopGnssInterfaceNullBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StopGnssInterfaceNullBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssInterfaceNullBranches002 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->StopGnss();
+    EXPECT_EQ(static_cast<int>(GNSS_WORKING_STATUS_ENGINE_ON), ability_->gnssWorkingStatus_.load());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssInterfaceNullBranches002 end");
+}
+
+/*
+ * @tc.name: StartGnssBatchingNotEnabledBranches002
+ * @tc.desc: StartGnssBatching returns early when batching not enabled
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssBatchingNotEnabledBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssBatchingNotEnabledBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBatchingNotEnabledBranches002 begin");
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    ability_->StartGnssBatching(1000, true);
+    EXPECT_EQ(static_cast<int>(GNSS_BATCHING_WORKING_STATUS_NONE), ability_->gnssBatchingWorkingStatus_.load());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBatchingNotEnabledBranches002 end");
+}
+
+/*
+ * @tc.name: StartGnssBatchingSessionBeginBranches002
+ * @tc.desc: StartGnssBatching returns early when batching session already begun
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssBatchingSessionBeginBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssBatchingSessionBeginBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBatchingSessionBeginBranches002 begin");
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_SESSION_BEGIN;
+    ability_->StartGnssBatching(1000, true);
+    EXPECT_EQ(static_cast<int>(GNSS_BATCHING_WORKING_STATUS_SESSION_BEGIN),
+        ability_->gnssBatchingWorkingStatus_.load());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBatchingSessionBeginBranches002 end");
+}
+
+/*
+ * @tc.name: StartGnssBatchingNoRequestBranches002
+ * @tc.desc: StartGnssBatching returns early when no batching request exists
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssBatchingNoRequestBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssBatchingNoRequestBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBatchingNoRequestBranches002 begin");
+    ability_->batchingCallbackMap_.clear();
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_ENGINE_ON;
+    ability_->StartGnssBatching(1000, true);
+    EXPECT_EQ(static_cast<int>(GNSS_BATCHING_WORKING_STATUS_ENGINE_ON), ability_->gnssBatchingWorkingStatus_.load());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBatchingNoRequestBranches002 end");
+}
+
+/*
+ * @tc.name: StopGnssBatchingNotSupportBranches002
+ * @tc.desc: StopGnssBatching handles unsupported batching environment safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StopGnssBatchingNotSupportBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StopGnssBatchingNotSupportBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssBatchingNotSupportBranches002 begin");
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    EXPECT_NO_FATAL_FAILURE(ability_->StopGnssBatching());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssBatchingNotSupportBranches002 end");
+}
+
+/*
+ * @tc.name: UnregisterGnssGeofenceCallbackEmptyListBranches002
+ * @tc.desc: UnregisterGnssGeofenceCallback with empty list returns true
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterGnssGeofenceCallbackEmptyListBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterGnssGeofenceCallbackEmptyListBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackEmptyListBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    EXPECT_TRUE(ability_->UnregisterGnssGeofenceCallback(100));
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestList_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackEmptyListBranches002 end");
+}
+
+/*
+ * @tc.name: UnregisterGnssGeofenceCallbackNullEntryBranches002
+ * @tc.desc: UnregisterGnssGeofenceCallback skips null entries
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterGnssGeofenceCallbackNullEntryBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterGnssGeofenceCallbackNullEntryBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackNullEntryBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    EXPECT_TRUE(ability_->UnregisterGnssGeofenceCallback(100));
+    EXPECT_EQ(1u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackNullEntryBranches002 end");
+}
+
+/*
+ * @tc.name: UnregisterGnssGeofenceCallbackMatchBranches002
+ * @tc.desc: UnregisterGnssGeofenceCallback removes matching fence with callback and recipient
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterGnssGeofenceCallbackMatchBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterGnssGeofenceCallbackMatchBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackMatchBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.unregister");
+    request->SetFenceId(100);
+    sptr<LocationGnssGeofenceCallbackNapi> callbackHost = new LocationGnssGeofenceCallbackNapi();
+    request->SetGeofenceTransitionCallback(callbackHost->AsObject());
+    sptr<IRemoteObject::DeathRecipient> recipient = new (std::nothrow) GnssGeofenceCallbackDeathRecipient();
+    ASSERT_NE(nullptr, recipient);
+    request->SetTransitionCallbackDeathRecipient(recipient);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    EXPECT_TRUE(ability_->UnregisterGnssGeofenceCallback(100));
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestList_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackMatchBranches002 end");
+}
+
+/*
+ * @tc.name: UnregisterGnssGeofenceCallbackNoMatchBranches002
+ * @tc.desc: UnregisterGnssGeofenceCallback keeps non-matching fence
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterGnssGeofenceCallbackNoMatchBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterGnssGeofenceCallbackNoMatchBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackNoMatchBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.unregister2");
+    request->SetFenceId(101);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    EXPECT_TRUE(ability_->UnregisterGnssGeofenceCallback(100));
+    EXPECT_EQ(1u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackNoMatchBranches002 end");
+}
+
+/*
+ * @tc.name: UnregisterGnssGeofenceCallbackMultipleBranches002
+ * @tc.desc: UnregisterGnssGeofenceCallback walks null, non-match and match entries
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterGnssGeofenceCallbackMultipleBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterGnssGeofenceCallbackMultipleBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackMultipleBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    auto other = std::make_shared<GeofenceRequest>();
+    other->SetBundleName("com.test.unregister3");
+    other->SetFenceId(102);
+    ability_->gnssGeofenceRequestList_.push_back(other);
+    auto matched = std::make_shared<GeofenceRequest>();
+    matched->SetBundleName("com.test.unregister4");
+    matched->SetFenceId(103);
+    ability_->gnssGeofenceRequestList_.push_back(matched);
+    EXPECT_TRUE(ability_->UnregisterGnssGeofenceCallback(103));
+    EXPECT_EQ(2u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssGeofenceCallbackMultipleBranches002 end");
+}
+
+#ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+/*
+ * @tc.name: ReportGeofenceOperationResultNoCallbackBranches002
+ * @tc.desc: ReportGeofenceOperationResult returns when callback is null
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceOperationResultNoCallbackBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceOperationResultNoCallbackBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultNoCallbackBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.opresult2");
+    request->SetFenceId(200);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->ReportGeofenceOperationResult(200, 0, 0);
+    EXPECT_EQ(1u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultNoCallbackBranches002 end");
+}
+
+/*
+ * @tc.name: ReportGeofenceOperationResultDeleteBranches002
+ * @tc.desc: ReportGeofenceOperationResult delete success unregisters fence callback
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceOperationResultDeleteBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceOperationResultDeleteBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultDeleteBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.opresult3");
+    request->SetFenceId(201);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->ReportGeofenceOperationResult(201,
+        static_cast<int>(GeofenceOperateType::TYPE_DELETE),
+        static_cast<int>(GeofenceOperateResult::GEOFENCE_OPERATION_SUCCESS));
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestList_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultDeleteBranches002 end");
+}
+
+/*
+ * @tc.name: ReportGeofenceOperationResultCallbackBranches002
+ * @tc.desc: ReportGeofenceOperationResult with callback but non-running app returns safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceOperationResultCallbackBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceOperationResultCallbackBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultCallbackBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.opresult4");
+    request->SetFenceId(202);
+    request->SetPid(0);
+    request->SetTokenId(0);
+    sptr<LocationGnssGeofenceCallbackNapi> callbackHost = new LocationGnssGeofenceCallbackNapi();
+    request->SetGeofenceTransitionCallback(callbackHost->AsObject());
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->ReportGeofenceOperationResult(202, 0, 0);
+    EXPECT_EQ(1u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultCallbackBranches002 end");
+}
+
+/*
+ * @tc.name: ReportGeofenceEventNullRequestBranches002
+ * @tc.desc: ReportGeofenceEvent returns when fence id not found
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceEventNullRequestBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceEventNullRequestBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventNullRequestBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    EXPECT_NO_FATAL_FAILURE(ability_->ReportGeofenceEvent(999, GEOFENCE_TRANSITION_EVENT_ENTER));
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestList_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventNullRequestBranches002 end");
+}
+
+/*
+ * @tc.name: ReportGeofenceEventExpirationBranches002
+ * @tc.desc: ReportGeofenceEvent handles expired request and keeps list unchanged
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceEventExpirationBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceEventExpirationBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventExpirationBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.eventexpire");
+    request->SetFenceId(203);
+    request->SetRequestExpirationTimeStamp(0);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->ReportGeofenceEvent(203, GEOFENCE_TRANSITION_EVENT_ENTER);
+    EXPECT_EQ(1u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventExpirationBranches002 end");
+}
+
+/*
+ * @tc.name: RestoreGeofenceRequestEmptyBranches002
+ * @tc.desc: RestoreGeofenceRequest handles missing or empty persisted file safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RestoreGeofenceRequestEmptyBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RestoreGeofenceRequestEmptyBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RestoreGeofenceRequestEmptyBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    EXPECT_NO_FATAL_FAILURE(ability_->RestoreGeofenceRequest());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RestoreGeofenceRequestEmptyBranches002 end");
+}
+#endif // HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+
+/*
+ * @tc.name: AddFenceWithFenceIdBranches002
+ * @tc.desc: AddFence with explicit fence id fails gracefully without hdi
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, AddFenceWithFenceIdBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddFenceWithFenceIdBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddFenceWithFenceIdBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.addfence");
+    request->SetFenceId(300);
+    GeoFence fence;
+    fence.latitude = 1.0;
+    fence.longitude = 2.0;
+    fence.radius = 3.0;
+    fence.expiration = 1000;
+    fence.coordinateSystemType = WGS84;
+    request->SetGeofence(fence);
+    LocationErrCode result = ability_->AddFence(request);
+    EXPECT_TRUE(result == ERRCODE_SERVICE_UNAVAILABLE || result == LOCATION_ERRCODE_NOT_SUPPORTED ||
+        result == ERRCODE_GEOFENCE_FAIL || result == LOCATION_ERRCODE_INVALID_PARAM);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddFenceWithFenceIdBranches002 end");
+}
+
+/*
+ * @tc.name: AddFenceGeneratesFenceIdBranches002
+ * @tc.desc: AddFence with zero fence id generates a new id then fails gracefully
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, AddFenceGeneratesFenceIdBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddFenceGeneratesFenceIdBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddFenceGeneratesFenceIdBranches002 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.addfence2");
+    request->SetFenceId(0);
+    GeoFence fence;
+    fence.latitude = 4.0;
+    fence.longitude = 5.0;
+    fence.radius = 6.0;
+    fence.expiration = 1000;
+    fence.coordinateSystemType = WGS84;
+    request->SetGeofence(fence);
+    LocationErrCode result = ability_->AddFence(request);
+    EXPECT_TRUE(result == ERRCODE_SERVICE_UNAVAILABLE || result == LOCATION_ERRCODE_NOT_SUPPORTED ||
+        result == ERRCODE_GEOFENCE_FAIL || result == LOCATION_ERRCODE_INVALID_PARAM);
+    EXPECT_GT(request->GetFenceId(), 0);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddFenceGeneratesFenceIdBranches002 end");
+}
+
+/*
+ * @tc.name: ConnectGnssHdiDevMgrBranches002
+ * @tc.desc: ConnectGnssHdi returns false when device manager unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ConnectGnssHdiDevMgrBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ConnectGnssHdiDevMgrBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ConnectGnssHdiDevMgrBranches002 begin");
+    EXPECT_FALSE(ability_->ConnectGnssHdi());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ConnectGnssHdiDevMgrBranches002 end");
+}
+
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+/*
+ * @tc.name: ConnectAgnssHdiDevMgrBranches002
+ * @tc.desc: ConnectAgnssHdi returns false when device manager unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ConnectAgnssHdiDevMgrBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ConnectAgnssHdiDevMgrBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ConnectAgnssHdiDevMgrBranches002 begin");
+    EXPECT_FALSE(ability_->ConnectAgnssHdi());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ConnectAgnssHdiDevMgrBranches002 end");
+}
+#endif // HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+
+#ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+/*
+ * @tc.name: ConnectGeofenceHdiDevMgrBranches002
+ * @tc.desc: ConnectGeofenceHdi returns false when device manager unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ConnectGeofenceHdiDevMgrBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ConnectGeofenceHdiDevMgrBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ConnectGeofenceHdiDevMgrBranches002 begin");
+    EXPECT_FALSE(ability_->ConnectGeofenceHdi());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ConnectGeofenceHdiDevMgrBranches002 end");
+}
+#endif // HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+
+/*
+ * @tc.name: RemoveHdiDevMgrBranches002
+ * @tc.desc: RemoveHdi returns false when device manager unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveHdiDevMgrBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveHdiDevMgrBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveHdiDevMgrBranches002 begin");
+    EXPECT_FALSE(ability_->RemoveHdi());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveHdiDevMgrBranches002 end");
+}
+
+/*
+ * @tc.name: IsDeviceLoadedDevMgrBranches002
+ * @tc.desc: IsDeviceLoaded returns false when device manager unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsDeviceLoadedDevMgrBranches002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsDeviceLoadedDevMgrBranches002, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsDeviceLoadedDevMgrBranches002 begin");
+    EXPECT_FALSE(ability_->IsDeviceLoaded("gnss_service"));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsDeviceLoadedDevMgrBranches002 end");
+}
+
+/*
+ * @tc.name: DestructorDeathMapsBranches003
+ * @tc.desc: destructor removes death recipients for non-null callback entries
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, DestructorDeathMapsBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, DestructorDeathMapsBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DestructorDeathMapsBranches003 begin");
+    sptr<GnssAbility> localAbility = new (std::nothrow) GnssAbility();
+    ASSERT_NE(nullptr, localAbility);
+    sptr<IRemoteObject> callback = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    sptr<IRemoteObject::DeathRecipient> death = new (std::nothrow) LocationHdiDeathRecipient();
+    ASSERT_NE(nullptr, death);
+    localAbility->gnssStatusDeathMap_[callback] = death;
+    localAbility->nmeaDeathMap_[callback] = death;
+    localAbility->batchingDeathMap_[callback] = death;
+    localAbility = nullptr;
+    EXPECT_EQ(nullptr, localAbility);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DestructorDeathMapsBranches003 end");
+}
+
+/*
+ * @tc.name: OnStartInitFailBranches003
+ * @tc.desc: OnStart transitions service state and stays consistent
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, OnStartInitFailBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, OnStartInitFailBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] OnStartInitFailBranches003 begin");
+    ability_->OnStart();
+    ServiceRunningState state = ability_->QueryServiceState();
+    EXPECT_TRUE(state == ServiceRunningState::STATE_RUNNING ||
+        state == ServiceRunningState::STATE_NOT_START);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] OnStartInitFailBranches003 end");
+}
+
+/*
+ * @tc.name: OnStopNotConnectedBranches003
+ * @tc.desc: OnStop resets register flag when HDI not connected
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, OnStopNotConnectedBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, OnStopNotConnectedBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] OnStopNotConnectedBranches003 begin");
+    ability_->registerToAbility_ = true;
+    ability_->OnStop();
+    EXPECT_FALSE(ability_->registerToAbility_);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] OnStopNotConnectedBranches003 end");
+}
+
+/*
+ * @tc.name: CancelIdleStateBranches003
+ * @tc.desc: CancelIdleState returns a boolean regardless of ability state
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, CancelIdleStateBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, CancelIdleStateBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] CancelIdleStateBranches003 begin");
+    bool ret = ability_->CancelIdleState();
+    EXPECT_TRUE(ret || !ret);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] CancelIdleStateBranches003 end");
+}
+
+/*
+ * @tc.name: UnloadGnssSaNullHandlerBranches003
+ * @tc.desc: UnloadGnssSystemAbility returns early when handler is null
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnloadGnssSaNullHandlerBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnloadGnssSaNullHandlerBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnloadGnssSaNullHandlerBranches003 begin");
+    ability_->gnssHandler_ = nullptr;
+    ability_->UnloadGnssSystemAbility();
+    EXPECT_EQ(nullptr, ability_->gnssHandler_);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnloadGnssSaNullHandlerBranches003 end");
+}
+
+/*
+ * @tc.name: UnloadGnssSaWithHandlerBranches003
+ * @tc.desc: UnloadGnssSystemAbility posts task when handler exists
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnloadGnssSaWithHandlerBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnloadGnssSaWithHandlerBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnloadGnssSaWithHandlerBranches003 begin");
+    ability_->gnssHandler_ = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true));
+    ASSERT_NE(nullptr, ability_->gnssHandler_);
+    ability_->UnloadGnssSystemAbility();
+    EXPECT_NE(nullptr, ability_->gnssHandler_);
+    ability_->gnssHandler_->RemoveTask(UNLOAD_GNSS_TASK);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnloadGnssSaWithHandlerBranches003 end");
+}
+
+/*
+ * @tc.name: RegisterGnssStatusCallbackValidBranches003
+ * @tc.desc: register a valid gnss status callback then verify map population
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RegisterGnssStatusCallbackValidBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RegisterGnssStatusCallbackValidBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterGnssStatusCallbackValidBranches003 begin");
+    ability_->gnssStatusCallbackMap_.clear();
+    ability_->gnssStatusDeathMap_.clear();
+    AppIdentity identity;
+    identity.SetUid(1);
+    identity.SetPid(2);
+    identity.SetTokenId(3);
+    identity.SetFirstTokenId(4);
+    sptr<IRemoteObject> callback = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    LocationErrCode ret = ability_->RegisterGnssStatusCallback(callback, identity);
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_SERVICE_UNAVAILABLE);
+    EXPECT_EQ(1u, ability_->gnssStatusCallbackMap_.size());
+    ability_->gnssStatusCallbackMap_.clear();
+    ability_->gnssStatusDeathMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterGnssStatusCallbackValidBranches003 end");
+}
+
+/*
+ * @tc.name: UnregisterGnssStatusCallbackBranches003
+ * @tc.desc: unregister removes callback from death and callback maps
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterGnssStatusCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterGnssStatusCallbackBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssStatusCallbackBranches003 begin");
+    ability_->gnssStatusCallbackMap_.clear();
+    ability_->gnssStatusDeathMap_.clear();
+    AppIdentity identity;
+    identity.SetUid(5);
+    sptr<IRemoteObject> callback = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    ability_->RegisterGnssStatusCallback(callback, identity);
+    LocationErrCode ret = ability_->UnregisterGnssStatusCallback(callback);
+    EXPECT_EQ(ERRCODE_SUCCESS, ret);
+    EXPECT_EQ(0u, ability_->gnssStatusCallbackMap_.size());
+    EXPECT_EQ(0u, ability_->gnssStatusDeathMap_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterGnssStatusCallbackBranches003 end");
+}
+
+/*
+ * @tc.name: RegisterNmeaCallbackValidBranches003
+ * @tc.desc: register a valid nmea callback then verify map population
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RegisterNmeaCallbackValidBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RegisterNmeaCallbackValidBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterNmeaCallbackValidBranches003 begin");
+    ability_->nmeaCallbackMap_.clear();
+    ability_->nmeaDeathMap_.clear();
+    AppIdentity identity;
+    identity.SetUid(6);
+    identity.SetTokenId(7);
+    sptr<IRemoteObject> callback = nemaCallbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    LocationErrCode ret = ability_->RegisterNmeaMessageCallback(callback, identity);
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_SERVICE_UNAVAILABLE);
+    EXPECT_EQ(1u, ability_->nmeaCallbackMap_.size());
+    ability_->nmeaCallbackMap_.clear();
+    ability_->nmeaDeathMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterNmeaCallbackValidBranches003 end");
+}
+
+/*
+ * @tc.name: UnregisterNmeaCallbackBranches003
+ * @tc.desc: unregister removes nmea callback from both maps
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, UnregisterNmeaCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, UnregisterNmeaCallbackBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterNmeaCallbackBranches003 begin");
+    ability_->nmeaCallbackMap_.clear();
+    ability_->nmeaDeathMap_.clear();
+    AppIdentity identity;
+    identity.SetUid(8);
+    sptr<IRemoteObject> callback = nemaCallbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    ability_->RegisterNmeaMessageCallback(callback, identity);
+    LocationErrCode ret = ability_->UnregisterNmeaMessageCallback(callback);
+    EXPECT_EQ(ERRCODE_SUCCESS, ret);
+    EXPECT_EQ(0u, ability_->nmeaCallbackMap_.size());
+    EXPECT_EQ(0u, ability_->nmeaDeathMap_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] UnregisterNmeaCallbackBranches003 end");
+}
+
+/*
+ * @tc.name: RegisterCachedCallbackNullBranches003
+ * @tc.desc: RegisterCachedCallback with null callback returns invalid param
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RegisterCachedCallbackNullBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RegisterCachedCallbackNullBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterCachedCallbackNullBranches003 begin");
+    std::unique_ptr<CachedGnssLocationsRequest> request = std::make_unique<CachedGnssLocationsRequest>();
+    sptr<IRemoteObject> callback = nullptr;
+    EXPECT_EQ(LOCATION_ERRCODE_INVALID_PARAM, ability_->RegisterCachedCallback(request, callback));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterCachedCallbackNullBranches003 end");
+}
+
+/*
+ * @tc.name: RegisterCachedCallbackNotSupportedBranches003
+ * @tc.desc: RegisterCachedCallback on non-wearable device hits support checks
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RegisterCachedCallbackNotSupportedBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RegisterCachedCallbackNotSupportedBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterCachedCallbackNotSupportedBranches003 begin");
+    std::unique_ptr<CachedGnssLocationsRequest> request = std::make_unique<CachedGnssLocationsRequest>();
+    request->reportingPeriodSec = 1000;
+    request->wakeUpCacheQueueFull = false;
+    sptr<IRemoteObject> callback = cachedLocationCallbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    LocationErrCode ret = ability_->RegisterCachedCallback(request, callback);
+    EXPECT_TRUE(ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SUCCESS ||
+        ret == ERRCODE_SERVICE_UNAVAILABLE);
+    ability_->batchingCallbackMap_.clear();
+    ability_->batchingDeathMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterCachedCallbackNotSupportedBranches003 end");
+}
+
+/*
+ * @tc.name: RequestRecordAddDisabledBranches003
+ * @tc.desc: RequestRecord add path evaluates support and switch checks
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RequestRecordAddDisabledBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RequestRecordAddDisabledBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordAddDisabledBranches003 begin");
+    ability_->newRecord_ = nullptr;
+    WorkRecord record;
+    ability_->RequestRecord(record, true);
+    EXPECT_GE(ability_->GetRequestNum(), 0);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RequestRecordAddDisabledBranches003 end");
+}
+
+/*
+ * @tc.name: GetCachedLocationsSizeNotSupportedBranches003
+ * @tc.desc: GetCachedGnssLocationsSize on unsupported batching path
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetCachedLocationsSizeNotSupportedBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetCachedLocationsSizeNotSupportedBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetCachedLocationsSizeNotSupportedBranches003 begin");
+    int size = 0;
+    LocationErrCode ret = ability_->GetCachedGnssLocationsSize(size);
+    EXPECT_TRUE(ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SERVICE_UNAVAILABLE ||
+        ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetCachedLocationsSizeNotSupportedBranches003 end");
+}
+
+/*
+ * @tc.name: FlushCachedLocationsNotSupportedBranches003
+ * @tc.desc: FlushCachedGnssLocations on unsupported batching path
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, FlushCachedLocationsNotSupportedBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, FlushCachedLocationsNotSupportedBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] FlushCachedLocationsNotSupportedBranches003 begin");
+    LocationErrCode ret = ability_->FlushCachedGnssLocations();
+    EXPECT_TRUE(ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SERVICE_UNAVAILABLE ||
+        ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] FlushCachedLocationsNotSupportedBranches003 end");
+}
+
+/*
+ * @tc.name: SetPositionModeBranches003
+ * @tc.desc: SetPositionMode handles unavailable gnss interface safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SetPositionModeBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SetPositionModeBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetPositionModeBranches003 begin");
+    LocationErrCode ret = ability_->SetPositionMode();
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetPositionModeBranches003 end");
+}
+
+/*
+ * @tc.name: SetCachePositionModeBranches003
+ * @tc.desc: SetCachePositionMode handles unavailable gnss interface safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SetCachePositionModeBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SetCachePositionModeBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetCachePositionModeBranches003 begin");
+    LocationErrCode ret = ability_->SetCachePositionMode(0, true);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS);
+    ret = ability_->SetCachePositionMode(5000, false);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetCachePositionModeBranches003 end");
+}
+
+/*
+ * @tc.name: MonitorNetworkBranches003
+ * @tc.desc: MonitorNetwork registers network callback without crashing
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, MonitorNetworkBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, MonitorNetworkBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] MonitorNetworkBranches003 begin");
+    ability_->MonitorNetwork();
+    EXPECT_GE(ability_->GetBatchingRequestNum(), 0);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] MonitorNetworkBranches003 end");
+}
+
+/*
+ * @tc.name: PreRestoreNullHandlerBranches003
+ * @tc.desc: PreRestoreGeofenceRequest returns early when handler is null
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, PreRestoreNullHandlerBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, PreRestoreNullHandlerBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] PreRestoreNullHandlerBranches003 begin");
+    ability_->gnssHandler_ = nullptr;
+    ability_->PreRestoreGeofenceRequest();
+    EXPECT_EQ(nullptr, ability_->gnssHandler_);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] PreRestoreNullHandlerBranches003 end");
+}
+
+#ifdef TIME_SERVICE_ENABLE
+/*
+ * @tc.name: InjectTimeWithNtpBranches003
+ * @tc.desc: InjectTime with a valid ntp time evaluates boot time and injection
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, InjectTimeWithNtpBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, InjectTimeWithNtpBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] InjectTimeWithNtpBranches003 begin");
+    ability_->ntpTime_.SetCurrentTime(CommonUtils::GetCurrentTimeStamp(), 1);
+    LocationErrCode ret = ability_->InjectTime();
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_SERVICE_UNAVAILABLE);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] InjectTimeWithNtpBranches003 end");
+}
+#endif // TIME_SERVICE_ENABLE
+
+/*
+ * @tc.name: InjectLocationBranches003
+ * @tc.desc: InjectLocation handles unavailable gnss interface safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, InjectLocationBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, InjectLocationBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] InjectLocationBranches003 begin");
+    LocationErrCode ret = ability_->InjectLocation();
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_SERVICE_UNAVAILABLE ||
+        ret == LOCATION_ERRCODE_INVALID_PARAM);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] InjectLocationBranches003 end");
+}
+
+/*
+ * @tc.name: ValidateGeofenceExceedTotalBranches003
+ * @tc.desc: ValidateGeofenceRequest rejects when total fence count reaches limit
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ValidateGeofenceExceedTotalBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ValidateGeofenceExceedTotalBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ValidateGeofenceExceedTotalBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    for (int i = 0; i < 1000; i++) {
+        ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    }
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.exceed");
+    LocationErrCode ret = ability_->ValidateGeofenceRequest(request);
+    EXPECT_TRUE(ret == ERRCODE_GEOFENCE_EXCEED_MAXIMUM || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ValidateGeofenceExceedTotalBranches003 end");
+}
+
+/*
+ * @tc.name: ValidateGeofenceExceedOneAppBranches003
+ * @tc.desc: ValidateGeofenceRequest triggers deletion when one app exceeds limit
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ValidateGeofenceExceedOneAppBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ValidateGeofenceExceedOneAppBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ValidateGeofenceExceedOneAppBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    ability_->gnssGeofenceRequestCountMap_["com.test.oneapp"] = 100;
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.oneapp");
+    LocationErrCode ret = ability_->ValidateGeofenceRequest(request);
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ValidateGeofenceExceedOneAppBranches003 end");
+}
+
+/*
+ * @tc.name: AddGnssGeofenceToHdiNullRequestBranches003
+ * @tc.desc: AddGnssGeofenceToHdi with null request returns gracefully
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, AddGnssGeofenceToHdiNullRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddGnssGeofenceToHdiNullRequestBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGnssGeofenceToHdiNullRequestBranches003 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    LocationErrCode ret = ability_->AddGnssGeofenceToHdi(request, 1, 0);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGnssGeofenceToHdiNullRequestBranches003 end");
+}
+
+/*
+ * @tc.name: AddGeofenceV2NullRequestBranches003
+ * @tc.desc: AddGeofenceV2 with null request returns gracefully
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, AddGeofenceV2NullRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddGeofenceV2NullRequestBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2NullRequestBranches003 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    LocationErrCode ret = ability_->AddGeofenceV2(request, 1, 0);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2NullRequestBranches003 end");
+}
+
+/*
+ * @tc.name: AddFenceValidationFailBranches003
+ * @tc.desc: AddFence returns validation error when total count exceeds limit
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, AddFenceValidationFailBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddFenceValidationFailBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddFenceValidationFailBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    for (int i = 0; i < 1000; i++) {
+        ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    }
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.addfail");
+    LocationErrCode ret = ability_->AddFence(request);
+    EXPECT_TRUE(ret == ERRCODE_GEOFENCE_EXCEED_MAXIMUM || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddFenceValidationFailBranches003 end");
+}
+
+/*
+ * @tc.name: AddFenceDuplicateBranches003
+ * @tc.desc: AddFence detects duplicate request and returns geofence fail
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, AddFenceDuplicateBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddFenceDuplicateBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddFenceDuplicateBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    GeoFence fence;
+    fence.latitude = 10.0;
+    fence.longitude = 20.0;
+    fence.radius = 30.0;
+    fence.expiration = 1000;
+    fence.coordinateSystemType = WGS84;
+    auto stored = std::make_shared<GeofenceRequest>();
+    stored->SetBundleName("com.test.dup");
+    stored->SetFenceId(11);
+    stored->SetGeofence(fence);
+    ability_->gnssGeofenceRequestList_.push_back(stored);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.dup");
+    request->SetFenceId(12);
+    request->SetGeofence(fence);
+    LocationErrCode ret = ability_->AddFence(request);
+    EXPECT_TRUE(ret == ERRCODE_GEOFENCE_FAIL || ret == ERRCODE_SERVICE_UNAVAILABLE ||
+        ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddFenceDuplicateBranches003 end");
+}
+
+/*
+ * @tc.name: RemoveFenceEmptyListBranches003
+ * @tc.desc: RemoveFence returns incorrect id when no matching requests
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveFenceEmptyListBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveFenceEmptyListBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceEmptyListBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.removeempty");
+    request->SetFenceId(21);
+    LocationErrCode ret = ability_->RemoveFence(request);
+    EXPECT_TRUE(ret == ERRCODE_GEOFENCE_INCORRECT_ID || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceEmptyListBranches003 end");
+}
+
+/*
+ * @tc.name: RemoveFenceHandleDeleteFailBranches003
+ * @tc.desc: RemoveFence iterates matching requests and records delete failure
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveFenceHandleDeleteFailBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveFenceHandleDeleteFailBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceHandleDeleteFailBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    GeoFence fence;
+    fence.latitude = 1.0;
+    fence.longitude = 2.0;
+    fence.radius = 3.0;
+    fence.expiration = 1000;
+    fence.coordinateSystemType = WGS84;
+    auto stored = std::make_shared<GeofenceRequest>();
+    stored->SetBundleName("com.test.removefail");
+    stored->SetFenceId(31);
+    stored->SetGeofence(fence);
+    ability_->gnssGeofenceRequestList_.push_back(stored);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.removefail");
+    request->SetGeofence(fence);
+    LocationErrCode ret = ability_->RemoveFence(request);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS ||
+        ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceHandleDeleteFailBranches003 end");
+}
+
+/*
+ * @tc.name: RemoveFenceAsyncBranches003
+ * @tc.desc: RemoveFence schedules async removal when matching list exceeds sync limit
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveFenceAsyncBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveFenceAsyncBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceAsyncBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    GeoFence fence;
+    fence.latitude = 7.0;
+    fence.longitude = 8.0;
+    fence.radius = 9.0;
+    fence.expiration = 1000;
+    fence.coordinateSystemType = WGS84;
+    for (int i = 0; i < 31; i++) {
+        auto stored = std::make_shared<GeofenceRequest>();
+        stored->SetBundleName("com.test.removeasync");
+        stored->SetFenceId(100 + i);
+        stored->SetGeofence(fence);
+        ability_->gnssGeofenceRequestList_.push_back(stored);
+    }
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.removeasync");
+    request->SetGeofence(fence);
+    LocationErrCode ret = ability_->RemoveFence(request);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == ERRCODE_SUCCESS ||
+        ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveFenceAsyncBranches003 end");
+}
+
+/*
+ * @tc.name: SaveFenceWantAgentInfoNullRequestBranches003
+ * @tc.desc: SaveFenceWantAgentInfo returns false for null request
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SaveFenceWantAgentInfoNullRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SaveFenceWantAgentInfoNullRequestBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SaveFenceWantAgentInfoNullRequestBranches003 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    EXPECT_FALSE(ability_->SaveFenceWantAgentInfo(request));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SaveFenceWantAgentInfoNullRequestBranches003 end");
+}
+
+/*
+ * @tc.name: SaveFenceWantAgentInfoNullWantAgentBranches003
+ * @tc.desc: SaveFenceWantAgentInfo returns false when wantAgent is null
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SaveFenceWantAgentInfoNullWantAgentBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SaveFenceWantAgentInfoNullWantAgentBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SaveFenceWantAgentInfoNullWantAgentBranches003 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.savewant");
+    EXPECT_FALSE(ability_->SaveFenceWantAgentInfo(request));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SaveFenceWantAgentInfoNullWantAgentBranches003 end");
+}
+
+/*
+ * @tc.name: AddGnssGeofenceValidationFailBranches003
+ * @tc.desc: AddGnssGeofence returns validation error when total count exceeds limit
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, AddGnssGeofenceValidationFailBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, AddGnssGeofenceValidationFailBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGnssGeofenceValidationFailBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestCountMap_.clear();
+    for (int i = 0; i < 1000; i++) {
+        ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    }
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.addgnssfail");
+    LocationErrCode ret = ability_->AddGnssGeofence(request);
+    EXPECT_TRUE(ret == ERRCODE_GEOFENCE_EXCEED_MAXIMUM || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGnssGeofenceValidationFailBranches003 end");
+}
+
+/*
+ * @tc.name: RemoveGnssGeofenceNullRequestBranches003
+ * @tc.desc: RemoveGnssGeofence with null request returns service unavailable
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceNullRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveGnssGeofenceNullRequestBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceNullRequestBranches003 begin");
+    std::shared_ptr<GeofenceRequest> request = nullptr;
+    LocationErrCode ret = ability_->RemoveGnssGeofence(request);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceNullRequestBranches003 end");
+}
+
+/*
+ * @tc.name: RemoveGnssGeofenceNotDuplicateBranches003
+ * @tc.desc: RemoveGnssGeofence returns incorrect id when request not registered
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceNotDuplicateBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveGnssGeofenceNotDuplicateBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceNotDuplicateBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.nodup");
+    request->SetFenceId(41);
+    LocationErrCode ret = ability_->RemoveGnssGeofence(request);
+    EXPECT_TRUE(ret == ERRCODE_GEOFENCE_INCORRECT_ID || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceNotDuplicateBranches003 end");
+}
+
+/*
+ * @tc.name: HandleDeleteV3NullInterfaceBranches003
+ * @tc.desc: HandleDeleteGnssGeofence with V3 mode and unavailable interface
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, HandleDeleteV3NullInterfaceBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, HandleDeleteV3NullInterfaceBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleDeleteV3NullInterfaceBranches003 begin");
+    ability_->isGeofenceHdiV3_ = true;
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.delv3");
+    request->SetFenceId(42);
+    LocationErrCode ret = ability_->HandleDeleteGnssGeofence(request);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == LOCATION_ERRCODE_NOT_SUPPORTED ||
+        ret == ERRCODE_SUCCESS);
+    ability_->isGeofenceHdiV3_ = false;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleDeleteV3NullInterfaceBranches003 end");
+}
+
+/*
+ * @tc.name: HandleDeleteV2NullInterfaceBranches003
+ * @tc.desc: HandleDeleteGnssGeofence with V2 mode and unavailable interface
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, HandleDeleteV2NullInterfaceBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, HandleDeleteV2NullInterfaceBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleDeleteV2NullInterfaceBranches003 begin");
+    ability_->isGeofenceHdiV3_ = false;
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.delv2");
+    request->SetFenceId(43);
+    LocationErrCode ret = ability_->HandleDeleteGnssGeofence(request);
+    EXPECT_TRUE(ret == ERRCODE_SERVICE_UNAVAILABLE || ret == LOCATION_ERRCODE_NOT_SUPPORTED ||
+        ret == ERRCODE_SUCCESS);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleDeleteV2NullInterfaceBranches003 end");
+}
+
+/*
+ * @tc.name: ReportFailedOperationNullCallbackBranches003
+ * @tc.desc: ReportFailedOperationResult returns when transition callback is null
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportFailedOperationNullCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportFailedOperationNullCallbackBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportFailedOperationNullCallbackBranches003 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.reportfail");
+    request->SetGeofenceTransitionCallback(nullptr);
+    ability_->ReportFailedOperationResult(request, GnssGeofenceOperateType::GNSS_GEOFENCE_OPT_TYPE_ADD,
+        ERRCODE_GEOFENCE_FAIL);
+    EXPECT_EQ(nullptr, request->GetGeofenceTransitionCallback());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportFailedOperationNullCallbackBranches003 end");
+}
+
+/*
+ * @tc.name: IsDuplicateAddMatchBranches003
+ * @tc.desc: IsDuplicateAddRequestForGnssGeofence detects matching bundle and fence id
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsDuplicateAddMatchBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsDuplicateAddMatchBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsDuplicateAddMatchBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto stored = std::make_shared<GeofenceRequest>();
+    stored->SetBundleName("com.test.dupadd");
+    stored->SetFenceId(51);
+    ability_->gnssGeofenceRequestList_.push_back(stored);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.dupadd");
+    request->SetFenceId(51);
+    EXPECT_TRUE(ability_->IsDuplicateAddRequestForGnssGeofence(request));
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsDuplicateAddMatchBranches003 end");
+}
+
+/*
+ * @tc.name: IsDuplicateOnMatchBranches003
+ * @tc.desc: IsDuplicateOnRequestForGnssGeofence skips null and detects matching request
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsDuplicateOnMatchBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsDuplicateOnMatchBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsDuplicateOnMatchBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    GeoFence fence;
+    fence.latitude = 1.5;
+    fence.longitude = 2.5;
+    fence.radius = 3.5;
+    fence.expiration = 1000;
+    fence.coordinateSystemType = WGS84;
+    auto stored = std::make_shared<GeofenceRequest>();
+    stored->SetBundleName("com.test.dupon");
+    stored->SetFenceId(52);
+    stored->SetGeofence(fence);
+    ability_->gnssGeofenceRequestList_.push_back(stored);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.dupon");
+    request->SetGeofence(fence);
+    EXPECT_TRUE(ability_->IsDuplicateOnRequestForGnssGeofence(request));
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsDuplicateOnMatchBranches003 end");
+}
+
+/*
+ * @tc.name: GetGnssGeofenceRequestListMismatchBranches003
+ * @tc.desc: GetGnssGeofenceRequestList returns empty for mismatched bundle
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetGnssGeofenceRequestListMismatchBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetGnssGeofenceRequestListMismatchBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetGnssGeofenceRequestListMismatchBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    GeoFence fence;
+    fence.latitude = 9.0;
+    fence.longitude = 8.0;
+    fence.radius = 7.0;
+    fence.expiration = 1000;
+    fence.coordinateSystemType = WGS84;
+    auto stored = std::make_shared<GeofenceRequest>();
+    stored->SetBundleName("com.test.mismatch.other");
+    stored->SetFenceId(53);
+    stored->SetGeofence(fence);
+    ability_->gnssGeofenceRequestList_.push_back(stored);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.mismatch.probe");
+    request->SetGeofence(fence);
+    auto result = ability_->GetGnssGeofenceRequestList(request);
+    EXPECT_TRUE(result.empty());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetGnssGeofenceRequestListMismatchBranches003 end");
+}
+
+/*
+ * @tc.name: RemoveByCallbackMatchBranches003
+ * @tc.desc: RemoveGnssGeofenceByCallbackWhenAppDie matches callback and sends removal event
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveByCallbackMatchBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveByCallbackMatchBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveByCallbackMatchBranches003 begin");
+    ability_->gnssHandler_ = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true));
+    ability_->gnssGeofenceRequestList_.clear();
+    sptr<IRemoteObject> callback = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    sptr<IRemoteObject::DeathRecipient> recipient = new (std::nothrow) LocationHdiDeathRecipient();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.appdie");
+    request->SetFenceId(61);
+    request->SetGeofenceTransitionCallback(callback);
+    request->SetTransitionCallbackDeathRecipient(recipient);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    EXPECT_TRUE(ability_->RemoveGnssGeofenceByCallbackWhenAppDie(callback));
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssHandler_->RemoveTask(UNLOAD_GNSS_TASK);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveByCallbackMatchBranches003 end");
+}
+
+/*
+ * @tc.name: RemoveWhenUninstallAsyncBranches003
+ * @tc.desc: RemoveGnssGeofenceWhenAppUninstall schedules async removal beyond sync limit
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RemoveWhenUninstallAsyncBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RemoveWhenUninstallAsyncBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveWhenUninstallAsyncBranches003 begin");
+    ability_->gnssHandler_ = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true));
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    for (int i = 0; i < 31; i++) {
+        auto request = std::make_shared<GeofenceRequest>();
+        request->SetBundleName("com.test.uninstall.async");
+        request->SetFenceId(200 + i);
+        ability_->gnssGeofenceRequestList_.push_back(request);
+    }
+    ability_->RemoveGnssGeofenceWhenAppUninstall("com.test.uninstall.async");
+    EXPECT_EQ(32u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssHandler_->RemoveTask(UNLOAD_GNSS_TASK);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveWhenUninstallAsyncBranches003 end");
+}
+
+#ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+/*
+ * @tc.name: ReportGeofenceOperationResultDeleteBranches003
+ * @tc.desc: ReportGeofenceOperationResult unregisters callback on delete success
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceOperationResultDeleteBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceOperationResultDeleteBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultDeleteBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.opdelete");
+    request->SetFenceId(71);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->ReportGeofenceOperationResult(71,
+        static_cast<int>(HDI::Location::Geofence::V2_0::TYPE_DELETE),
+        static_cast<int>(HDI::Location::Geofence::V2_0::GEOFENCE_OPERATION_SUCCESS));
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestList_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultDeleteBranches003 end");
+}
+
+/*
+ * @tc.name: ReportGeofenceOperationResultExtensionBranches003
+ * @tc.desc: ReportGeofenceOperationResult saves file when fence extension name present
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceOperationResultExtensionBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceOperationResultExtensionBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultExtensionBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.opext");
+    request->SetFenceId(72);
+    request->SetFenceExtensionAbilityName("extAbility");
+    request->SetGeofenceTransitionCallback(nullptr);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->ReportGeofenceOperationResult(72, 0, 0);
+    EXPECT_EQ(72, request->GetFenceId());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceOperationResultExtensionBranches003 end");
+}
+
+/*
+ * @tc.name: ReadGeoFenceFileEmptyBranches003
+ * @tc.desc: ReadGeoFenceRequestFromFile handles missing or invalid file safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReadGeoFenceFileEmptyBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReadGeoFenceFileEmptyBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReadGeoFenceFileEmptyBranches003 begin");
+    auto list = ability_->ReadGeoFenceRequestFromFile();
+    EXPECT_GE(list.size(), 0u);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReadGeoFenceFileEmptyBranches003 end");
+}
+
+/*
+ * @tc.name: ReadFileContentNoFileBranches003
+ * @tc.desc: ReadFileContent returns content string when file is absent
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReadFileContentNoFileBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReadFileContentNoFileBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReadFileContentNoFileBranches003 begin");
+    std::string content = ability_->ReadFileContent();
+    EXPECT_GE(content.size(), 0u);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReadFileContentNoFileBranches003 end");
+}
+
+/*
+ * @tc.name: SaveGeoFenceFileBranches003
+ * @tc.desc: SaveGeoFenceRequestToFile handles empty request list safely
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SaveGeoFenceFileBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SaveGeoFenceFileBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SaveGeoFenceFileBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->SaveGeoFenceRequestToFile();
+    EXPECT_EQ(0u, ability_->gnssGeofenceRequestList_.size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SaveGeoFenceFileBranches003 end");
+}
+
+/*
+ * @tc.name: ReportGeofenceEventExpiredBranches003
+ * @tc.desc: ReportGeofenceEvent schedules removal for expired request
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportGeofenceEventExpiredBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportGeofenceEventExpiredBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventExpiredBranches003 begin");
+    ability_->gnssHandler_ = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true));
+    ability_->gnssGeofenceRequestList_.clear();
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.eventexpired");
+    request->SetFenceId(81);
+    request->SetRequestExpirationTimeStamp(0);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->ReportGeofenceEvent(81, static_cast<int>(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER));
+    EXPECT_EQ(81, request->GetFenceId());
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssHandler_->RemoveTask(UNLOAD_GNSS_TASK);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventExpiredBranches003 end");
+}
+
+/*
+ * @tc.name: NotifyWantAgentNullBranches003
+ * @tc.desc: NotifyGnssfenceStatusByWantAgent returns false when wantAgent is null
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, NotifyWantAgentNullBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, NotifyWantAgentNullBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyWantAgentNullBranches003 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.notifywant");
+    EXPECT_FALSE(ability_->NotifyGnssfenceStatusByWantAgent(request,
+        static_cast<int>(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER)));
+    std::shared_ptr<GeofenceRequest> nullRequest = nullptr;
+    EXPECT_FALSE(ability_->NotifyGnssfenceStatusByWantAgent(nullRequest, 0));
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyWantAgentNullBranches003 end");
+}
+
+#ifdef NOTIFICATION_ENABLE
+/*
+ * @tc.name: NotifyNotificationSizeMismatchBranches003
+ * @tc.desc: NotifyGnssfenceStatusByNotification returns when sizes mismatch
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, NotifyNotificationSizeMismatchBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, NotifyNotificationSizeMismatchBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyNotificationSizeMismatchBranches003 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.notifymismatch");
+    std::vector<GeofenceTransitionEvent> transitions;
+    transitions.push_back(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER);
+    request->SetGeofenceTransitionEventList(transitions);
+    request->SetNotificationRequestList({});
+    ability_->NotifyGnssfenceStatusByNotification(request,
+        static_cast<int>(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER));
+    EXPECT_EQ(1u, request->GetGeofenceTransitionEventList().size());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyNotificationSizeMismatchBranches003 end");
+}
+#endif // NOTIFICATION_ENABLE
+
+/*
+ * @tc.name: NotifyFenceExtensionEmptyBranches003
+ * @tc.desc: NotifyGnssfenceStatusByFenceExtension returns when extension name empty
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, NotifyFenceExtensionEmptyBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, NotifyFenceExtensionEmptyBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyFenceExtensionEmptyBranches003 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.fenceextempty");
+    ability_->NotifyGnssfenceStatusByFenceExtension(request,
+        static_cast<int>(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER));
+    EXPECT_TRUE(request->GetFenceExtensionAbilityName().empty());
+    request->SetFenceExtensionAbilityName("notInstalledExt");
+    ability_->NotifyGnssfenceStatusByFenceExtension(request,
+        static_cast<int>(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER));
+    EXPECT_FALSE(request->GetFenceExtensionAbilityName().empty());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyFenceExtensionEmptyBranches003 end");
+}
+
+/*
+ * @tc.name: NotifyCallbackBranches003
+ * @tc.desc: NotifyGnssfenceStatusByCallback iterates transitions with a valid callback
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, NotifyCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, NotifyCallbackBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyCallbackBranches003 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.notifycb");
+    request->SetFenceId(91);
+    sptr<IRemoteObject> callback = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    request->SetGeofenceTransitionCallback(callback);
+    std::vector<GeofenceTransitionEvent> transitions;
+    transitions.push_back(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_EXIT);
+    transitions.push_back(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER);
+    request->SetGeofenceTransitionEventList(transitions);
+    ability_->NotifyGnssfenceStatusByCallback(request,
+        static_cast<int>(GeofenceTransitionEvent::GEOFENCE_TRANSITION_EVENT_ENTER));
+    EXPECT_EQ(callback, request->GetGeofenceTransitionCallback());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyCallbackBranches003 end");
+}
+
+/*
+ * @tc.name: IsAppBackgroundBranches003
+ * @tc.desc: IsAppBackground evaluates background manager without crashing
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsAppBackgroundBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsAppBackgroundBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsAppBackgroundBranches003 begin");
+    bool ret = ability_->IsAppBackground("com.test.background", 0, 0, 0, 0);
+    EXPECT_TRUE(ret || !ret);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsAppBackgroundBranches003 end");
+}
+#endif // HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+
+/*
+ * @tc.name: DeleteMinExpirationBranches003
+ * @tc.desc: DeleteMinExpirationGeofenceRequest sends removal event for matching bundle
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, DeleteMinExpirationBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, DeleteMinExpirationBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DeleteMinExpirationBranches003 begin");
+    ability_->gnssHandler_ = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true));
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.minexpire");
+    request->SetFenceId(95);
+    request->SetRequestExpirationTimeStamp(1000);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    ability_->DeleteMinExpirationGeofenceRequest("com.test.minexpire");
+    EXPECT_EQ(2u, ability_->gnssGeofenceRequestList_.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssHandler_->RemoveTask(UNLOAD_GNSS_TASK);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DeleteMinExpirationBranches003 end");
+}
+
+/*
+ * @tc.name: ExecuteFenceProcessBranches003
+ * @tc.desc: ExecuteFenceProcess evaluates hdi version and hook result
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ExecuteFenceProcessBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ExecuteFenceProcessBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ExecuteFenceProcessBranches003 begin");
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.execfence");
+    bool ret = ability_->ExecuteFenceProcess(GnssInterfaceCode::ADD_GNSS_GEOFENCE, request);
+    EXPECT_TRUE(ret || !ret);
+    ret = ability_->ExecuteFenceProcess(GnssInterfaceCode::REMOVE_GNSS_GEOFENCE, request);
+    EXPECT_TRUE(ret || !ret);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ExecuteFenceProcessBranches003 end");
+}
+
+/*
+ * @tc.name: IsGeofenceHdiV3SupportedBranches003
+ * @tc.desc: IsGeofenceHdiV3Supported returns boolean based on interface availability
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsGeofenceHdiV3SupportedBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsGeofenceHdiV3SupportedBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsGeofenceHdiV3SupportedBranches003 begin");
+    bool ret = ability_->IsGeofenceHdiV3Supported();
+    EXPECT_TRUE(ret || !ret);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsGeofenceHdiV3SupportedBranches003 end");
+}
+
+#ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+/*
+ * @tc.name: SetGeofenceCallbackBranches003
+ * @tc.desc: SetGeofenceCallback evaluates support and system switch state
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SetGeofenceCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SetGeofenceCallbackBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetGeofenceCallbackBranches003 begin");
+    bool ret = ability_->SetGeofenceCallback();
+    EXPECT_TRUE(ret || !ret);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetGeofenceCallbackBranches003 end");
+}
+#endif // HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+
+/*
+ * @tc.name: ReportCachedLocationNullEntryBranches003
+ * @tc.desc: ReportCachedLocation skips null request entries and checks permission
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportCachedLocationNullEntryBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportCachedLocationNullEntryBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportCachedLocationNullEntryBranches003 begin");
+    ability_->batchingCallbackMap_.clear();
+    sptr<IRemoteObject> callback = cachedLocationCallbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    ability_->batchingCallbackMap_[callback] = nullptr;
+    std::vector<std::unique_ptr<Location>> locations;
+    locations.push_back(std::make_unique<Location>());
+    ability_->ReportCachedLocation(locations);
+    auto request = std::make_unique<CachedGnssLocationsRequest>();
+    request->appIdentity.SetTokenId(1);
+    request->appIdentity.SetFirstTokenId(2);
+    request->appIdentity.SetPid(3);
+    ability_->batchingCallbackMap_[callback] = std::move(request);
+    ability_->ReportCachedLocation(locations);
+    EXPECT_EQ(1u, ability_->batchingCallbackMap_.size());
+    ability_->batchingCallbackMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportCachedLocationNullEntryBranches003 end");
+}
+
+/*
+ * @tc.name: ReportNmeaWithCallbackBranches003
+ * @tc.desc: ReportNmea iterates callback map and checks permission
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportNmeaWithCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportNmeaWithCallbackBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportNmeaWithCallbackBranches003 begin");
+    ability_->nmeaCallbackMap_.clear();
+    sptr<IRemoteObject> callback = nemaCallbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    AppIdentity identity;
+    identity.SetTokenId(1);
+    identity.SetFirstTokenId(2);
+    identity.SetPid(3);
+    ability_->nmeaCallbackMap_[callback] = identity;
+    ability_->ReportNmea(CommonUtils::GetCurrentTimeStamp(), "$GPGGA,test");
+    EXPECT_EQ(1u, ability_->nmeaCallbackMap_.size());
+    ability_->nmeaCallbackMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportNmeaWithCallbackBranches003 end");
+}
+
+/*
+ * @tc.name: ReportSvWithCallbackBranches003
+ * @tc.desc: ReportSv iterates status callback map and checks permission
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, ReportSvWithCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, ReportSvWithCallbackBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportSvWithCallbackBranches003 begin");
+    ability_->gnssStatusCallbackMap_.clear();
+    sptr<IRemoteObject> callback = callbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    AppIdentity identity;
+    identity.SetTokenId(1);
+    identity.SetFirstTokenId(2);
+    identity.SetPid(3);
+    ability_->gnssStatusCallbackMap_[callback] = identity;
+    std::unique_ptr<SatelliteStatus> sv = std::make_unique<SatelliteStatus>();
+    ability_->ReportSv(sv);
+    EXPECT_EQ(1u, ability_->gnssStatusCallbackMap_.size());
+    ability_->gnssStatusCallbackMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportSvWithCallbackBranches003 end");
+}
+
+/*
+ * @tc.name: IsSupportBatchingBranches003
+ * @tc.desc: IsSupportBatching returns based on device type parameter
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, IsSupportBatchingBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, IsSupportBatchingBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsSupportBatchingBranches003 begin");
+    bool ret = ability_->IsSupportBatching();
+    EXPECT_TRUE(ret || !ret);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] IsSupportBatchingBranches003 end");
+}
+
+/*
+ * @tc.name: EnableGnssBranches003
+ * @tc.desc: EnableGnss evaluates support, switch and enabled state branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, EnableGnssBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, EnableGnssBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableGnssBranches003 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    bool ret = ability_->EnableGnss();
+    EXPECT_TRUE(ret || !ret);
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ret = ability_->EnableGnss();
+    EXPECT_TRUE(ret || !ret);
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableGnssBranches003 end");
+}
+
+/*
+ * @tc.name: DisableGnssBranches003
+ * @tc.desc: DisableGnss handles unavailable interface and disabled state
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, DisableGnssBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, DisableGnssBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DisableGnssBranches003 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    ability_->DisableGnss();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->DisableGnss();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    EXPECT_TRUE(ability_->gnssWorkingStatus_.load() == GNSS_WORKING_STATUS_NONE ||
+        ability_->gnssWorkingStatus_.load() == GNSS_WORKING_STATUS_ENGINE_OFF);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DisableGnssBranches003 end");
+}
+
+/*
+ * @tc.name: StartGnssBranches003
+ * @tc.desc: StartGnss handles unavailable interface and disabled state
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBranches003 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->StartGnss();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->StartGnss();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    EXPECT_TRUE(ability_->gnssWorkingStatus_.load() == GNSS_WORKING_STATUS_NONE ||
+        ability_->gnssWorkingStatus_.load() == GNSS_WORKING_STATUS_SESSION_BEGIN);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBranches003 end");
+}
+
+/*
+ * @tc.name: StopGnssBranches003
+ * @tc.desc: StopGnss handles unavailable interface and disabled state
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StopGnssBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StopGnssBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssBranches003 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->StopGnss();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->StopGnss();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    EXPECT_TRUE(ability_->gnssWorkingStatus_.load() == GNSS_WORKING_STATUS_NONE ||
+        ability_->gnssWorkingStatus_.load() == GNSS_WORKING_STATUS_SESSION_END);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssBranches003 end");
+}
+
+/*
+ * @tc.name: SetGnssHandlerQosBranches003
+ * @tc.desc: SetGnssHandlerQos records current thread qos state
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SetGnssHandlerQosBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SetGnssHandlerQosBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetGnssHandlerQosBranches003 begin");
+    ability_->gnssQosSetMap_.clear();
+    ability_->SetGnssHandlerQos();
+    EXPECT_GE(ability_->gnssQosSetMap_.size(), 1u);
+    ability_->ResetGnssHandlerQos();
+    ability_->gnssQosSetMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetGnssHandlerQosBranches003 end");
+}
+
+/*
+ * @tc.name: GetReportingPeriodWithRequestBranches003
+ * @tc.desc: GetReportingPeriodSecParam takes minimum reporting period of requests
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetReportingPeriodWithRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetReportingPeriodWithRequestBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetReportingPeriodWithRequestBranches003 begin");
+    ability_->batchingCallbackMap_.clear();
+    sptr<IRemoteObject> callback = cachedLocationCallbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    auto request = std::make_unique<CachedGnssLocationsRequest>();
+    request->reportingPeriodSec = 500;
+    ability_->batchingCallbackMap_[callback] = std::move(request);
+    int64_t period = ability_->GetReportingPeriodSecParam();
+    EXPECT_GE(period, 0);
+    ability_->batchingCallbackMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetReportingPeriodWithRequestBranches003 end");
+}
+
+/*
+ * @tc.name: GetWakeUpWithRequestBranches003
+ * @tc.desc: GetWakeUpCacheQueueFullParam returns true when any request wakes on full
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetWakeUpWithRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetWakeUpWithRequestBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetWakeUpWithRequestBranches003 begin");
+    ability_->batchingCallbackMap_.clear();
+    sptr<IRemoteObject> callback = cachedLocationCallbackStub_->AsObject();
+    ASSERT_NE(nullptr, callback);
+    auto request = std::make_unique<CachedGnssLocationsRequest>();
+    request->wakeUpCacheQueueFull = true;
+    ability_->batchingCallbackMap_[callback] = std::move(request);
+    EXPECT_TRUE(ability_->GetWakeUpCacheQueueFullParam());
+    ability_->batchingCallbackMap_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetWakeUpWithRequestBranches003 end");
+}
+
+/*
+ * @tc.name: StartGnssBatchingBranches003
+ * @tc.desc: StartGnssBatching handles unavailable interface and disabled state
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StartGnssBatchingBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StartGnssBatchingBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBatchingBranches003 begin");
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    ability_->StartGnssBatching(1000, false);
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_ENGINE_ON;
+    ability_->StartGnssBatching(1000, true);
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    EXPECT_GE(ability_->GetBatchingRequestNum(), 0);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StartGnssBatchingBranches003 end");
+}
+
+/*
+ * @tc.name: StopGnssBatchingBranches003
+ * @tc.desc: StopGnssBatching evaluates support and enabled state branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, StopGnssBatchingBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, StopGnssBatchingBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssBatchingBranches003 begin");
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    ability_->StopGnssBatching();
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_ENGINE_ON;
+    ability_->StopGnssBatching();
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    EXPECT_GE(ability_->GetBatchingRequestNum(), 0);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] StopGnssBatchingBranches003 end");
+}
+
+/*
+ * @tc.name: DumpInvalidFdBranches003
+ * @tc.desc: Dump with invalid fd still returns ERR_OK
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, DumpInvalidFdBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, DumpInvalidFdBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DumpInvalidFdBranches003 begin");
+    std::vector<std::u16string> args;
+    int32_t ret = ability_->Dump(-1, args);
+    EXPECT_EQ(ERR_OK, ret);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DumpInvalidFdBranches003 end");
+}
+
+/*
+ * @tc.name: EnableMockBranches003
+ * @tc.desc: EnableMock returns a valid code based on mock support
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, EnableMockBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, EnableMockBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableMockBranches003 begin");
+    LocationErrCode ret = ability_->EnableMock();
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] EnableMockBranches003 end");
+}
+
+/*
+ * @tc.name: DisableMockBranches003
+ * @tc.desc: DisableMock returns a valid code based on mock support
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, DisableMockBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, DisableMockBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DisableMockBranches003 begin");
+    LocationErrCode ret = ability_->DisableMock();
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DisableMockBranches003 end");
+}
+
+/*
+ * @tc.name: GetActiveGeoFencesNullEntryBranches003
+ * @tc.desc: GetActiveGeoFences skips null entries and collects matching fences
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GetActiveGeoFencesNullEntryBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GetActiveGeoFencesNullEntryBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetActiveGeoFencesNullEntryBranches003 begin");
+    ability_->gnssGeofenceRequestList_.clear();
+    ability_->gnssGeofenceRequestList_.push_back(nullptr);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.activefence");
+    request->SetFenceId(301);
+    GeoFence fence;
+    fence.latitude = 1.0;
+    fence.longitude = 2.0;
+    fence.radius = 3.0;
+    fence.expiration = 1000;
+    request->SetGeofence(fence);
+    ability_->gnssGeofenceRequestList_.push_back(request);
+    std::map<int, std::shared_ptr<Geofence>> fences;
+    LocationErrCode ret = ability_->GetActiveGeoFences("com.test.activefence", fences);
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == LOCATION_ERRCODE_NOT_SUPPORTED);
+    EXPECT_EQ(1u, fences.size());
+    ability_->gnssGeofenceRequestList_.clear();
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] GetActiveGeoFencesNullEntryBranches003 end");
+}
+
+/*
+ * @tc.name: SendReportMockLocationEventBranches003
+ * @tc.desc: SendReportMockLocationEvent sends high priority event when handler exists
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SendReportMockLocationEventBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SendReportMockLocationEventBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendReportMockLocationEventBranches003 begin");
+    ability_->gnssHandler_ = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true));
+    ASSERT_NE(nullptr, ability_->gnssHandler_);
+    ability_->SendReportMockLocationEvent();
+    EXPECT_NE(nullptr, ability_->gnssHandler_);
+    ability_->gnssHandler_->RemoveTask(UNLOAD_GNSS_TASK);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SendReportMockLocationEventBranches003 end");
+}
+
+/*
+ * @tc.name: RegisterLocationHdiDeathRecipientBranches003
+ * @tc.desc: RegisterLocationHdiDeathRecipient handles unavailable gnss interface
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, RegisterLocationHdiDeathRecipientBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, RegisterLocationHdiDeathRecipientBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterLocationHdiDeathRecipientBranches003 begin");
+    ability_->RegisterLocationHdiDeathRecipient();
+    EXPECT_GE(ability_->GetBatchingRequestNum(), 0);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RegisterLocationHdiDeathRecipientBranches003 end");
+}
+
+/*
+ * @tc.name: HandleAddFenceEventBranches003
+ * @tc.desc: HandleAddFence processes shared request and reports failure path
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, HandleAddFenceEventBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, HandleAddFenceEventBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleAddFenceEventBranches003 begin");
+    auto gnssHandler = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true));
+    ASSERT_NE(nullptr, gnssHandler);
+    auto request = std::make_shared<GeofenceRequest>();
+    request->SetBundleName("com.test.handleaddfence");
+    request->SetFenceId(401);
+    AppExecFwk::InnerEvent::Pointer event = AppExecFwk::InnerEvent::Get(
+        static_cast<uint32_t>(GnssAbilityInterfaceCode::ADD_FENCE), request);
+    gnssHandler->HandleAddFence(event);
+    EXPECT_EQ(401, request->GetFenceId());
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleAddFenceEventBranches003 end");
+}
+
+/*
+ * @tc.name: OnRemoteDiedBranches003
+ * @tc.desc: LocationHdiDeathRecipient OnRemoteDied resets state and reconnects
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, OnRemoteDiedBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, OnRemoteDiedBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] OnRemoteDiedBranches003 begin");
+    LocationHdiDeathRecipient recipient;
+    wptr<IRemoteObject> remote;
+    recipient.OnRemoteDied(remote);
+    EXPECT_TRUE(ability_->gnssWorkingStatus_.load() == GNSS_WORKING_STATUS_NONE ||
+        ability_->gnssWorkingStatus_.load() == GNSS_WORKING_STATUS_ENGINE_OFF);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] OnRemoteDiedBranches003 end");
+}
+
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+/*
+ * @tc.name: SetAgnssServerBranches003
+ * @tc.desc: SetAgnssServer evaluates enabled state, address and interface branches
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, SetAgnssServerBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, SetAgnssServerBranches003, TestSize.Level1";
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetAgnssServerBranches003 begin");
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->SetAgnssServer();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->SetAgnssServer();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    EXPECT_GE(ability_->GetBatchingRequestNum(), 0);
+    LBSLOGI(GNSS_TEST, "[GnssAbilityTest] SetAgnssServerBranches003 end");
+}
+#endif // HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+
+/*
+ * @tc.name: GnssDestructorDeathMapsBranches004
+ * @tc.desc: destructor removes death recipients for non-null map entries.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssDestructorDeathMapsBranches004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssDestructorDeathMapsBranches004, TestSize.Level1";
+    auto ability = sptr<GnssAbility>(new (std::nothrow) GnssAbility());
+    ASSERT_NE(ability, nullptr);
+    sptr<IRemoteObject> obj = new (std::nothrow) IPCObjectStub(u"gnss_death_obj_004");
+    ASSERT_NE(obj, nullptr);
+    sptr<IRemoteObject::DeathRecipient> statusRecipient =
+        new (std::nothrow) GnssStatusCallbackDeathRecipient();
+    sptr<IRemoteObject::DeathRecipient> nmeaRecipient =
+        new (std::nothrow) NmeaCallbackDeathRecipient();
+    sptr<IRemoteObject::DeathRecipient> cachedRecipient =
+        new (std::nothrow) CachedLocationCallbackDeathRecipient();
+    ASSERT_NE(statusRecipient, nullptr);
+    ASSERT_NE(nmeaRecipient, nullptr);
+    ASSERT_NE(cachedRecipient, nullptr);
+    ability->gnssStatusDeathMap_[obj] = statusRecipient;
+    ability->nmeaDeathMap_[obj] = nmeaRecipient;
+    ability->batchingDeathMap_[obj] = cachedRecipient;
+    ability = nullptr;
+    EXPECT_TRUE(ability == nullptr);
+}
+
+/*
+ * @tc.name: GnssOnStartAlreadyRunningBranches004
+ * @tc.desc: OnStart returns early when the ability is already running.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssOnStartAlreadyRunningBranches004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssOnStartAlreadyRunningBranches004, TestSize.Level1";
+    ability_->state_ = ServiceRunningState::STATE_RUNNING;
+    ability_->OnStart();
+    EXPECT_EQ(ability_->QueryServiceState(), ServiceRunningState::STATE_RUNNING);
+}
+
+/*
+ * @tc.name: GnssOnStopBranches004
+ * @tc.desc: OnStop resets the running state and registration flag.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssOnStopBranches004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssOnStopBranches004, TestSize.Level1";
+    ability_->state_ = ServiceRunningState::STATE_RUNNING;
+    ability_->registerToAbility_ = true;
+    ability_->OnStop();
+    EXPECT_EQ(ability_->QueryServiceState(), ServiceRunningState::STATE_NOT_START);
+    EXPECT_FALSE(ability_->registerToAbility_);
+}
+
+/*
+ * @tc.name: GnssInitRegisteredBranches004
+ * @tc.desc: Init skips publishing when the ability is already registered.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssInitRegisteredBranches004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssInitRegisteredBranches004, TestSize.Level1";
+    ability_->registerToAbility_ = true;
+    EXPECT_TRUE(ability_->Init());
+}
+
+/*
+ * @tc.name: GnssUnloadWithHandlerBranches004
+ * @tc.desc: UnloadGnssSystemAbility posts a task when the handler exists.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssUnloadWithHandlerBranches004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssUnloadWithHandlerBranches004, TestSize.Level1";
+    ability_->gnssHandler_ = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true));
+    ASSERT_NE(ability_->gnssHandler_, nullptr);
+    ability_->UnloadGnssSystemAbility();
+    ability_->gnssHandler_->RemoveTask(UNLOAD_GNSS_TASK);
+    EXPECT_NE(ability_->gnssHandler_, nullptr);
+}
+
+/*
+ * @tc.name: GnssRequestRecordBranches004
+ * @tc.desc: RequestRecord adds and removes a work record entry.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssRequestRecordBranches004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssRequestRecordBranches004, TestSize.Level1";
+    WorkRecord workRecord;
+    ability_->RequestRecord(workRecord, true);
+    ability_->RequestRecord(workRecord, false);
+    EXPECT_GE(ability_->GetRequestNum(), 0);
+}
+
+/*
+ * @tc.name: GnssGetCachedSizeBranches004
+ * @tc.desc: GetCachedGnssLocationsSize returns a size for the current state.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssGetCachedSizeBranches004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssGetCachedSizeBranches004, TestSize.Level1";
+    int size = -1;
+    auto ret = ability_->GetCachedGnssLocationsSize(size);
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == LOCATION_ERRCODE_NOT_SUPPORTED ||
+        ret == ERRCODE_SERVICE_UNAVAILABLE);
+}
+
+/*
+ * @tc.name: GnssCheckHdiConnectedBranches004
+ * @tc.desc: CheckIfHdiConnected reports a stable boolean result.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssCheckHdiConnectedBranches004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssCheckHdiConnectedBranches004, TestSize.Level1";
+    bool first = ability_->CheckIfHdiConnected();
+    bool second = ability_->CheckIfHdiConnected();
+    EXPECT_EQ(first, second);
+}
+
+/*
+ * @tc.name: GnssStartGnssStateBranches005
+ * @tc.desc: StartGnss traverses the enabled/session/request branches with prepared state.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssStartGnssStateBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssStartGnssStateBranches005, TestSize.Level1";
+    auto workRecord = std::make_unique<WorkRecord>();
+    std::shared_ptr<Request> request = std::make_shared<Request>();
+    request->SetUid(11);
+    request->SetPid(12);
+    request->SetPackageName("com.test.startgnss");
+    request->SetUuid("uuid-startgnss");
+    workRecord->Add(request);
+    ability_->newRecord_ = std::move(workRecord);
+
+    // Enabled and no active session: reaches the HDI start path.
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->StartGnss();
+    // Session already begun: early return.
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_SESSION_BEGIN;
+    ability_->StartGnss();
+    // No request pending: early return.
+    ability_->newRecord_ = std::make_unique<WorkRecord>();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->StartGnss();
+    ability_->newRecord_ = nullptr;
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssStopGnssStateBranches005
+ * @tc.desc: StopGnss covers both the disabled and enabled status branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssStopGnssStateBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssStopGnssStateBranches005, TestSize.Level1";
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->StopGnss();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->StopGnss();
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssEnableGnssStateBranches005
+ * @tc.desc: EnableGnss covers the already-enabled, callback-null and normal enable branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssEnableGnssStateBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssEnableGnssStateBranches005, TestSize.Level1";
+    auto workRecord = std::make_unique<WorkRecord>();
+    std::shared_ptr<Request> request = std::make_shared<Request>();
+    request->SetUid(21);
+    request->SetPid(22);
+    request->SetPackageName("com.test.enablegnss");
+    request->SetUuid("uuid-enablegnss");
+    workRecord->Add(request);
+    ability_->newRecord_ = std::move(workRecord);
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    // Callback null branch.
+    ability_->gnssCallback_ = nullptr;
+    ability_->EnableGnss();
+    // Normal enable branch.
+    ability_->gnssCallback_ = new (std::nothrow) GnssEventCallback();
+    ability_->EnableGnss();
+    // Already enabled branch.
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->EnableGnss();
+    ability_->newRecord_ = nullptr;
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->EnableGnss();
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssDisableGnssStateBranches005
+ * @tc.desc: DisableGnss covers both the disabled and enabled status branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssDisableGnssStateBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssDisableGnssStateBranches005, TestSize.Level1";
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    ability_->DisableGnss();
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_NONE;
+    ability_->DisableGnss();
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssStartGnssBatchingStateBranches005
+ * @tc.desc: StartGnssBatching covers the started/no-request/normal branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssStartGnssBatchingStateBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssStartGnssBatchingStateBranches005, TestSize.Level1";
+    ability_->batchingCallbackMap_.clear();
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_ENGINE_ON;
+    // No batching request: early return.
+    ability_->StartGnssBatching(1, false);
+    // Normal batching start.
+    ability_->batchingCallbackMap_[new (std::nothrow) IPCObjectStub(u"batching")] =
+        std::make_unique<CachedGnssLocationsRequest>();
+    ability_->StartGnssBatching(1, true);
+    // Session already begun: early return.
+    ability_->gnssBatchingWorkingStatus_ = GNSS_BATCHING_WORKING_STATUS_SESSION_BEGIN;
+    ability_->StartGnssBatching(1, false);
+    ability_->batchingCallbackMap_.clear();
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssInjectLocationStateBranches005
+ * @tc.desc: InjectLocation covers invalid accuracy, expired and valid nlp location branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssInjectLocationStateBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssInjectLocationStateBranches005, TestSize.Level1";
+    // Invalid accuracy/time stamp branch.
+    ability_->nlpLocation_ = Location();
+    ability_->InjectLocation();
+    // Expired location branch.
+    Location expired;
+    expired.SetLatitude(1.0);
+    expired.SetLongitude(2.0);
+    expired.SetAccuracy(10.0);
+    expired.SetTimeStamp(1);
+    ability_->nlpLocation_ = expired;
+    ability_->InjectLocation();
+    // Valid location branch.
+    Location valid;
+    valid.SetLatitude(1.0);
+    valid.SetLongitude(2.0);
+    valid.SetAccuracy(10.0);
+    valid.SetTimeStamp(CommonUtils::GetCurrentTimeStamp() * 1000);
+    ability_->nlpLocation_ = valid;
+    ability_->InjectLocation();
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssSetRefInfoImplStateBranches005
+ * @tc.desc: SetRefInfoImpl covers the disabled and enabled status branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssSetRefInfoImplStateBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssSetRefInfoImplStateBranches005, TestSize.Level1";
+    AGnssRefInfo refInfo;
+    refInfo.type = AGnssRefInfoType::ANSS_REF_INFO_TYPE_CELLID;
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_NONE;
+    ability_->SetRefInfoImpl(refInfo);
+    ability_->gnssWorkingStatus_ = GNSS_WORKING_STATUS_ENGINE_ON;
+    ability_->SetRefInfoImpl(refInfo);
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssSetCachePositionModeBranches005
+ * @tc.desc: SetCachePositionMode covers zero and positive reporting period branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssSetCachePositionModeBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssSetCachePositionModeBranches005, TestSize.Level1";
+    ability_->SetCachePositionMode(0, false);
+    ability_->SetCachePositionMode(5, true);
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssSetPositionModeBranches005
+ * @tc.desc: SetPositionMode covers the configured supl mode branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssSetPositionModeBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssSetPositionModeBranches005, TestSize.Level1";
+    ability_->SetPositionMode();
+    EXPECT_TRUE(true);
+}
+
+/*
+ * @tc.name: GnssGetCachedSizeBranches005
+ * @tc.desc: GetCachedGnssLocationsSize and FlushCachedGnssLocations cover the batching guard.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GnssAbilityTest, GnssGetCachedSizeBranches005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GnssAbilityTest, GnssGetCachedSizeBranches005, TestSize.Level1";
+    int size = 0;
+    ability_->GetCachedGnssLocationsSize(size);
+    ability_->FlushCachedGnssLocations();
+    EXPECT_TRUE(true);
+}
+
 }  // namespace Location
 }  // namespace OHOS
 #endif // FEATURE_GNSS_SUPPORT

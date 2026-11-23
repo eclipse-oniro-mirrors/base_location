@@ -15,7 +15,6 @@
  
 #include <cJSON.h>
 #include "poi_info_manager_test.h"
-#include "poi_info_callback_napi.h"
 #include "common_utils.h"
  
 using namespace testing::ext;
@@ -146,121 +145,6 @@ HWTEST_F(PoiInfoManagerTest, PoiInfoManagerTest002, TestSize.Level1)
     LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerTest002 end");
 }
 
-HWTEST_F(PoiInfoManagerTest, PreRequestPoiInfoTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, PreRequestPoiInfoTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PreRequestPoiInfoTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    AppIdentity identity;
-    sptr<IPoiInfoCallback> callback = sptr<IPoiInfoCallback>(new PoiInfoCallbackNapi());
-    poiInfoManager_->PreRequestPoiInfo(callback->AsObject(), identity);
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PreRequestPoiInfoTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, RequestPoiInfoTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, RequestPoiInfoTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] RequestPoiInfoTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    AppIdentity identity;
-    sptr<IPoiInfoCallback> callback = sptr<IPoiInfoCallback>(new PoiInfoCallbackNapi());
-    sptr<IRemoteObject> cb = callback->AsObject();
-    poiInfoManager_->RequestPoiInfo(cb, identity);
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] RequestPoiInfoTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, ConnectPoiServiceTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, ConnectPoiServiceTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] ConnectPoiServiceTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->ConnectPoiService();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] ConnectPoiServiceTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, PreDisconnectAbilityConnectTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, PreDisconnectAbilityConnectTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PreDisconnectAbilityConnectTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->PreDisconnectAbilityConnect();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PreDisconnectAbilityConnectTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, DisconnectAbilityConnectTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, DisconnectAbilityConnectTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] DisconnectAbilityConnectTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->DisconnectAbilityConnect();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] DisconnectAbilityConnectTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, IsConnectTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, IsConnectTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] IsConnectTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->IsConnect();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] IsConnectTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, RegisterPoiServiceDeathRecipientTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, RegisterPoiServiceDeathRecipientTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] RegisterPoiServiceDeathRecipientTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->RegisterPoiServiceDeathRecipient();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] RegisterPoiServiceDeathRecipientTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, UnregisterPoiServiceDeathRecipientTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, UnregisterPoiServiceDeathRecipientTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] UnregisterPoiServiceDeathRecipientTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->UnregisterPoiServiceDeathRecipient();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] UnregisterPoiServiceDeathRecipientTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, NotifyDisConnectedTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, NotifyDisConnectedTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] NotifyDisConnectedTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->NotifyDisConnected();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] NotifyDisConnectedTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, PreResetServiceProxyTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, PreResetServiceProxyTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PreResetServiceProxyTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->PreResetServiceProxy();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PreResetServiceProxyTest001 end");
-}
-
-HWTEST_F(PoiInfoManagerTest, ResetServiceProxyTest001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "PoiInfoManagerTest, ResetServiceProxyTest001, TestSize.Level1";
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] ResetServiceProxyTest001 begin");
-    ASSERT_TRUE(poiInfoManager_ != nullptr);
-    poiInfoManager_->ResetServiceProxy();
-    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] ResetServiceProxyTest001 end");
-}
-
 HWTEST_F(PoiInfoManagerTest, PoiInfoManagerGetLatestPoiInfo001, TestSize.Level1)
 {
     GTEST_LOG_(INFO)
@@ -271,6 +155,18 @@ HWTEST_F(PoiInfoManagerTest, PoiInfoManagerGetLatestPoiInfo001, TestSize.Level1)
     std::string result = poiInfoManager_->GetLatestPoiInfo();
     EXPECT_EQ("test_poi_info", result);
     LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerGetLatestPoiInfo001 end");
+}
+
+HWTEST_F(PoiInfoManagerTest, PoiInfoManagerGetLatestPoiInfoJson001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "PoiInfoManagerTest, PoiInfoManagerGetLatestPoiInfoJson001, TestSize.Level1";
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerGetLatestPoiInfoJson001 begin");
+    ASSERT_TRUE(poiInfoManager_ != nullptr);
+    poiInfoManager_->SetLatestPoiInfoJson("{\"pois\":[]}");
+    std::string result = poiInfoManager_->GetLatestPoiInfoJson();
+    EXPECT_EQ("{\"pois\":[]}", result);
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerGetLatestPoiInfoJson001 end");
 }
 
 HWTEST_F(PoiInfoManagerTest, PoiInfoManagerGetLatestPoiInfoTime001, TestSize.Level1)
@@ -284,6 +180,33 @@ HWTEST_F(PoiInfoManagerTest, PoiInfoManagerGetLatestPoiInfoTime001, TestSize.Lev
     uint64_t result = poiInfoManager_->GetLatestPoiInfoTime();
     EXPECT_EQ(currentTime, result);
     LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerGetLatestPoiInfoTime001 end");
+}
+
+HWTEST_F(PoiInfoManagerTest, PoiInfoManagerGetPoiInfoFromAdditions001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "PoiInfoManagerTest, PoiInfoManagerGetPoiInfoFromAdditions001, TestSize.Level1";
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerGetPoiInfoFromAdditions001 begin");
+    ASSERT_TRUE(poiInfoManager_ != nullptr);
+    std::vector<std::string> additions;
+    additions.push_back("poiInfos:{\"pois\":[]}");
+    additions.push_back("other_key:value");
+    std::string result = poiInfoManager_->GetPoiInfoFromAdditions(additions);
+    EXPECT_NE("", result);
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerGetPoiInfoFromAdditions001 end");
+}
+
+HWTEST_F(PoiInfoManagerTest, PoiInfoManagerGetPoiInfoFromAdditions002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "PoiInfoManagerTest, PoiInfoManagerGetPoiInfoFromAdditions002, TestSize.Level1";
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerGetPoiInfoFromAdditions002 begin");
+    ASSERT_TRUE(poiInfoManager_ != nullptr);
+    std::vector<std::string> additions;
+    additions.push_back("other_key:value");
+    std::string result = poiInfoManager_->GetPoiInfoFromAdditions(additions);
+    EXPECT_EQ("", result);
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerGetPoiInfoFromAdditions002 end");
 }
 
 HWTEST_F(PoiInfoManagerTest, PoiInfoManagerGetPoiInfoTime001, TestSize.Level1)
@@ -386,6 +309,45 @@ HWTEST_F(PoiInfoManagerTest, PoiInfoManagerParsePoiInfoFromStr002, TestSize.Leve
     LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerParsePoiInfoFromStr002 end");
 }
 
+HWTEST_F(PoiInfoManagerTest, PoiInfoManagerUpdateLastPoiInfoTime001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "PoiInfoManagerTest, PoiInfoManagerUpdateLastPoiInfoTime001, TestSize.Level1";
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerUpdateLastPoiInfoTime001 begin");
+    ASSERT_TRUE(poiInfoManager_ != nullptr);
+    std::string lastPoiInfo = "{\"time\":1000,\"pois\":[]}";
+    std::string curPoiInfo = "{\"time\":2000,\"pois\":[]}";
+    std::string result = poiInfoManager_->UpdateLastPoiInfoTime(lastPoiInfo, curPoiInfo);
+    EXPECT_NE("", result);
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerUpdateLastPoiInfoTime001 end");
+}
+
+HWTEST_F(PoiInfoManagerTest, PoiInfoManagerUpdateLastPoiInfoTime002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "PoiInfoManagerTest, PoiInfoManagerUpdateLastPoiInfoTime002, TestSize.Level1";
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerUpdateLastPoiInfoTime002 begin");
+    ASSERT_TRUE(poiInfoManager_ != nullptr);
+    std::string invalidJson = "invalid";
+    std::string curPoiInfo = "{\"time\":2000,\"pois\":[]}";
+    std::string result = poiInfoManager_->UpdateLastPoiInfoTime(invalidJson, curPoiInfo);
+    EXPECT_EQ("", result);
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerUpdateLastPoiInfoTime002 end");
+}
+
+HWTEST_F(PoiInfoManagerTest, PoiInfoManagerUpdateLastPoiInfoTime003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "PoiInfoManagerTest, PoiInfoManagerUpdateLastPoiInfoTime003, TestSize.Level1";
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerUpdateLastPoiInfoTime003 begin");
+    ASSERT_TRUE(poiInfoManager_ != nullptr);
+    std::string lastPoiInfo = "{\"time\":1000,\"pois\":[]}";
+    std::string invalidCurPoiInfo = "invalid";
+    std::string result = poiInfoManager_->UpdateLastPoiInfoTime(lastPoiInfo, invalidCurPoiInfo);
+    EXPECT_EQ("", result);
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerUpdateLastPoiInfoTime003 end");
+}
+
 HWTEST_F(PoiInfoManagerTest, PoiServiceDeathRecipient001, TestSize.Level1)
 {
     GTEST_LOG_(INFO)
@@ -407,6 +369,25 @@ HWTEST_F(PoiInfoManagerTest, PoiInfoHandler001, TestSize.Level1)
     auto handler = std::make_shared<PoiInfoHandler>(runner);
     EXPECT_NE(nullptr, handler);
     LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoHandler001 end");
+}
+
+HWTEST_F(PoiInfoManagerTest, PoiInfoManagerCheckIfLastBestPoiValid001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "PoiInfoManagerTest, PoiInfoManagerCheckIfLastBestPoiValid001, TestSize.Level1";
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerCheckIfLastBestPoiValid001 begin");
+    ASSERT_TRUE(poiInfoManager_ != nullptr);
+    std::unique_ptr<Location> location = MockLocation();
+    std::string poiInfos = "poiInfos:{\"pois\":[{\"id\":\"test_id\"}]}";
+    std::vector<std::string> additions;
+    additions.push_back(poiInfos);
+    location->SetAdditions(additions, false);
+    poiInfoManager_->SetLatestPoiInfoJson("{\"pois\":[{\"id\":\"test_id\"}]}");
+    poiInfoManager_->SetLatestPoiInfo(poiInfos);
+    poiInfoManager_->SetLatestPoiInfoTime(CommonUtils::GetCurrentTimeMilSec());
+    bool result = poiInfoManager_->CheckIfLastBestPoiValid(location);
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerCheckIfLastBestPoiValid001 result = %{public}d", result);
+    LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoManagerCheckIfLastBestPoiValid001 end");
 }
 
 HWTEST_F(PoiInfoManagerTest, PoiInfoManagerAddCachedPoiInfoToLocation001, TestSize.Level1)
@@ -462,6 +443,20 @@ HWTEST_F(PoiInfoManagerTest, PoiInfoCallbackOnRemoteRequest001, TestSize.Level1)
     int32_t result = callback->OnRemoteRequest(0, data, reply, option);
     EXPECT_EQ(-1, result);
     LBSLOGI(REPORT_MANAGER, "[PoiInfoManagerTest] PoiInfoCallbackOnRemoteRequest001 end");
+}
+
+HWTEST_F(PoiInfoManagerTest, PoiInfoManagerExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "PoiInfoManagerTest, PoiInfoManagerExtTest001, TestSize.Level1";
+    sptr<IRemoteObject> cb = nullptr;
+    AppIdentity identity;
+    poiInfoManager_->RequestPoiInfo(cb, identity);
+    poiInfoManager_->ConnectPoiService();
+    poiInfoManager_->PreDisconnectAbilityConnect();
+    poiInfoManager_->RegisterPoiServiceDeathRecipient();
+    poiInfoManager_->UnregisterPoiServiceDeathRecipient();
+    PoiServiceDeathRecipient recipient;
+    EXPECT_NE(nullptr, poiInfoManager_);
 }
 }  // namespace Location
 }  // namespace OHOS

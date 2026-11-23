@@ -32,12 +32,14 @@ ohos_unittest("LocationMockIpcTest") {
     "$LOCATION_GEOCONVERT_ROOT/include",
     "$LOCATION_PASSIVE_ROOT/include",
     "$LOCATION_LOCATOR_ROOT/include",
+    "$LOCATION_LOCATOR_CALLBACK_ROOT/include",
   ]
 
   sanitize = {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
     blocklist = "./../../cfi_blocklist.txt"
   }
   branch_protector_ret = "pac_ret"
@@ -57,7 +59,6 @@ ohos_unittest("LocationMockIpcTest") {
 
   external_deps = [
     "ability_base:want",
-    "ability_runtime:ability_connect_callback_stub",
     "ability_runtime:app_manager",
     "ability_runtime:wantagent_innerkits",
     "access_token:libaccesstoken_sdk",
@@ -67,7 +68,6 @@ ohos_unittest("LocationMockIpcTest") {
     "c_utils:utils",
     "cellular_data:tel_cellular_data_api",
     "common_event_service:cesfwk_innerkits",
-    "config_policy:configpolicy_util",
     "core_service:tel_core_service_api",
     "eventhandler:libeventhandler",
     "ffrt:libffrt",
@@ -82,6 +82,7 @@ ohos_unittest("LocationMockIpcTest") {
     "napi:ace_napi",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
+    "cJSON:cjson",
   ]
 
   defines = []
@@ -112,7 +113,7 @@ ohos_unittest("LocationMockIpcTest") {
   if (hdf_drivers_interface_location_geofence_enable) {
     external_deps += [
       "drivers_interface_location_geofence:liblocation_geofence_proxy_2.0",
-      "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0",
+      "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0"
     ]
     defines += [ "HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE" ]
   }
