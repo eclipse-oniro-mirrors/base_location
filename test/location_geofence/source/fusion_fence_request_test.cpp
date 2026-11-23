@@ -372,7 +372,7 @@ static void WriteFusionFenceBasicFields(Parcel& parcel)
     parcel.WriteDouble(1.0);
     parcel.WriteDouble(1.0);
     parcel.WriteInt32(1);
-    parcel.WriteInt64(100);
+    parcel.WriteInt64(1);
 }
 
 /*

@@ -346,9 +346,8 @@ HWTEST_F(FusionFenceAbilityTest, ExecuteFusionFenceProcess_AddFusionFence, TestS
     GTEST_LOG_(INFO) << "FusionFenceAbilityTest, ExecuteFusionFenceProcess_AddFusionFence, TestSize.Level1";
     LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_AddFusionFence begin");
     auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
-    auto result = FusionFenceAbility::GetInstance()->ExecuteFusionFenceProcess(
+    FusionFenceAbility::GetInstance()->ExecuteFusionFenceProcess(
         request, static_cast<int>(GnssInterfaceCode::ADD_FUSION_FENCE));
-    LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_AddFusionFence result=%{public}d", result);
     LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_AddFusionFence end");
 }
 
