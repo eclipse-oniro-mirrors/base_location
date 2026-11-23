@@ -1446,14 +1446,14 @@ HWTEST_F(LocatorImplTest, locatorImplV9EnableAndQueryBranches001, TestSize.Level
     ASSERT_NE(locatorImpl_, nullptr);
     bool isEnabled = false;
     LocationErrCode enabledRet = locatorImpl_->IsLocationEnabledV9(isEnabled);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(enabledRet));
+    EXPECT_TRUE(LocationRetAcceptable(enabledRet));
     for (bool enable : {true, false}) {
         LocationErrCode ret = locatorImpl_->EnableAbilityV9(enable);
-        EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret));
+        EXPECT_TRUE(LocationRetAcceptable(ret));
     }
     bool isAvailable = false;
     LocationErrCode availRet = locatorImpl_->IsGeoServiceAvailableV9(isAvailable);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(availRet));
+    EXPECT_TRUE(LocationRetAcceptable(availRet));
     LBSLOGI(LOCATOR, "[LocatorImplTest] locatorImplV9EnableAndQueryBranches001 end");
 }
 
@@ -1470,9 +1470,9 @@ HWTEST_F(LocatorImplTest, locatorImplV9PrivacyBranches001, TestSize.Level1)
     for (int type : {0, 1, INVALID_PRIVACY_TYPE}) {
         bool isConfirmed = false;
         LocationErrCode getRet = locatorImpl_->IsLocationPrivacyConfirmedV9(type, isConfirmed);
-        EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(getRet));
+        EXPECT_TRUE(LocationRetAcceptable(getRet));
         LocationErrCode setRet = locatorImpl_->SetLocationPrivacyConfirmStatusV9(type, true);
-        EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(setRet));
+        EXPECT_TRUE(LocationRetAcceptable(setRet));
     }
     LBSLOGI(LOCATOR, "[LocatorImplTest] locatorImplV9PrivacyBranches001 end");
 }
@@ -1489,12 +1489,12 @@ HWTEST_F(LocatorImplTest, locatorImplV9CachedGnssBranches001, TestSize.Level1)
     ASSERT_NE(locatorImpl_, nullptr);
     int size = -1;
     LocationErrCode sizeRet = locatorImpl_->GetCachedGnssLocationsSizeV9(size);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(sizeRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(sizeRet) ||
         sizeRet == LOCATION_ERRCODE_PERMISSION_DENIED || sizeRet == ERRCODE_NOT_SUPPORTED ||
         sizeRet == LOCATION_ERRCODE_NOT_SUPPORTED || sizeRet == ERRCODE_SWITCH_OFF) <<
         static_cast<int>(sizeRet);
     LocationErrCode flushRet = locatorImpl_->FlushCachedGnssLocationsV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(flushRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(flushRet) ||
         flushRet == LOCATION_ERRCODE_PERMISSION_DENIED || flushRet == ERRCODE_NOT_SUPPORTED ||
         flushRet == LOCATION_ERRCODE_NOT_SUPPORTED || flushRet == ERRCODE_SWITCH_OFF) <<
         static_cast<int>(flushRet);
@@ -1502,7 +1502,7 @@ HWTEST_F(LocatorImplTest, locatorImplV9CachedGnssBranches001, TestSize.Level1)
     command->scenario = 0;
     command->command = "delete_auxiliary_data_all";
     LocationErrCode cmdRet = locatorImpl_->SendCommandV9(command);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(cmdRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(cmdRet) ||
         cmdRet == LOCATION_ERRCODE_PERMISSION_DENIED || cmdRet == ERRCODE_NOT_SUPPORTED ||
         cmdRet == LOCATION_ERRCODE_NOT_SUPPORTED || cmdRet == ERRCODE_SWITCH_OFF) <<
         static_cast<int>(cmdRet);
@@ -1521,7 +1521,7 @@ HWTEST_F(LocatorImplTest, locatorImplV9CountryCodeBranches001, TestSize.Level1)
     ASSERT_NE(locatorImpl_, nullptr);
     std::shared_ptr<CountryCode> countryCode = nullptr;
     LocationErrCode ret = locatorImpl_->GetIsoCountryCodeV9(countryCode);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret) ||
+    EXPECT_TRUE(LocationRetAcceptable(ret) ||
         ret == LOCATION_ERRCODE_PERMISSION_DENIED || ret == LOCATION_ERRCODE_NOT_SUPPORTED) <<
         static_cast<int>(ret);
     sptr<IRemoteObject> nullRemote = nullptr;
@@ -1565,25 +1565,25 @@ HWTEST_F(LocatorImplTest, locatorImplV9LocationMockBranches001, TestSize.Level1)
     LBSLOGI(LOCATOR, "[LocatorImplTest] locatorImplV9LocationMockBranches001 begin");
     ASSERT_NE(locatorImpl_, nullptr);
     LocationErrCode enableRet = locatorImpl_->EnableLocationMockV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(enableRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(enableRet) ||
         enableRet == LOCATION_ERRCODE_PERMISSION_DENIED || enableRet == LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED ||
         enableRet == LOCATION_ERRCODE_NOT_SUPPORTED || enableRet == ERRCODE_NOT_SUPPORTED ||
         enableRet == ERRCODE_PERMISSION_DENIED) << static_cast<int>(enableRet);
     LocationErrCode disableRet = locatorImpl_->DisableLocationMockV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(disableRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(disableRet) ||
         disableRet == LOCATION_ERRCODE_PERMISSION_DENIED || disableRet == LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED ||
         disableRet == LOCATION_ERRCODE_NOT_SUPPORTED || disableRet == ERRCODE_NOT_SUPPORTED ||
         disableRet == ERRCODE_PERMISSION_DENIED) << static_cast<int>(disableRet);
     std::vector<std::shared_ptr<Location>> locations;
     locations.push_back(std::make_shared<Location>());
     LocationErrCode setRet = locatorImpl_->SetMockedLocationsV9(1, locations);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(setRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(setRet) ||
         setRet == LOCATION_ERRCODE_PERMISSION_DENIED || setRet == LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED ||
         setRet == LOCATION_ERRCODE_NOT_SUPPORTED || setRet == ERRCODE_NOT_SUPPORTED ||
         setRet == ERRCODE_PERMISSION_DENIED) << static_cast<int>(setRet);
     std::vector<std::shared_ptr<Location>> emptyLocations;
     LocationErrCode setEmptyRet = locatorImpl_->SetMockedLocationsV9(0, emptyLocations);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(setEmptyRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(setEmptyRet) ||
         setEmptyRet == LOCATION_ERRCODE_PERMISSION_DENIED || setEmptyRet == LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED ||
         setEmptyRet == LOCATION_ERRCODE_NOT_SUPPORTED || setEmptyRet == ERRCODE_NOT_SUPPORTED ||
         setEmptyRet == ERRCODE_PERMISSION_DENIED) << static_cast<int>(setEmptyRet);
@@ -1602,18 +1602,18 @@ HWTEST_F(LocatorImplTest, locatorImplV9ReverseGeocodingMockBranches001, TestSize
     LBSLOGI(LOCATOR, "[LocatorImplTest] locatorImplV9ReverseGeocodingMockBranches001 begin");
     ASSERT_NE(locatorImpl_, nullptr);
     LocationErrCode enableRet = locatorImpl_->EnableReverseGeocodingMockV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(enableRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(enableRet) ||
         enableRet == LOCATION_ERRCODE_PERMISSION_DENIED || enableRet == LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED ||
         enableRet == LOCATION_ERRCODE_NOT_SUPPORTED || enableRet == ERRCODE_NOT_SUPPORTED ||
         enableRet == ERRCODE_PERMISSION_DENIED) << static_cast<int>(enableRet);
     LocationErrCode disableRet = locatorImpl_->DisableReverseGeocodingMockV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(disableRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(disableRet) ||
         disableRet == LOCATION_ERRCODE_PERMISSION_DENIED || disableRet == LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED ||
         disableRet == LOCATION_ERRCODE_NOT_SUPPORTED || disableRet == ERRCODE_NOT_SUPPORTED ||
         disableRet == ERRCODE_PERMISSION_DENIED) << static_cast<int>(disableRet);
     std::vector<std::shared_ptr<GeocodingMockInfo>> mockInfo;
     LocationErrCode setRet = locatorImpl_->SetReverseGeocodingMockInfoV9(mockInfo);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(setRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(setRet) ||
         setRet == LOCATION_ERRCODE_PERMISSION_DENIED || setRet == LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED ||
         setRet == LOCATION_ERRCODE_NOT_SUPPORTED || setRet == ERRCODE_NOT_SUPPORTED ||
         setRet == ERRCODE_PERMISSION_DENIED) << static_cast<int>(setRet);
@@ -1930,7 +1930,7 @@ HWTEST_F(LocatorImplTest, locatorImplStartLocatingV9ValidBranches002, TestSize.L
     requestConfig->SetScenario(SCENE_NAVIGATION);
     requestConfig->SetPriority(PRIORITY_ACCURACY);
     LocationErrCode ret = locatorImpl_->StartLocatingV9(requestConfig, callbackStub_);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret) ||
+    EXPECT_TRUE(LocationRetAcceptable(ret) ||
         ret == ERRCODE_SWITCH_OFF || ret == LOCATION_ERRCODE_PERMISSION_DENIED ||
         ret == ERRCODE_NOT_SUPPORTED || ret == LOCATION_ERRCODE_NOT_SUPPORTED) << static_cast<int>(ret);
     locatorImpl_->StopLocatingV9(callbackStub_);
@@ -2017,7 +2017,7 @@ HWTEST_F(LocatorImplTest, locatorImplIsLocationEnabledV9EnabledBranches002, Test
     bool setOk = LocationDataRdbManager::SetSwitchStateToSysparaForCurrentUser(ENABLED);
     bool isEnabled = false;
     LocationErrCode ret = locatorImpl_->IsLocationEnabledV9(isEnabled);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret)) << static_cast<int>(ret);
+    EXPECT_TRUE(LocationRetAcceptable(ret)) << static_cast<int>(ret);
     EXPECT_TRUE(!setOk || (ret == ERRCODE_SUCCESS && isEnabled));
 }
 
@@ -2033,7 +2033,7 @@ HWTEST_F(LocatorImplTest, locatorImplIsLocationEnabledForUserEnabledBranches002,
     bool setOk = LocationDataRdbManager::SetSwitchStateToSysparaForCurrentUser(ENABLED);
     bool isEnabled = false;
     LocationErrCode ret = locatorImpl_->IsLocationEnabledForUser(isEnabled, DEFAULT_USER);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret)) << static_cast<int>(ret);
+    EXPECT_TRUE(LocationRetAcceptable(ret)) << static_cast<int>(ret);
     EXPECT_TRUE(!setOk || (ret == ERRCODE_SUCCESS && isEnabled));
 }
 
@@ -2049,7 +2049,7 @@ HWTEST_F(LocatorImplTest, locatorImplIsLocationEnabledForUserDbBranches002, Test
     LocationDataRdbManager::SetSwitchStateToSysparaForCurrentUser(DEFAULT_SWITCH_STATE);
     bool isEnabled = false;
     LocationErrCode ret = locatorImpl_->IsLocationEnabledForUser(isEnabled, DEFAULT_USER);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret)) << static_cast<int>(ret);
+    EXPECT_TRUE(LocationRetAcceptable(ret)) << static_cast<int>(ret);
 }
 
 /*
@@ -2081,7 +2081,7 @@ HWTEST_F(LocatorImplTest, locatorImplGetCachedLocationV9Branches002, TestSize.Le
     ASSERT_NE(locatorImpl_, nullptr);
     std::unique_ptr<Location> loc = nullptr;
     LocationErrCode ret = locatorImpl_->GetCachedLocationV9(loc);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret) ||
+    EXPECT_TRUE(LocationRetAcceptable(ret) ||
         ret == ERRCODE_SWITCH_OFF || ret == LOCATION_ERRCODE_NOT_SUPPORTED) << static_cast<int>(ret);
     EXPECT_TRUE(ret != ERRCODE_SUCCESS || loc != nullptr);
 }
@@ -2208,7 +2208,7 @@ HWTEST_F(LocatorImplTest, locatorImplGetCurrentDistrictValidBranches002, TestSiz
     sptr<DistrictInfoCallbackHost> callback = new DistrictInfoCallbackHost();
     ASSERT_NE(nullptr, callback);
     LocationErrCode ret = locatorImpl_->GetCurrentDistrict(request, callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret) ||
+    EXPECT_TRUE(LocationRetAcceptable(ret) ||
         ret == LOCATION_ERRCODE_PERMISSION_DENIED || ret == LOCATION_ERRCODE_NOT_SUPPORTED ||
         ret == ERRCODE_SWITCH_OFF) << static_cast<int>(ret);
 }
@@ -2338,7 +2338,7 @@ HWTEST_F(LocatorImplTest, locatorImplGetAddressByCoordinateV9EmptyBranches002, T
     request.WriteString16(Str8ToStr16("Variant"));
     request.WriteString16(Str8ToStr16(""));
     LocationErrCode ret = locatorImpl_->GetAddressByCoordinateV9(request, replyList);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret) ||
+    EXPECT_TRUE(LocationRetAcceptable(ret) ||
         ret == ERRCODE_REVERSE_GEOCODING_FAIL || ret == LOCATION_ERRCODE_PERMISSION_DENIED ||
         ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SWITCH_OFF) << static_cast<int>(ret);
     EXPECT_TRUE(ret != ERRCODE_SUCCESS || !replyList.empty());
@@ -2371,7 +2371,7 @@ HWTEST_F(LocatorImplTest, locatorImplGetAddressByLocationNameV9EmptyBranches002,
     request.WriteString16(Str8ToStr16("Variant"));
     request.WriteString16(Str8ToStr16(""));
     LocationErrCode ret = locatorImpl_->GetAddressByLocationNameV9(request, replyList);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret) ||
+    EXPECT_TRUE(LocationRetAcceptable(ret) ||
         ret == ERRCODE_GEOCODING_FAIL || ret == LOCATION_ERRCODE_PERMISSION_DENIED ||
         ret == LOCATION_ERRCODE_NOT_SUPPORTED || ret == ERRCODE_SWITCH_OFF) << static_cast<int>(ret);
     EXPECT_TRUE(ret != ERRCODE_SUCCESS || !replyList.empty());
@@ -2390,7 +2390,7 @@ HWTEST_F(LocatorImplTest, locatorImplRegisterGnssStatusCallbackV9NullBranches002
     ASSERT_NE(locatorImpl_, nullptr);
     sptr<IRemoteObject> nullRemote = nullptr;
     LocationErrCode ret = locatorImpl_->RegisterGnssStatusCallbackV9(nullRemote);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret)) << static_cast<int>(ret);
+    EXPECT_TRUE(LocationRetAcceptable(ret)) << static_cast<int>(ret);
 }
 #endif
 
@@ -2406,7 +2406,7 @@ HWTEST_F(LocatorImplTest, locatorImplRegisterNmeaMessageCallbackV9NullBranches00
     ASSERT_NE(locatorImpl_, nullptr);
     sptr<IRemoteObject> nullRemote = nullptr;
     LocationErrCode ret = locatorImpl_->RegisterNmeaMessageCallbackV9(nullRemote);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret)) << static_cast<int>(ret);
+    EXPECT_TRUE(LocationRetAcceptable(ret)) << static_cast<int>(ret);
 }
 #endif
 
@@ -2423,7 +2423,7 @@ HWTEST_F(LocatorImplTest, locatorImplRegisterGnssStatusCallbackV9ValidBranches00
     auto callbackHost = sptr<GnssStatusCallbackNapi>(new (std::nothrow) GnssStatusCallbackNapi());
     ASSERT_NE(nullptr, callbackHost);
     LocationErrCode ret = locatorImpl_->RegisterGnssStatusCallbackV9(callbackHost->AsObject());
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret)) << static_cast<int>(ret);
+    EXPECT_TRUE(LocationRetAcceptable(ret)) << static_cast<int>(ret);
     locatorImpl_->UnregisterGnssStatusCallbackV9(callbackHost->AsObject());
 }
 #endif
@@ -2881,9 +2881,9 @@ HWTEST_F(LocatorImplTest, locatorImplV9CountryCodeBranches003, TestSize.Level1)
     auto callbackHost = sptr<CountryCodeCallbackNapi>(new (std::nothrow) CountryCodeCallbackNapi());
     ASSERT_NE(nullptr, callbackHost);
     LocationErrCode regRet = locatorImpl_->RegisterCountryCodeCallbackV9(callbackHost->AsObject());
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(regRet));
+    EXPECT_TRUE(LocationRetAcceptable(regRet));
     LocationErrCode unregRet = locatorImpl_->UnregisterCountryCodeCallbackV9(callbackHost->AsObject());
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(unregRet));
+    EXPECT_TRUE(LocationRetAcceptable(unregRet));
 }
 
 #ifdef FEATURE_GNSS_SUPPORT
@@ -2903,9 +2903,9 @@ HWTEST_F(LocatorImplTest, locatorImplV9CachedLocationCallbackBranches003, TestSi
     request->reportingPeriodSec = 10;
     request->wakeUpCacheQueueFull = false;
     LocationErrCode regRet = locatorImpl_->RegisterCachedLocationCallbackV9(request, callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(regRet));
+    EXPECT_TRUE(LocationRetAcceptable(regRet));
     LocationErrCode unregRet = locatorImpl_->UnregisterCachedLocationCallbackV9(callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(unregRet));
+    EXPECT_TRUE(LocationRetAcceptable(unregRet));
 }
 #endif
 
@@ -2920,7 +2920,7 @@ HWTEST_F(LocatorImplTest, locatorImplV9GeoServiceBranches003, TestSize.Level1)
     ASSERT_NE(locatorImpl_, nullptr);
     bool available = false;
     LocationErrCode ret = locatorImpl_->IsGeoServiceAvailableV9(available);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret) ||
+    EXPECT_TRUE(LocationRetAcceptable(ret) ||
         ret == LOCATION_ERRCODE_NOT_SUPPORTED);
     bool nonV9 = locatorImpl_->IsGeoServiceAvailable();
     EXPECT_TRUE(nonV9 == true || nonV9 == false);
@@ -2937,16 +2937,16 @@ HWTEST_F(LocatorImplTest, locatorImplV9PrivacyAndCachedBranches003, TestSize.Lev
     ASSERT_NE(locatorImpl_, nullptr);
     bool confirmed = false;
     LocationErrCode privacyRet = locatorImpl_->IsLocationPrivacyConfirmedV9(1, confirmed);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(privacyRet));
+    EXPECT_TRUE(LocationRetAcceptable(privacyRet));
     LocationErrCode setRet = locatorImpl_->SetLocationPrivacyConfirmStatusV9(1, true);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(setRet));
+    EXPECT_TRUE(LocationRetAcceptable(setRet));
 #ifdef FEATURE_GNSS_SUPPORT
     int size = 0;
     LocationErrCode sizeRet = locatorImpl_->GetCachedGnssLocationsSizeV9(size);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(sizeRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(sizeRet) ||
         sizeRet == LOCATION_ERRCODE_NOT_SUPPORTED);
     LocationErrCode flushRet = locatorImpl_->FlushCachedGnssLocationsV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(flushRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(flushRet) ||
         flushRet == LOCATION_ERRCODE_NOT_SUPPORTED);
 #endif
 }
@@ -2961,20 +2961,20 @@ HWTEST_F(LocatorImplTest, locatorImplV9MockBranches003, TestSize.Level1)
     GTEST_LOG_(INFO) << "LocatorImplTest, locatorImplV9MockBranches003, TestSize.Level1";
     ASSERT_NE(locatorImpl_, nullptr);
     LocationErrCode enableRet = locatorImpl_->EnableLocationMockV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(enableRet));
+    EXPECT_TRUE(LocationRetAcceptable(enableRet));
     LocationErrCode disableRet = locatorImpl_->DisableLocationMockV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(disableRet));
+    EXPECT_TRUE(LocationRetAcceptable(disableRet));
     LocationErrCode reverseEnableRet = locatorImpl_->EnableReverseGeocodingMockV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(reverseEnableRet));
+    EXPECT_TRUE(LocationRetAcceptable(reverseEnableRet));
     LocationErrCode reverseDisableRet = locatorImpl_->DisableReverseGeocodingMockV9();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(reverseDisableRet));
+    EXPECT_TRUE(LocationRetAcceptable(reverseDisableRet));
     std::vector<std::shared_ptr<Location>> locations;
     LocationErrCode setMockRet = locatorImpl_->SetMockedLocationsV9(1, locations);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(setMockRet));
+    EXPECT_TRUE(LocationRetAcceptable(setMockRet));
 #ifdef FEATURE_GEOCODE_SUPPORT
     std::vector<std::shared_ptr<GeocodingMockInfo>> mockInfos;
     LocationErrCode setInfoRet = locatorImpl_->SetReverseGeocodingMockInfoV9(mockInfos);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(setInfoRet));
+    EXPECT_TRUE(LocationRetAcceptable(setInfoRet));
 #endif
 }
 
@@ -2989,9 +2989,9 @@ HWTEST_F(LocatorImplTest, locatorImplProxyForFreezeResetBranches003, TestSize.Le
     ASSERT_NE(locatorImpl_, nullptr);
     std::set<int> pidList = {1, 2};
     LocationErrCode freezeRet = locatorImpl_->ProxyForFreeze(pidList, true);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(freezeRet));
+    EXPECT_TRUE(LocationRetAcceptable(freezeRet));
     LocationErrCode resetRet = locatorImpl_->ResetAllProxy();
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(resetRet));
+    EXPECT_TRUE(LocationRetAcceptable(resetRet));
 }
 
 /*
@@ -3009,9 +3009,9 @@ HWTEST_F(LocatorImplTest, locatorImplLocatingRequiredDataBranches003, TestSize.L
     sptr<ILocatingRequiredDataCallback> callback = sptr<ILocatingRequiredDataCallback>(callbackHost);
     auto config = std::make_unique<LocatingRequiredDataConfig>();
     LocationErrCode regRet = locatorImpl_->RegisterLocatingRequiredDataCallback(config, callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(regRet));
+    EXPECT_TRUE(LocationRetAcceptable(regRet));
     LocationErrCode unregRet = locatorImpl_->UnRegisterLocatingRequiredDataCallback(callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(unregRet));
+    EXPECT_TRUE(LocationRetAcceptable(unregRet));
     sptr<ILocatingRequiredDataCallback> nullCallback = nullptr;
     LocationErrCode nullRet = locatorImpl_->UnRegisterLocatingRequiredDataCallback(nullCallback);
     EXPECT_TRUE(nullRet == ERRCODE_INVALID_PARAM || nullRet == ERRCODE_SERVICE_UNAVAILABLE);
@@ -3030,14 +3030,14 @@ HWTEST_F(LocatorImplTest, locatorImplBluetoothBranches003, TestSize.Level1)
     ASSERT_NE(nullptr, callbackHost);
     sptr<IBluetoothScanResultCallback> callback = sptr<IBluetoothScanResultCallback>(callbackHost);
     LocationErrCode subRet = locatorImpl_->SubscribeBluetoothScanResultChange(callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(subRet));
+    EXPECT_TRUE(LocationRetAcceptable(subRet));
     LocationErrCode unsubRet = locatorImpl_->UnSubscribeBluetoothScanResultChange(callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(unsubRet));
+    EXPECT_TRUE(LocationRetAcceptable(unsubRet));
     BluetoothSearchRequestParams params;
     LocationErrCode startRet = locatorImpl_->StartBluetoothSearch(params, callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(startRet));
+    EXPECT_TRUE(LocationRetAcceptable(startRet));
     LocationErrCode stopRet = locatorImpl_->StopBluetoothSearch(callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(stopRet));
+    EXPECT_TRUE(LocationRetAcceptable(stopRet));
 }
 
 /*
@@ -3054,9 +3054,9 @@ HWTEST_F(LocatorImplTest, locatorImplLocationErrorBranches003, TestSize.Level1)
     callbackHost->SetFixNumber(1);
     sptr<ILocatorCallback> callback = sptr<ILocatorCallback>(callbackHost);
     LocationErrCode subRet = locatorImpl_->SubscribeLocationError(callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(subRet));
+    EXPECT_TRUE(LocationRetAcceptable(subRet));
     LocationErrCode unsubRet = locatorImpl_->UnSubscribeLocationError(callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(unsubRet));
+    EXPECT_TRUE(LocationRetAcceptable(unsubRet));
     sptr<ILocatorCallback> nullCallback = nullptr;
     LocationErrCode nullRet = locatorImpl_->UnSubscribeLocationError(nullCallback);
     EXPECT_TRUE(nullRet == ERRCODE_SERVICE_UNAVAILABLE || nullRet == ERRCODE_INVALID_PARAM);
@@ -3073,18 +3073,18 @@ HWTEST_F(LocatorImplTest, locatorImplWifiPoiGnssSupportBranches003, TestSize.Lev
     ASSERT_NE(locatorImpl_, nullptr);
     std::string bssid;
     LocationErrCode wifiRet = locatorImpl_->GetCurrentWifiBssidForLocating(bssid);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(wifiRet));
+    EXPECT_TRUE(LocationRetAcceptable(wifiRet));
     bool poiSupported = locatorImpl_->IsPoiServiceSupported();
     EXPECT_TRUE(poiSupported == true || poiSupported == false);
     bool gnssSupported = false;
     LocationErrCode gnssRet = locatorImpl_->IsGnssServiceSupported(gnssSupported);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(gnssRet));
+    EXPECT_TRUE(LocationRetAcceptable(gnssRet));
     bool gnssFenceSupported = false;
     LocationErrCode gnssFenceRet = locatorImpl_->IsGnssFenceServiceSupported(gnssFenceSupported);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(gnssFenceRet));
+    EXPECT_TRUE(LocationRetAcceptable(gnssFenceRet));
     bool cachedSupported = false;
     LocationErrCode cachedRet = locatorImpl_->IsCachedGnssServiceSupported(cachedSupported);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(cachedRet));
+    EXPECT_TRUE(LocationRetAcceptable(cachedRet));
 }
 
 /*
@@ -3098,7 +3098,7 @@ HWTEST_F(LocatorImplTest, locatorImplGetPoiDistanceBranches003, TestSize.Level1)
     ASSERT_NE(locatorImpl_, nullptr);
     sptr<IPoiInfoCallback> callback = sptr<IPoiInfoCallback>(new (std::nothrow) PoiInfoCallbackNapi());
     LocationErrCode poiRet = locatorImpl_->GetPoiInfo(callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(poiRet));
+    EXPECT_TRUE(LocationRetAcceptable(poiRet));
     sptr<IPoiInfoCallback> nullCallback = nullptr;
     LocationErrCode nullRet = locatorImpl_->GetPoiInfo(nullCallback);
     EXPECT_TRUE(nullRet == ERRCODE_SERVICE_UNAVAILABLE || nullRet == ERRCODE_INVALID_PARAM);
@@ -3110,7 +3110,7 @@ HWTEST_F(LocatorImplTest, locatorImplGetPoiDistanceBranches003, TestSize.Level1)
     location2.SetLongitude(4.0);
     double distance = 0.0;
     LocationErrCode distanceRet = locatorImpl_->GetDistanceBetweenLocations(location1, location2, distance);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(distanceRet));
+    EXPECT_TRUE(LocationRetAcceptable(distanceRet));
     EXPECT_GE(distance, 0.0);
 }
 
@@ -3124,7 +3124,7 @@ HWTEST_F(LocatorImplTest, locatorImplSwitchIgnoredBeaconBranches003, TestSize.Le
     GTEST_LOG_(INFO) << "LocatorImplTest, locatorImplSwitchIgnoredBeaconBranches003, TestSize.Level1";
     ASSERT_NE(locatorImpl_, nullptr);
     LocationErrCode ignoredRet = locatorImpl_->SetLocationSwitchIgnored(true);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ignoredRet));
+    EXPECT_TRUE(LocationRetAcceptable(ignoredRet));
     bool supported = locatorImpl_->IsBeaconFenceSupported();
     EXPECT_TRUE(supported == true || supported == false);
     std::shared_ptr<BeaconFenceRequest> beaconFenceRequest = std::make_shared<BeaconFenceRequest>();
@@ -3137,10 +3137,10 @@ HWTEST_F(LocatorImplTest, locatorImplSwitchIgnoredBeaconBranches003, TestSize.Le
     beaconFenceRequest->SetBeaconFence(beaconFence);
     beaconFenceRequest->SetFenceExtensionAbilityName("ExtensionAbility");
     LocationErrCode addRet = locatorImpl_->AddBeaconFence(beaconFenceRequest);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(addRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(addRet) ||
         addRet == LOCATION_ERRCODE_NOT_SUPPORTED);
     LocationErrCode removeRet = locatorImpl_->RemoveBeaconFence(beaconFence);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(removeRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(removeRet) ||
         removeRet == LOCATION_ERRCODE_NOT_SUPPORTED);
 }
 
@@ -3155,17 +3155,17 @@ HWTEST_F(LocatorImplTest, locatorImplAppsDistrictPostBranches003, TestSize.Level
     ASSERT_NE(locatorImpl_, nullptr);
     std::vector<AppIdentity> appList;
     LocationErrCode appsRet = locatorImpl_->GetAppsPerformLocating(appList);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(appsRet));
+    EXPECT_TRUE(LocationRetAcceptable(appsRet));
     auto request = std::make_shared<DistrictInfoRequest>();
     request->SetLocale("en-US");
     sptr<DistrictInfoCallbackHost> callback = new (std::nothrow) DistrictInfoCallbackHost();
     LocationErrCode districtRet = locatorImpl_->GetCurrentDistrict(request, callback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(districtRet));
+    EXPECT_TRUE(LocationRetAcceptable(districtRet));
     sptr<DistrictInfoCallbackHost> nullCallback = nullptr;
     LocationErrCode nullCallbackRet = locatorImpl_->GetCurrentDistrict(request, nullCallback);
     EXPECT_TRUE(nullCallbackRet == ERRCODE_SERVICE_UNAVAILABLE || nullCallbackRet == ERRCODE_INVALID_PARAM);
     LocationErrCode postRet = locatorImpl_->GetPostProcessingTrack(nullptr);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(postRet));
+    EXPECT_TRUE(LocationRetAcceptable(postRet));
 }
 
 /*
@@ -3418,7 +3418,7 @@ HWTEST_F(LocatorImplTest, locatorImplIsoCountryCodeBranches003, TestSize.Level1)
     EXPECT_TRUE(countryCode != nullptr || countryCode == nullptr);
     std::shared_ptr<CountryCode> v9CountryCode = nullptr;
     LocationErrCode ret = locatorImpl_->GetIsoCountryCodeV9(v9CountryCode);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret));
+    EXPECT_TRUE(LocationRetAcceptable(ret));
 }
 
 /*
@@ -3446,10 +3446,10 @@ HWTEST_F(LocatorImplTest, locatorImplEnableAbilityV9Branches003, TestSize.Level1
     GTEST_LOG_(INFO) << "LocatorImplTest, locatorImplEnableAbilityV9Branches003, TestSize.Level1";
     ASSERT_NE(locatorImpl_, nullptr);
     LocationErrCode enableRet = locatorImpl_->EnableAbilityV9(true);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(enableRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(enableRet) ||
         enableRet == ERRCODE_EDM_POLICY_ABANDON);
     LocationErrCode disableRet = locatorImpl_->EnableAbilityV9(false);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(disableRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(disableRet) ||
         disableRet == ERRCODE_EDM_POLICY_ABANDON);
 }
 
@@ -3463,10 +3463,10 @@ HWTEST_F(LocatorImplTest, locatorImplEnableAbilityForUserBranches003, TestSize.L
     GTEST_LOG_(INFO) << "LocatorImplTest, locatorImplEnableAbilityForUserBranches003, TestSize.Level1";
     ASSERT_NE(locatorImpl_, nullptr);
     LocationErrCode enableRet = locatorImpl_->EnableAbilityForUser(true, DEFAULT_USER);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(enableRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(enableRet) ||
         enableRet == ERRCODE_EDM_POLICY_ABANDON);
     LocationErrCode disableRet = locatorImpl_->EnableAbilityForUser(false, DEFAULT_USER);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(disableRet) ||
+    EXPECT_TRUE(LocationRetAcceptable(disableRet) ||
         disableRet == ERRCODE_EDM_POLICY_ABANDON);
 }
 
@@ -3481,10 +3481,10 @@ HWTEST_F(LocatorImplTest, locatorImplIsLocationEnabledForUserBranches003, TestSi
     ASSERT_NE(locatorImpl_, nullptr);
     bool enabled = false;
     LocationErrCode userRet = locatorImpl_->IsLocationEnabledForUser(enabled, DEFAULT_USER);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(userRet));
+    EXPECT_TRUE(LocationRetAcceptable(userRet));
     bool v9Enabled = false;
     LocationErrCode v9Ret = locatorImpl_->IsLocationEnabledV9(v9Enabled);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(v9Ret));
+    EXPECT_TRUE(LocationRetAcceptable(v9Ret));
 }
 
 /*
@@ -3619,7 +3619,7 @@ HWTEST_F(LocatorImplTest, locatorImplProxyForFreezeFalseBranches003, TestSize.Le
     ASSERT_NE(locatorImpl_, nullptr);
     std::set<int> pidList;
     LocationErrCode ret = locatorImpl_->ProxyForFreeze(pidList, false);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret));
+    EXPECT_TRUE(LocationRetAcceptable(ret));
 }
 
 /*
@@ -3678,14 +3678,14 @@ HWTEST_F(LocatorImplTest, locatorImplBluetoothNullBranches003, TestSize.Level1)
     ASSERT_NE(locatorImpl_, nullptr);
     sptr<IBluetoothScanResultCallback> nullBluetoothCallback = nullptr;
     LocationErrCode subRet = locatorImpl_->SubscribeBluetoothScanResultChange(nullBluetoothCallback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(subRet));
+    EXPECT_TRUE(LocationRetAcceptable(subRet));
     LocationErrCode unsubRet = locatorImpl_->UnSubscribeBluetoothScanResultChange(nullBluetoothCallback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(unsubRet));
+    EXPECT_TRUE(LocationRetAcceptable(unsubRet));
     BluetoothSearchRequestParams params;
     LocationErrCode startRet = locatorImpl_->StartBluetoothSearch(params, nullBluetoothCallback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(startRet));
+    EXPECT_TRUE(LocationRetAcceptable(startRet));
     LocationErrCode stopRet = locatorImpl_->StopBluetoothSearch(nullBluetoothCallback);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(stopRet));
+    EXPECT_TRUE(LocationRetAcceptable(stopRet));
 }
 
 /*
@@ -3728,7 +3728,7 @@ HWTEST_F(LocatorImplTest, locatorImplGetCachedLocationV9NullBranches003, TestSiz
     ASSERT_NE(locatorImpl_, nullptr);
     std::unique_ptr<Location> loc = nullptr;
     LocationErrCode ret = locatorImpl_->GetCachedLocationV9(loc);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret));
+    EXPECT_TRUE(LocationRetAcceptable(ret));
 }
 
 /*
@@ -3772,7 +3772,7 @@ HWTEST_F(LocatorImplTest, locatorImplSetLocationSwitchIgnoredFalseBranches003, T
     GTEST_LOG_(INFO) << "LocatorImplTest, locatorImplSetLocationSwitchIgnoredFalseBranches003, TestSize.Level1";
     ASSERT_NE(locatorImpl_, nullptr);
     LocationErrCode ret = locatorImpl_->SetLocationSwitchIgnored(false);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret));
+    EXPECT_TRUE(LocationRetAcceptable(ret));
 }
 
 /*
@@ -3812,7 +3812,7 @@ HWTEST_F(LocatorImplTest, locatorImplGetDistanceZeroBranches003, TestSize.Level1
     location2.SetLongitude(20.0);
     double distance = -1.0;
     LocationErrCode ret = locatorImpl_->GetDistanceBetweenLocations(location1, location2, distance);
-    EXPECT_TRUE(LOCATION_RET_ACCEPTABLE(ret));
+    EXPECT_TRUE(LocationRetAcceptable(ret));
     EXPECT_GE(distance, 0.0);
 }
 }  // namespace Location
