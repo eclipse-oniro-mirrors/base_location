@@ -175,6 +175,16 @@ ohos_shared_library("lbsservice_locator") {
     defines += [ "DEVICE_STANDBY_ENABLE" ]
   }
 
+  if (telephony_core_service_enable) {
+    external_deps += [ "core_service:tel_core_service_api" ]
+    defines += [ "TEL_CORE_SERVICE_ENABLE" ]
+  }
+ 
+  if (telephony_cellular_data_enable) {
+    external_deps += [ "cellular_data:tel_cellular_data_api" ]
+    defines += [ "TEL_CELLULAR_DATA_ENABLE" ]
+  }
+
   if (location_hicollie_enable) {
     external_deps += [ "hicollie:libhicollie" ]
     defines += [ "LOCATION_HICOLLIE_ENABLE" ]
@@ -298,6 +308,16 @@ ohos_static_library("lbsservice_locator_static") {
   if (location_device_standby_enable) {
     external_deps += [ "device_standby:standby_innerkits" ]
     defines += [ "DEVICE_STANDBY_ENABLE" ]
+  }
+
+  if (telephony_core_service_enable) {
+    external_deps += [ "core_service:tel_core_service_api" ]
+    defines += [ "TEL_CORE_SERVICE_ENABLE" ]
+  }
+ 
+  if (telephony_cellular_data_enable) {
+    external_deps += [ "cellular_data:tel_cellular_data_api" ]
+    defines += [ "TEL_CELLULAR_DATA_ENABLE" ]
   }
 
   if (location_hicollie_enable) {

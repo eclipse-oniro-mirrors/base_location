@@ -30,6 +30,14 @@
 #include "xcollie/xcollie_define.h"
 #endif
 
+#ifdef TEL_CELLULAR_DATA_ENABLE
+#include "cellular_data_client.h"
+#endif
+#ifdef TEL_CORE_SERVICE_ENABLE
+#include "cell_information.h"
+#include "core_service_client.h"
+#endif
+
 namespace OHOS {
 namespace Location {
 const uint32_t EVENT_START_SCAN = 0x0100;
@@ -742,6 +750,87 @@ LocationErrCode LocatorRequiredDataManager::GetCurrentWifiBssidForLocating(std::
 #else
     return LOCATION_ERRCODE_NOT_SUPPORTED;
 #endif
+}
+
+void LocatorRequiredDataManager::UpdateLastMacs()
+{
+    std::unique_lock<std::mutex> lock(lastMacsMutex_);
+    lastMacs_ = GetCurrentMacs();
+}
+ 
+bool LocatorRequiredDataManager::IsCellIdChanged()
+{
+#if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
+    int slotId = Telephony::CellularDataClient::GetInstance().GetDefaultCellularDataSlotId();
+    std::vector<sptr<OHOS::Telephony::CellInformation>> cellInformations;
+    DelayedRefSingleton<Telephony::CoreServiceClient>::GetInstance().GetCellInfoList(slotId, cellInformations);
+    if (cellInformations.size() == 0 || cellInformations[0] == nullptr) {
+        LBSLOGE(GNSS, "empty cell info list.");
+        return true;
+    }
+    int64_t currentCellId = cellInformations[0]->GetCellId();
+    if (currentCellId == lastCellId_) {
+        return false;
+    }
+    lastCellId_ = currentCellId;
+    return true;
+#endif
+    return true;
+}
+ 
+bool LocatorRequiredDataManager::IsSimilarWifi()
+{
+    std::unique_lock<std::mutex> lock(lastMacsMutex_);
+    std::vector<std::string> currentMacs = GetCurrentMacs();
+#ifdef MOVEMENT_CLIENT_ENABLE
+    if (LocatorMsdpMonitorManager::GetInstance()->GetInVehicleStatus()) {
+        LBSLOGE(REPORT_MANAGER, "IsSimilarWifi: In vehicle state, return false");
+        return false;
+    }
+#endif
+    if (lastMacs_.empty() || currentMacs.empty()) {
+        LBSLOGE(REPORT_MANAGER, "IsSimilarWifi: lastMacs %{public}lu|| currentMacs %{public}lu",
+            lastMacs_.size(), currentMacs.size());
+        return false;
+    }
+    std::unordered_set<std::string> repeatWifi;
+    for (const auto& mac : lastMacs_) {
+        if (std::find(currentMacs.begin(), currentMacs.end(), mac) != currentMacs.end()) {
+            repeatWifi.insert(mac);
+        }
+    }
+    int wifiSameLimit = std::max(
+        std::min(static_cast<int>(lastMacs_.size()), static_cast<int>(currentMacs.size())) / 2,
+        MIN_SIMILARWIFI_THRESHOLD);
+    return static_cast<int>(repeatWifi.size()) >= wifiSameLimit;
+}
+ 
+std::vector<std::string> LocatorRequiredDataManager::GetCurrentMacs()
+{
+    std::vector<std::string> currentMac;
+    std::vector<Wifi::WifiScanInfo> wifiScanInfo;
+    GetWifiScanList(wifiScanInfo);
+    std::vector<std::shared_ptr<LocatingRequiredData>> requiredData;
+    GetLocatingRequiredDataByWifi(requiredData, wifiScanInfo);
+    for (auto iter = requiredData.begin(); iter != requiredData.end();iter++) {
+        auto locatingRequiredData = *iter;
+        if (locatingRequiredData == nullptr) {
+            continue;
+        }
+        auto wifiData = locatingRequiredData->GetWifiScanInfo();
+        if (wifiData == nullptr) {
+            continue;
+        }
+        if (((CommonUtils::GetSinceBootTime() / NANOS_PER_MICRO) - wifiData->GetTimestamp()) >
+            DEFAULT_INVALID_30_SECONDS) {
+            continue;
+        }
+        const std::string& mac = wifiData->GetBssid();
+        if (std::find(currentMac.begin(), currentMac.end(), mac) == currentMac.end()) {
+            currentMac.push_back(mac);
+        }
+    }
+    return currentMac;
 }
 
 ScanHandler::ScanHandler(const std::shared_ptr<AppExecFwk::EventRunner>& runner) : EventHandler(runner)

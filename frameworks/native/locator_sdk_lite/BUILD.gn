@@ -1,0 +1,126 @@
+# Copyright (C) 2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import("//base/location/location/config.gni")
+import("//build/ohos.gni")
+
+config("locator_sdk_lite_config") {
+  visibility = [ ":*" ]
+  include_dirs = [
+    "$LOCATION_ROOT_DIR/interfaces/inner_api/native/include",
+    "$LOCATION_ROOT_DIR/interfaces/inner_api/include",
+    "$LOCATION_ROOT_DIR/frameworks/native/locator_sdk_lite/include",
+    "$LOCATION_ROOT_DIR/frameworks/base_module/include",
+  ]
+}
+
+ohos_shared_library("locator_sdk_lite") {
+  public_configs = [
+    ":locator_sdk_lite_config",
+    "$LOCATION_NATIVE_DIR/locator_sdk:locator_interface_config",
+  ]
+
+  sources = [
+    "$LOCATION_ROOT_DIR/frameworks/native/locator_sdk_lite/source/locator_impl_lite.cpp",
+    "$LOCATION_NATIVE_DIR/locator_sdk/source/switch_callback_proxy.cpp",
+    "$LOCATION_NATIVE_DIR/locator_sdk/source/location_data_manager.cpp"
+  ]
+
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
+
+  branch_protector_ret = "pac_ret"
+
+  deps = [
+    "$LOCATION_COMMON_DIR:lbsservice_common",
+    "$LOCATION_NATIVE_DIR/locator_sdk:liblocator_interface_proxy",
+    "$LOCATION_ROOT_DIR/frameworks/base_module:lbsbase_module",
+  ]
+
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "ipc:ipc_single",
+    "samgr:samgr_proxy",
+    "init:libbeget_proxy"
+  ]
+
+  ldflags = [
+    "-Wl,--as-needed",
+    "-Wl,--gc-sections",
+  ]
+
+  cflags_cc = [
+    "-ffunction-sections",
+    "-fdata-sections",
+  ]
+
+  defines = []
+
+  innerapi_tags = [ "platformsdk" ]
+  part_name = "location"
+  subsystem_name = "location"
+}
+
+ohos_static_library("locator_sdk_lite_static") {
+  public_configs = [
+    ":locator_sdk_lite_config",
+    "$LOCATION_NATIVE_DIR/locator_sdk:locator_interface_config",
+  ]
+ 
+  sources = [
+    "$LOCATION_ROOT_DIR/frameworks/native/locator_sdk_lite/source/locator_impl_lite.cpp",
+    "$LOCATION_NATIVE_DIR/locator_sdk/source/switch_callback_proxy.cpp",
+    "$LOCATION_NATIVE_DIR/locator_sdk/source/location_data_manager.cpp"
+  ]
+ 
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
+ 
+  branch_protector_ret = "pac_ret"
+ 
+  deps = [
+    "$LOCATION_COMMON_DIR:lbsservice_common",
+    "$LOCATION_NATIVE_DIR/locator_sdk:liblocator_interface_proxy",
+    "$LOCATION_ROOT_DIR/frameworks/base_module:lbsbase_module",
+  ]
+ 
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "init:libbeget_proxy"
+  ]
+ 
+  ldflags = [
+    "-Wl,--as-needed",
+    "-Wl,--gc-sections",
+  ]
+ 
+  cflags_cc = [
+    "-ffunction-sections",
+    "-fdata-sections",
+  ]
+ 
+  defines = []
+ 
+  defines += [ "TEST_CASES_ENABLED" ]
+ 
+  part_name = "location"
+  subsystem_name = "location"
+}

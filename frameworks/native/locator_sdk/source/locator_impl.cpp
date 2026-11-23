@@ -28,10 +28,12 @@
 #include "location_log.h"
 #include "location_sa_load_manager.h"
 #include "locator.h"
+#include "app_identity.h"
 #include "permission_manager.h"
 #include "geocode_convert_address_request.h"
 #include "geocode_convert_location_request.h"
 #include "bluetooth_search_request_params.h"
+#include "location_context_change_event.h"
 
 namespace OHOS {
 namespace Location {
@@ -75,13 +77,13 @@ bool LocatorImpl::IsLocationEnabled()
 {
     LBSLOGD(LOCATION_NAPI, "IsLocationEnabled");
     int32_t state = DEFAULT_SWITCH_STATE;
-    int32_t userId = CommonUtils::GetUserIdByUid(IPCSkeleton::GetCallingUid());
+    int userId = CommonUtils::GetUserIdByUid(IPCSkeleton::GetCallingUid());
     state = LocationDataRdbManager::GetSwitchStateFromSysparaForUser(userId);
     if (state == DISABLED || state == ENABLED) {
         return (state == ENABLED);
     }
     if (!SaLoadWithStatistic::InitLocationSa(LOCATION_LOCATOR_SA_ID)) {
-        return false;
+        return ERRCODE_SERVICE_UNAVAILABLE;
     }
     sptr<ILocatorService> proxy = GetProxy();
     if (proxy == nullptr) {
@@ -771,7 +773,7 @@ LocationErrCode LocatorImpl::StopLocatingV9(sptr<ILocatorCallback>& callback)
 {
     if (callback == nullptr) {
         LBSLOGE(LOCATOR_STANDARD, "%{public}s callback is nullptr", __func__);
-        return ERRCODE_INVALID_PARAM;
+        return ERRCODE_SERVICE_UNAVAILABLE;
     }
     RemoveLocationCallBack(callback);
     if (!SaLoadWithStatistic::InitLocationSa(LOCATION_LOCATOR_SA_ID)) {
@@ -1341,6 +1343,31 @@ LocationErrCode LocatorImpl::ResetAllProxy()
     return locationErrCode;
 }
 
+LocationErrCode LocatorImpl::SetFreezeLocatingInterval(
+    int32_t uid, std::set<int> pidList, int32_t interval)
+{
+    if (!LocationSaLoadManager::CheckIfSystemAbilityAvailable(LOCATION_LOCATOR_SA_ID)) {
+        LBSLOGI(LOCATOR_STANDARD, "%{public}s locator sa is not available.", __func__);
+        isServerExist_ = false;
+        return ERRCODE_SUCCESS;
+    }
+    if (!SaLoadWithStatistic::InitLocationSa(LOCATION_LOCATOR_SA_ID)) {
+        LBSLOGE(LOCATOR_STANDARD, "%{public}s init locator sa failed", __func__);
+        isServerExist_ = false;
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
+    LBSLOGD(LOCATOR_STANDARD, "LocatorImpl::SetFreezeLocatingInterval()");
+    sptr<ILocatorService> proxy = GetProxy();
+    if (proxy == nullptr) {
+        LBSLOGE(LOCATOR_STANDARD, "%{public}s get proxy failed.", __func__);
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
+    std::vector<int> dataVector(pidList.begin(), pidList.end());
+    ErrCode errorCodeValue = proxy->SetFreezeLocatingInterval(uid, dataVector, interval);
+    LocationErrCode locationErrCode = CommonUtils::ErrCodeToLocationErrCode(errorCodeValue);
+    return locationErrCode;
+}
+
 LocationErrCode LocatorImpl::RegisterLocatingRequiredDataCallback(
     std::unique_ptr<LocatingRequiredDataConfig>& dataConfig, sptr<ILocatingRequiredDataCallback>& callback)
 {
@@ -1509,7 +1536,7 @@ LocationErrCode LocatorImpl::UnSubscribeLocationError(sptr<ILocatorCallback>& ca
 
 LocationErrCode LocatorImpl::GetCurrentWifiBssidForLocating(std::string& bssid)
 {
-    LBSLOGI(LOCATOR_STANDARD, "LocatorImpl::GetCurrentWifiBssidForLocating() enter");
+    LBSLOGD(LOCATOR_STANDARD, "LocatorImpl::GetCurrentWifiBssidForLocating() enter");
     if (!SaLoadWithStatistic::InitLocationSa(LOCATION_LOCATOR_SA_ID)) {
         return ERRCODE_SERVICE_UNAVAILABLE;
     }
@@ -1525,7 +1552,7 @@ LocationErrCode LocatorImpl::GetCurrentWifiBssidForLocating(std::string& bssid)
 
 bool LocatorImpl::IsPoiServiceSupported()
 {
-    LBSLOGI(LOCATOR_STANDARD, "LocatorImpl::IsPoiServiceSupported() enter");
+    LBSLOGI(LOCATOR_STANDARD, "LocatorImpl::isPoiServiceSupported() enter");
     if (!SaLoadWithStatistic::InitLocationSa(LOCATION_LOCATOR_SA_ID)) {
         return false;
     }
@@ -1671,7 +1698,7 @@ sptr<ILocatorService> LocatorImpl::GetProxy()
         LBSLOGE(LOCATOR_STANDARD, "%{public}s: get locator service failed.", __func__);
         return nullptr;
     }
-    LBSLOGI(LOCATOR_STANDARD, "%{public}s: create locator proxy", __func__);
+    LBSLOGD(LOCATOR_STANDARD, "%{public}s: create locator proxy", __func__);
     recipient_ = sptr<LocatorDeathRecipient>(new (std::nothrow) LocatorDeathRecipient(*this));
     if ((obj->IsProxyObject()) && (!obj->AddDeathRecipient(recipient_))) {
         LBSLOGE(LOCATOR_STANDARD, "%{public}s: deathRecipient add failed.", __func__);
@@ -1972,6 +1999,47 @@ LocationErrCode LocatorImpl::GetAppsPerformLocating(std::vector<AppIdentity>& pe
     ErrCode errorCodeValue = proxy->GetAppsPerformLocating(performLocatingAppList);
     LocationErrCode locationErrCode = CommonUtils::ErrCodeToLocationErrCode(errorCodeValue);
     return locationErrCode;
+}
+
+LocationErrCode LocatorImpl::GetCurrentDistrict(const std::shared_ptr<DistrictInfoRequest>& request,
+    const sptr<DistrictInfoCallbackHost>& callback)
+{
+    if (!SaLoadWithStatistic::InitLocationSa(LOCATION_LOCATOR_SA_ID)) {
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
+    LBSLOGI(LOCATOR_STANDARD, "LocatorImpl::GetCurrentDistrict()");
+    if (request == nullptr) {
+        LBSLOGE(LOCATOR_STANDARD, "%{public}s request is nullptr.", __func__);
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
+    if (callback == nullptr) {
+        LBSLOGE(LOCATOR_STANDARD, "%{public}s callback is nullptr.", __func__);
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
+    sptr<ILocatorService> proxy = GetProxy();
+    if (proxy == nullptr) {
+        LBSLOGE(LOCATOR_STANDARD, "%{public}s get proxy failed.", __func__);
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
+    ErrCode errorCodeValue = proxy->GetCurrentDistrict(*request, callback->AsObject());
+    LocationErrCode locationErrCode = CommonUtils::ErrCodeToLocationErrCode(errorCodeValue);
+    return locationErrCode;
+}
+
+LocationErrCode LocatorImpl::GetPostProcessingTrack(const sptr<IRemoteObject>& callback)
+{
+    if (!SaLoadWithStatistic::InitLocationSa(LOCATION_LOCATOR_SA_ID)) {
+        LBSLOGE(LOCATOR_STANDARD, "InitLocationSa failed.");
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
+    LBSLOGD(LOCATOR_STANDARD, "LocatorImpl::GetPostProcessingTrack()");
+    sptr<ILocatorService> proxy = GetProxy();
+    if (proxy == nullptr) {
+        LBSLOGE(LOCATOR_STANDARD, "%{public}s get proxy failed.", __func__);
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
+    ErrCode errorCode = proxy->GetPostProcessingTrack(callback);
+    return CommonUtils::ErrCodeToLocationErrCode(errorCode);
 }
 
 void CallbackResumeManager::ResumeCallback()

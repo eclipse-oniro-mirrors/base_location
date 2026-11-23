@@ -238,6 +238,7 @@ enum LocationSourceType {
     NETWORK_TYPE = 2,
     INDOOR_TYPE = 3,
     RTK_TYPE = 4,
+    SKIING_TYPE = 6,
 };
 
 enum SportsType {

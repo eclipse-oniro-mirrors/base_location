@@ -18,7 +18,7 @@ IPC_ROOT_DIR = "//foundation/communication/ipc"
 LOCATION_GNSS_ROOT = "$SUBSYSTEM_DIR/location_gnss/gnss"
 LOCATION_LOCATOR_ROOT = "$SUBSYSTEM_DIR/location_locator/locator"
 LOCATION_LOCATOR_CALLBACK_ROOT =
-    "$SUBSYSTEM_DIR/location_locator/LOCATION_LOCATOR_CALLBACK_ROOT"
+    "$SUBSYSTEM_DIR/location_locator/callback"
 LOCATION_GEOCONVERT_ROOT = "$SUBSYSTEM_DIR/location_geocode/geocode"
 LOCATION_NETWORK_ROOT = "$SUBSYSTEM_DIR/location_network/network"
 LOCATION_PASSIVE_ROOT = "$SUBSYSTEM_DIR/location_passive/passive"
@@ -66,6 +66,7 @@ declare_args() {
   startup_init = true
   location_hiappevent_enable = true
   location_feature_with_quick_unload = true
+  fused_location_enable = false
 
   if (defined(global_parts_info) && !defined(global_parts_info.global_i18n)) {
     i18n_enable = false
@@ -177,5 +178,10 @@ declare_args() {
   if (defined(global_parts_info) &&
       !defined(global_parts_info.hiviewdfx_hiappevent)) {
     location_hiappevent_enable = false
+  }
+
+  if (defined(global_parts_info) &&
+      defined(global_parts_info.location_fused_location_service)) {
+    fused_location_enable = true
   }
 }

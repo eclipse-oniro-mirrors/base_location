@@ -37,6 +37,14 @@ config("locator_interface_config") {
 }
 
 idl_gen_interface("locator_interface") {
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+    cfi_vcall_icall_only = true
+  }
+  branch_protector_ret = "pac_ret"
+  
   sources = [ "ILocatorService.idl" ]
   sources_common = [ "type/IDataTypes.idl" ]
   configs = [ ":locator_sdk_config" ]
@@ -64,14 +72,22 @@ idl_gen_interface("locator_interface") {
     rebase_path(
         "${LOCATION_ROOT_DIR}/frameworks/location_common/common/source/app_identity.cpp"),
     rebase_path(
+        "${LOCATION_ROOT_DIR}/frameworks/location_common/common/source/district_info.cpp"),
+    rebase_path(
+        "${LOCATION_ROOT_DIR}/frameworks/location_common/common/source/district_info_request.cpp"),
+    rebase_path(
         "${LOCATION_ROOT_DIR}/frameworks/native/geofence_sdk/source/geofence.cpp"),
+    rebase_path(
+        "${LOCATION_ROOT_DIR}/frameworks/location_common/common/source/location_context_change_event.cpp"),
   ]
   sequenceable_ext_deps = [
     "ability_base:configuration",
     "ability_base:want",
     "ability_runtime:wantagent_innerkits",
     "bundle_framework:appexecfwk_core",
+    "init:libbegetutil",
   ]
+
   log_domainid = "0xD002300"
   log_tag = "Locator"
   part_name = "location"
@@ -90,7 +106,9 @@ local_base_sources = [
   "$LOCATION_NATIVE_DIR/locator_sdk/source/locator.cpp",
   "$LOCATION_NATIVE_DIR/locator_sdk/source/locator_callback_host.cpp",
   "$LOCATION_NATIVE_DIR/locator_sdk/source/locator_impl.cpp",
+  "$LOCATION_NATIVE_DIR/locator_sdk/source/locator_impl_location_context.cpp",
   "$LOCATION_NATIVE_DIR/locator_sdk/source/switch_callback_proxy.cpp",
+  "$LOCATION_NATIVE_DIR/locator_sdk/source/district_info_callback_host.cpp",
   "$LOCATION_ROOT_DIR/services/utils/lbsutils/source/lbs_res_loader.cpp",
 ]
 
@@ -106,6 +124,7 @@ ohos_shared_library("locator_sdk") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
 
   branch_protector_ret = "pac_ret"
@@ -127,6 +146,7 @@ ohos_shared_library("locator_sdk") {
 
   external_deps = [
     "bundle_framework:appexecfwk_core",
+    "init:libbegetutil",
   ]
 
   defines = []
@@ -187,6 +207,7 @@ ohos_static_library("locator_sdk_static") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
 
   branch_protector_ret = "pac_ret"
@@ -206,6 +227,10 @@ ohos_static_library("locator_sdk_static") {
     "init:libbeget_proxy",
     "ipc:ipc_single",
     "samgr:samgr_proxy",
+  ]
+
+  external_deps = [
+    "init:libbegetutil",
   ]
 
   defines = []

@@ -113,7 +113,8 @@
                     "//base/location/location/frameworks/location_common/common:lbsservice_common",
                     "//base/location/location/frameworks/native/locator_agent:locator_agent",
                     "//base/location/location/frameworks/native/geofence_sdk:geofence_sdk",
-                    "//base/location/location/frameworks/native/location_ndk:location_ndk"
+                    "//base/location/location/frameworks/native/location_ndk:location_ndk",
+                    "//base/location/location/frameworks/native/locator_sdk_lite:locator_sdk_lite"
                 ],
                 "service_group": [
                     "//base/location/location/services/location_geocode/geocode:lbsservice_geocode",
@@ -135,6 +136,15 @@
                         ]
                     },
                     "name": "//base/location/location/frameworks/native/locator_sdk:locator_sdk"
+                },
+                {
+                    "header": {
+                        "header_base": "//base/location/location/interfaces/inner_api/include",
+                        "header_files": [
+                            "locator_impl_lite.h"
+                        ]
+                    },
+                    "name": "//base/location/location/frameworks/native/locator_sdk_lite:locator_sdk_lite"
                 },
                 {
                     "header": {
@@ -174,6 +184,7 @@
                 "//base/location/location/test/location_geofence:unittest",
                 "//base/location/location/test/location_gnss:unittest",
                 "//base/location/location/test/location_locator:unittest",
+                "//base/location/location/test/location_locator_lite:unittest",
                 "//base/location/location/test/location_manager:unittest",
                 "//base/location/location/test/location_network:unittest",
                 "//base/location/location/test/location_passive:unittest",

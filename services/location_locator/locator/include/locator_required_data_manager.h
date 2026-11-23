@@ -271,8 +271,17 @@ public:
     int TriggerWifiScan();
     LocationErrCode AddScanCallback(AppIdentity &identity,
         std::shared_ptr<LocatingRequiredDataConfig>& config, const sptr<IRemoteObject>& callback);
+    bool IsSimilarWifi();
+    bool IsCellIdChanged();
+#if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
+    void GetCellIdFromCellInformation(sptr<OHOS::Telephony::CellInformation> cellInfo, int64_t& cellId);
+#endif
+    std::vector<std::string> GetCurrentMacs();
+    void UpdateLastMacs();
+    void UpdateCellInfo();
 
 private:
+    std::atomic<int64_t> lastCellId_ = -1;
     int timeInterval_ = 0;
 #ifdef WIFI_ENABLE
 public:

@@ -112,7 +112,8 @@ private:
 
     ffrt::mutex nlpServiceMutex_;
     ffrt::mutex connMutex_;
-    sptr<IRemoteObject> nlpServiceProxy_;
+    std::vector<sptr<IRemoteObject>> nlpServiceProxyList_;
+    std::vector<sptr<AAFwk::IAbilityConnection>> connList_;
     ffrt::condition_variable connectCondition_;
     std::shared_ptr<NetworkHandler> networkHandler_;
     size_t mockLocationIndex_ = 0;
@@ -120,7 +121,6 @@ private:
     sptr<IRemoteObject::DeathRecipient> nlpServiceRecipient_ = sptr<NlpServiceDeathRecipient>(new
         (std::nothrow) NlpServiceDeathRecipient());
     ServiceRunningState state_ = ServiceRunningState::STATE_NOT_START;
-    sptr<AAFwk::IAbilityConnection> conn_;
     std::mutex networkQosSetMapMutex_;
     std::map<pid_t, bool> networkQosSetMap_;
 };

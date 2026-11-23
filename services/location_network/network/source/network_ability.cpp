@@ -76,7 +76,7 @@ NetworkAbility::NetworkAbility() : SystemAbility(LOCATION_NETWORK_LOCATING_SA_ID
 NetworkAbility::~NetworkAbility()
 {
     std::unique_lock<ffrt::mutex> uniqueLock(connMutex_);
-    conn_ = nullptr;
+    std::vector<sptr<AAFwk::IAbilityConnection>>().swap(connList_);
 }
 
 void NetworkAbility::OnStart()
@@ -160,13 +160,14 @@ bool NetworkAbility::ConnectNlpService()
         connectionWant.SetElementName(serviceName, abilityName);
         std::unique_lock<ffrt::mutex> lock(connMutex_, std::defer_lock);
         connMutex_.lock();
-        conn_ = sptr<AAFwk::IAbilityConnection>(new (std::nothrow) AbilityConnection());
-        if (conn_ == nullptr) {
+        sptr<AAFwk::IAbilityConnection> conn = sptr<AAFwk::IAbilityConnection>(new (std::nothrow) AbilityConnection());
+        if (conn == nullptr) {
             LBSLOGE(NETWORK, "get connection failed!");
             connMutex_.unlock();
             return false;
         }
-        int32_t ret = AAFwk::AbilityManagerClient::GetInstance()->ConnectAbility(connectionWant, conn_, -1);
+        connList_.push_back(conn);
+        int32_t ret = AAFwk::AbilityManagerClient::GetInstance()->ConnectAbility(connectionWant, conn, -1);
         connMutex_.unlock();
         if (ret != ERR_OK) {
             LBSLOGE(NETWORK, "Connect cloud service failed, ret = %{public}d", ret);
@@ -174,7 +175,7 @@ bool NetworkAbility::ConnectNlpService()
         }
         std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
         auto waitStatus = connectCondition_.wait_for(
-            uniqueLock, std::chrono::seconds(CONNECT_TIME_OUT), [this]() { return nlpServiceProxy_ != nullptr; });
+            uniqueLock, std::chrono::seconds(CONNECT_TIME_OUT), [this]() { return !nlpServiceProxyList_.empty(); });
         if (!waitStatus) {
             WriteLocationInnerEvent(NLP_SERVICE_TIMEOUT, {});
             LBSLOGE(NETWORK, "Connect cloudService timeout!");
@@ -216,19 +217,24 @@ bool NetworkAbility::ResetServiceProxy()
 void NetworkAbility::ClearServiceProxy()
 {
     std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
-    nlpServiceProxy_ = nullptr;
+    std::vector<sptr<IRemoteObject>>().swap(nlpServiceProxyList_);
 }
 
 void NetworkAbility::NotifyConnected(const sptr<IRemoteObject>& remoteObject)
 {
     std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
-    nlpServiceProxy_ = remoteObject;
+    if (remoteObject == nullptr) {
+        connectCondition_.notify_all();
+        return;
+    }
+    nlpServiceProxyList_.push_back(remoteObject);
     connectCondition_.notify_all();
 }
 
 void NetworkAbility::NotifyDisConnected()
 {
     std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
+    std::vector<sptr<IRemoteObject>>().swap(nlpServiceProxyList_);
     connectCondition_.notify_all();
 }
 
@@ -388,13 +394,15 @@ void NetworkAbility::RequestRecord(WorkRecord &workRecord, bool isAdded)
 void NetworkAbility::DisconnectAbilityConnect()
 {
     std::unique_lock<ffrt::mutex> uniqueLock(connMutex_);
-    if (GetRequestNum() == 0 && conn_ != nullptr) {
+    if (GetRequestNum() == 0 &&  !connList_.empty()) {
         LBSLOGI(NETWORK, "RequestRecord disconnect");
         UnregisterNlpServiceDeathRecipient();
-        AAFwk::AbilityManagerClient::GetInstance()->DisconnectAbility(conn_);
-        conn_ = nullptr;
+        for (auto& conn : connList_) {
+            AAFwk::AbilityManagerClient::GetInstance()->DisconnectAbility(conn);
+        }
+        std::vector<sptr<AAFwk::IAbilityConnection>>().swap(connList_);
         std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
-        nlpServiceProxy_ = nullptr;
+        std::vector<sptr<IRemoteObject>>().swap(nlpServiceProxyList_);
         LBSLOGD(NETWORK, "disconnect cloudService success!");
     }
 }
@@ -410,15 +418,20 @@ bool NetworkAbility::RequestNetworkLocation(WorkRecord &workRecord)
     SetNetworkHandlerQos();
     HookUtils::ExecuteHookWhenAddNetworkRequest(workRecord.GetUuid(0));
     std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
-    if (nlpServiceProxy_ == nullptr) {
+    if (nlpServiceProxyList_.empty()) {
         LBSLOGE(NETWORK, "nlpProxy is nullptr.");
+        return false;
+    }
+    sptr<IRemoteObject> nlpServiceProxy = nlpServiceProxyList_.back();
+    if (nlpServiceProxy == nullptr) {
+        LBSLOGE(NETWORK, "nlpServiceProxy is nullptr.");
         return false;
     }
     MessageParcel data;
     
     MessageParcel reply;
     MessageOption option;
-    data.WriteInterfaceToken(nlpServiceProxy_->GetInterfaceDescriptor());
+    data.WriteInterfaceToken(nlpServiceProxy->GetInterfaceDescriptor());
     data.WriteString16(Str8ToStr16(workRecord.GetUuid(0)));
     data.WriteInt64(workRecord.GetTimeInterval(0) * MILLI_PER_SEC);
     data.WriteInt32(workRecord.GetNlpRequestType(0));
@@ -429,7 +442,7 @@ bool NetworkAbility::RequestNetworkLocation(WorkRecord &workRecord)
         data.WriteString16(Str8ToStr16(workRecord.GetName(0))); // bundleName
     }
     data.WriteInt32(workRecord.GetFixNumber(0));
-    int error = nlpServiceProxy_->SendRequest(REQUEST_NETWORK_LOCATION, data, reply, option);
+    int error = nlpServiceProxy->SendRequest(REQUEST_NETWORK_LOCATION, data, reply, option);
     if (error != ERR_OK) {
         LBSLOGE(NETWORK, "SendRequest to cloud service failed. error = %{public}d", error);
         return false;
@@ -441,18 +454,23 @@ bool NetworkAbility::RemoveNetworkLocation(WorkRecord &workRecord)
 {
     HookUtils::ExecuteHookWhenRemoveNetworkRequest(workRecord.GetUuid(0));
     std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
-    if (nlpServiceProxy_ == nullptr) {
+    if (nlpServiceProxyList_.empty()) {
         LBSLOGE(NETWORK, "nlpProxy is nullptr.");
         return false;
     }
     LBSLOGW(NETWORK, "stop network location, uuid: %{public}s", workRecord.GetUuid(0).c_str());
+    sptr<IRemoteObject> nlpServiceProxy = nlpServiceProxyList_.back();
+    if (nlpServiceProxy == nullptr) {
+        LBSLOGE(NETWORK, "nlpServiceProxy is nullptr.");
+        return false;
+    }
     MessageParcel data;
     MessageParcel reply;
     MessageOption option;
-    data.WriteInterfaceToken(nlpServiceProxy_->GetInterfaceDescriptor());
+    data.WriteInterfaceToken(nlpServiceProxy->GetInterfaceDescriptor());
     data.WriteString16(Str8ToStr16(workRecord.GetUuid(0)));
     data.WriteString16(Str8ToStr16(workRecord.GetName(0))); // bundleName
-    int error = nlpServiceProxy_->SendRequest(REMOVE_NETWORK_LOCATION, data, reply, option);
+    int error = nlpServiceProxy->SendRequest(REMOVE_NETWORK_LOCATION, data, reply, option);
     if (GetRequestNum() <= 0) {
         ResetNetworkHandlerQos();
     }
@@ -605,14 +623,16 @@ void NetworkAbility::SendMessage(uint32_t code, MessageParcel &data, MessageParc
 void NetworkAbility::RegisterNlpServiceDeathRecipient()
 {
     std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
-    if (nlpServiceProxy_ == nullptr) {
+    if ((nlpServiceProxyList_.empty()) {
         LBSLOGE(NETWORK, "%{public}s: nlpServiceProxy_ is nullptr", __func__);
         return;
     }
     if (nlpServiceRecipient_ == nullptr) {
         nlpServiceRecipient_ = sptr<NlpServiceDeathRecipient>(new (std::nothrow) NlpServiceDeathRecipient());
     }
-    nlpServiceProxy_->AddDeathRecipient(nlpServiceRecipient_);
+    for (auto& proxy : nlpServiceProxyList_) {
+        proxy->AddDeathRecipient(nlpServiceRecipient_);
+    }
     LBSLOGI(NETWORK, "%{public}s: success", __func__);
 }
 
@@ -620,12 +640,14 @@ void NetworkAbility::UnregisterNlpServiceDeathRecipient()
 {
     std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
     LBSLOGI(NETWORK, "UnRegisterNLPServiceDeathRecipient enter");
-    if (nlpServiceProxy_ == nullptr) {
+    if (nlpServiceProxyList_.empty()) {
         LBSLOGE(NETWORK, "%{public}s: nlpServiceProxy_ is nullptr", __func__);
         return;
     }
     if (nlpServiceRecipient_ != nullptr) {
-        nlpServiceProxy_->RemoveDeathRecipient(nlpServiceRecipient_);
+        for (auto& proxy : nlpServiceProxyList_) {
+            proxy->RemoveDeathRecipient(nlpServiceRecipient_);
+        }
         nlpServiceRecipient_ = nullptr;
     }
 }
@@ -633,7 +655,7 @@ void NetworkAbility::UnregisterNlpServiceDeathRecipient()
 bool NetworkAbility::IsConnect()
 {
     std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
-    return nlpServiceProxy_ != nullptr;
+    return !nlpServiceProxyList_.empty();
 }
 
 void NetworkAbility::RestartNlpRequests()
