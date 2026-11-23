@@ -3526,7 +3526,6 @@ HWTEST_F(GnssAbilityTest, DealOperationResultBranch001, TestSize.Level1)
 {
     GTEST_LOG_(INFO) << "GnssAbilityTest, DealOperationResultBranch001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] DealOperationResultBranch001 begin");
-    // 鍦烘櫙: 瑕嗙洊 switch 鐨勬瘡涓敊璇爜鍒嗘敮鍙?default 鍒嗘敮
     EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_TOO_MANY_GEOFENCES,
         ability_->DealOperationResult(ERRCODE_GEOFENCE_EXCEED_MAXIMUM));
     EXPECT_EQ(GnssGeofenceOperateResult::GNSS_GEOFENCE_OPERATION_ERROR_NOT_SUPPORTED,
@@ -3554,7 +3553,6 @@ HWTEST_F(GnssAbilityTest, SetGnssHandlerQosTwice001, TestSize.Level1)
         }
     }
     EXPECT_TRUE(hasTrue);
-    // 鍦烘櫙: 鍚屼竴绾跨▼閲嶅璁剧疆, 鍛戒腑宸茶缃垎鏀洿鎺ヨ繑鍥?    ability_->SetGnssHandlerQos();
     ability_->ResetGnssHandlerQos();
     bool hasTrueAfterReset = false;
     for (const auto& item : ability_->gnssQosSetMap_) {
@@ -3563,7 +3561,6 @@ HWTEST_F(GnssAbilityTest, SetGnssHandlerQosTwice001, TestSize.Level1)
         }
     }
     EXPECT_FALSE(hasTrueAfterReset);
-    // 鍦烘櫙: 鍐嶆 Reset, 寰幆鍐呮棤 true 鍒嗘敮
     ability_->ResetGnssHandlerQos();
     bool hasTrueAfterSecondReset = false;
     for (const auto& item : ability_->gnssQosSetMap_) {
@@ -3581,7 +3578,6 @@ HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceWhenAppUninstallEmpty001, TestSize.L
         << "GnssAbilityTest, RemoveGnssGeofenceWhenAppUninstallEmpty001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceWhenAppUninstallEmpty001 begin");
     ability_->gnssGeofenceRequestList_.clear();
-    // 鍦烘櫙: 绌哄寘鍚嶇洿鎺ヨ繑鍥? 涓嶅鐞嗕换浣曡姹?    ability_->RemoveGnssGeofenceWhenAppUninstall("");
     EXPECT_EQ(0u, ability_->gnssGeofenceRequestList_.size());
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] RemoveGnssGeofenceWhenAppUninstallEmpty001 end");
 }
@@ -3596,7 +3592,6 @@ HWTEST_F(GnssAbilityTest, RemoveGnssGeofenceWhenAppUninstallMatch001, TestSize.L
     request->SetFenceId(555);
     ability_->gnssGeofenceRequestList_.clear();
     ability_->gnssGeofenceRequestList_.push_back(request);
-    // 鍦烘櫙: 鍖呭悕鍖归厤, 鍛戒腑 bundleName.compare == 0 鍒嗘敮
     ability_->RemoveGnssGeofenceWhenAppUninstall("com.test.uninstall");
     EXPECT_EQ("com.test.uninstall", request->GetBundleName());
     ability_->gnssGeofenceRequestList_.clear();
@@ -3614,8 +3609,6 @@ HWTEST_F(GnssAbilityTest, ProcessReportLocationMockNonEmpty001, TestSize.Level1)
     location->SetIsFromMock(true);
     locations.push_back(location);
     ability_->SetMocked(0, locations);
-    // 鍦烘櫙: mockLocationIndex_ 灏忎簬鍒楄〃闀垮害, 璧颁笂鎶ュ垎鏀?    ability_->ProcessReportLocationMock();
-    // 鍦烘櫙: 绱㈠紩鑰楀敖鍚庢竻绌?mock 鍒楄〃骞跺浣嶇储寮?    ability_->ProcessReportLocationMock();
     ability_->ProcessReportLocationMock();
     EXPECT_EQ(0u, ability_->GetLocationMock().size());
     EXPECT_EQ(ERRCODE_SUCCESS, ability_->DisableMock());
@@ -3639,11 +3632,9 @@ HWTEST_F(GnssAbilityTest, GetActiveGeoFencesMatch001, TestSize.Level1)
     ability_->gnssGeofenceRequestList_.clear();
     ability_->gnssGeofenceRequestList_.push_back(request);
     std::map<int, std::shared_ptr<Geofence>> fences;
-    // 鍦烘櫙: bundleName 鍖归厤, 鍛戒腑鎻掑叆 fenceMap 鍒嗘敮
     EXPECT_EQ(ERRCODE_SUCCESS, ability_->GetActiveGeoFences("com.test.geofence", fences));
     EXPECT_EQ(1u, fences.size());
     EXPECT_EQ(666, fences.begin()->first);
-    // 鍦烘櫙: bundleName 涓嶅尮閰? 涓嶆彃鍏?    std::map<int, std::shared_ptr<Geofence>> otherFences;
     EXPECT_EQ(ERRCODE_SUCCESS, ability_->GetActiveGeoFences("com.test.other", otherFences));
     EXPECT_EQ(0u, otherFences.size());
     ability_->gnssGeofenceRequestList_.clear();
@@ -3657,9 +3648,7 @@ HWTEST_F(GnssAbilityTest, AGnssEventCallbackRequestSuplDns001, TestSize.Level1)
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestSuplDns001 begin");
     sptr<AGnssEventCallback> agnssCallback = new (std::nothrow) AGnssEventCallback();
     ASSERT_NE(nullptr, agnssCallback);
-    // 鍦烘櫙: 鍚堟硶 fqdn, 棰勬湡杞彂鍒?AGnssNiManager 骞惰繑鍥?ERR_OK
     EXPECT_EQ(ERR_OK, agnssCallback->RequestSuplDns("supl.example.com"));
-    // 鍦烘櫙: 绌?fqdn, 浠嶅簲瀹夊叏杩斿洖 ERR_OK
     EXPECT_EQ(ERR_OK, agnssCallback->RequestSuplDns(""));
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssEventCallbackRequestSuplDns001 end");
 }
@@ -3672,7 +3661,6 @@ HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21Gsm001, TestSize.Level1)
     referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
     sptr<Telephony::GsmCellInformation> gsmCellInformation = new Telephony::GsmCellInformation();
     gsmCellInformation->Init(0, 0, 0);
-    // 鍦烘櫙: V2_1 鎺ュ彛 GSM 灏忓尯淇℃伅, 棰勬湡鍐欏叆 type 涓?GSM
     ability_->JudgmentDataGsm(referenceInfo, gsmCellInformation);
     EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_GSM, referenceInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Gsm001 end");
@@ -3686,7 +3674,6 @@ HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21Lte001, TestSize.Level1)
     referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
     sptr<Telephony::LteCellInformation> lteCellInformation = new Telephony::LteCellInformation();
     lteCellInformation->Init(0, 0, 0);
-    // 鍦烘櫙: V2_1 鎺ュ彛 LTE 灏忓尯淇℃伅, 棰勬湡鍐欏叆 type 涓?LTE
     ability_->JudgmentDataLte(referenceInfo, lteCellInformation);
     EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_LTE, referenceInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Lte001 end");
@@ -3700,7 +3687,6 @@ HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21Nr001, TestSize.Level1)
     referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
     sptr<Telephony::NrCellInformation> nrCellInformation = new Telephony::NrCellInformation();
     nrCellInformation->Init(0, 0, 0);
-    // 鍦烘櫙: V2_1 鎺ュ彛 NR 灏忓尯淇℃伅, 棰勬湡鍐欏叆 type 涓?NR
     ability_->JudgmentDataNr(referenceInfo, nrCellInformation);
     EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_NR, referenceInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Nr001 end");
@@ -3714,7 +3700,6 @@ HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21Umts001, TestSize.Level1)
     referenceInfo.cellId.type = static_cast<HDI::Location::Agnss::V2_0::CellIdType>(0);
     sptr<Telephony::WcdmaCellInformation> umtsCellInformation = new Telephony::WcdmaCellInformation();
     umtsCellInformation->Init(0, 0, 0);
-    // 鍦烘櫙: V2_1 鎺ュ彛 UMTS 灏忓尯淇℃伅, 棰勬湡鍐欏叆 type 涓?UMTS
     ability_->JudgmentDataUmts(referenceInfo, umtsCellInformation);
     EXPECT_EQ(HDI::Location::Agnss::V2_0::CELLID_TYPE_UMTS, referenceInfo.cellId.type);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AGnssJudgmentDataV21Umts001 end");
@@ -3730,7 +3715,6 @@ HWTEST_F(GnssAbilityTest, AGnssJudgmentDataV21NullCell001, TestSize.Level1)
     sptr<Telephony::LteCellInformation> lteCellInformation = nullptr;
     sptr<Telephony::NrCellInformation> nrCellInformation = nullptr;
     sptr<Telephony::WcdmaCellInformation> umtsCellInformation = nullptr;
-    // 鍦烘櫙: 绌哄皬鍖轰俊鎭? 鍛戒腑绌烘寚閽堜繚鎶ゅ垎鏀? type 淇濇寔涓嶅彉
     ability_->JudgmentDataGsm(referenceInfo, gsmCellInformation);
     ability_->JudgmentDataLte(referenceInfo, lteCellInformation);
     ability_->JudgmentDataNr(referenceInfo, nrCellInformation);
@@ -3746,7 +3730,6 @@ HWTEST_F(GnssAbilityTest, AddGeofenceV3NullRequest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "GnssAbilityTest, AddGeofenceV3NullRequest001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV3NullRequest001 begin");
     std::shared_ptr<GeofenceRequest> request = nullptr;
-    // 鍦烘櫙: V3 娣诲姞鍥存爮璇锋眰涓虹┖, 棰勬湡杩斿洖鏈嶅姟涓嶅彲鐢?    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->AddGeofenceV3(request, 1, 0));
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV3NullRequest001 end");
 }
 
@@ -3755,7 +3738,6 @@ HWTEST_F(GnssAbilityTest, AddGeofenceV2NullRequest001, TestSize.Level1)
     GTEST_LOG_(INFO) << "GnssAbilityTest, AddGeofenceV2NullRequest001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2NullRequest001 begin");
     std::shared_ptr<GeofenceRequest> request = nullptr;
-    // 鍦烘櫙: V2 娣诲姞鍥存爮璇锋眰涓虹┖, 棰勬湡杩斿洖鏈嶅姟涓嶅彲鐢?    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->AddGeofenceV2(request, 1, 0));
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2NullRequest001 end");
 }
 
@@ -3769,7 +3751,6 @@ HWTEST_F(GnssAbilityTest, AddGeofenceV2InterfaceNull001, TestSize.Level1)
     fence.longitude = 2.0;
     fence.radius = 100.0;
     request->SetGeofence(fence);
-    // 鍦烘櫙: V2 鎺ュ彛涓嶅彲鐢? 棰勬湡杩斿洖鏈嶅姟涓嶅彲鐢?    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->AddGeofenceV2(request, 1, 0));
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] AddGeofenceV2InterfaceNull001 end");
 }
 
@@ -3780,7 +3761,6 @@ HWTEST_F(GnssAbilityTest, HandleDeleteGnssGeofenceV3Branch001, TestSize.Level1)
     auto request = std::make_shared<GeofenceRequest>();
     request->SetFenceId(777);
     ability_->isGeofenceHdiV3_ = true;
-    // 鍦烘櫙: V3 HDI 鍒嗘敮涓旀帴鍙ｄ笉鍙敤, 棰勬湡杩斿洖鏈嶅姟涓嶅彲鐢?    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, ability_->HandleDeleteGnssGeofence(request));
     ability_->isGeofenceHdiV3_ = false;
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] HandleDeleteGnssGeofenceV3Branch001 end");
 }
@@ -3791,7 +3771,6 @@ HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByWantAgentNull001, TestSize.Leve
         << "GnssAbilityTest, NotifyGnssfenceStatusByWantAgentNull001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByWantAgentNull001 begin");
     std::shared_ptr<GeofenceRequest> request = nullptr;
-    // 鍦烘櫙: 璇锋眰涓虹┖, 棰勬湡杩斿洖 false
     EXPECT_FALSE(ability_->NotifyGnssfenceStatusByWantAgent(request, 1));
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByWantAgentNull001 end");
 }
@@ -3803,7 +3782,6 @@ HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByWantAgentNoWantAgent001, TestSi
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByWantAgentNoWantAgent001 begin");
     auto request = std::make_shared<GeofenceRequest>();
     request->SetBundleName("com.test.noagent");
-    // 鍦烘櫙: wantAgent 涓虹┖, 棰勬湡杩斿洖 false
     EXPECT_FALSE(ability_->NotifyGnssfenceStatusByWantAgent(request, 1));
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByWantAgentNoWantAgent001 end");
 }
@@ -3814,7 +3792,6 @@ HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByNotificationNull001, TestSize.L
         << "GnssAbilityTest, NotifyGnssfenceStatusByNotificationNull001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByNotificationNull001 begin");
     std::shared_ptr<GeofenceRequest> request = nullptr;
-    // 鍦烘櫙: 璇锋眰涓虹┖, 棰勬湡瀹夊叏杩斿洖
     ability_->NotifyGnssfenceStatusByNotification(request, 1);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByNotificationNull001 end");
 }
@@ -3825,7 +3802,6 @@ HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByNotificationEmptyLists001, Test
         << "GnssAbilityTest, NotifyGnssfenceStatusByNotificationEmptyLists001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByNotificationEmptyLists001 begin");
     auto request = std::make_shared<GeofenceRequest>();
-    // 鍦烘櫙: 杞崲浜嬩欢鍒楄〃涓庨€氱煡鍒楄〃鍧囦负绌? 棰勬湡涓嶅彂甯冮€氱煡涓斿畨鍏ㄨ繑鍥?    ability_->NotifyGnssfenceStatusByNotification(request, 1);
     EXPECT_EQ(0u, request->GetGeofenceTransitionEventList().size());
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByNotificationEmptyLists001 end");
 }
@@ -3836,7 +3812,6 @@ HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByFenceExtensionNull001, TestSize
         << "GnssAbilityTest, NotifyGnssfenceStatusByFenceExtensionNull001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByFenceExtensionNull001 begin");
     std::shared_ptr<GeofenceRequest> request = nullptr;
-    // 鍦烘櫙: 璇锋眰涓虹┖, 棰勬湡瀹夊叏杩斿洖
     ability_->NotifyGnssfenceStatusByFenceExtension(request, 1);
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByFenceExtensionNull001 end");
 }
@@ -3847,7 +3822,6 @@ HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByFenceExtensionEmptyName001, Tes
         << "GnssAbilityTest, NotifyGnssfenceStatusByFenceExtensionEmptyName001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByFenceExtensionEmptyName001 begin");
     auto request = std::make_shared<GeofenceRequest>();
-    // 鍦烘櫙: 鎵╁睍鑳藉姏鍚嶄负绌? 棰勬湡鐩存帴杩斿洖
     ability_->NotifyGnssfenceStatusByFenceExtension(request, 1);
     EXPECT_TRUE(request->GetFenceExtensionAbilityName().empty());
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByFenceExtensionEmptyName001 end");
@@ -3859,7 +3833,6 @@ HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByCallbackNull001, TestSize.Level
         << "GnssAbilityTest, NotifyGnssfenceStatusByCallbackNull001, TestSize.Level1";
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByCallbackNull001 begin");
     auto request = std::make_shared<GeofenceRequest>();
-    // 鍦烘櫙: 杞崲鍥炶皟涓虹┖, 棰勬湡鐩存帴杩斿洖
     ability_->NotifyGnssfenceStatusByCallback(request, 1);
     EXPECT_EQ(nullptr, request->GetGeofenceTransitionCallback());
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByCallbackNull001 end");
@@ -3873,7 +3846,6 @@ HWTEST_F(GnssAbilityTest, NotifyGnssfenceStatusByCallbackEmptyList001, TestSize.
     auto request = std::make_shared<GeofenceRequest>();
     sptr<LocationGnssGeofenceCallbackNapi> callbackHost = new LocationGnssGeofenceCallbackNapi();
     request->SetGeofenceTransitionCallback(callbackHost->AsObject());
-    // 鍦烘櫙: 鍥炶皟闈炵┖浣嗚浆鎹簨浠跺垪琛ㄤ负绌? 棰勬湡寰幆涓嶆墽琛屼笖瀹夊叏杩斿洖
     ability_->NotifyGnssfenceStatusByCallback(request, 1);
     EXPECT_NE(nullptr, request->GetGeofenceTransitionCallback());
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] NotifyGnssfenceStatusByCallbackEmptyList001 end");
@@ -3889,7 +3861,6 @@ HWTEST_F(GnssAbilityTest, ReportGeofenceEventExpiration001, TestSize.Level1)
     request->SetRequestExpirationTimeStamp(0);
     ability_->gnssGeofenceRequestList_.clear();
     ability_->gnssGeofenceRequestList_.push_back(request);
-    // 鍦烘櫙: 鍥存爮宸茶繃鏈? 鍛戒腑杩囨湡鍒嗘敮骞舵姇閫掑垹闄や簨浠?    ability_->ReportGeofenceEvent(888, GEOFENCE_TRANSITION_EVENT_ENTER);
     EXPECT_EQ(0, request->GetRequestExpirationTimeStamp());
     ability_->gnssGeofenceRequestList_.clear();
     LBSLOGI(GNSS_TEST, "[GnssAbilityTest] ReportGeofenceEventExpiration001 end");

@@ -60,11 +60,6 @@ using namespace testing::ext;
 
 // Accept the return codes that depend on the device state (location switch, HDI support, etc.)
 // so that the coverage-oriented cases stay green across environments.
-#define LOCATION_RET_ACCEPTABLE(r) \
-    ((r) == ERRCODE_SUCCESS || (r) == -1 || \
-     (static_cast<int32_t>(r) >= 201 && static_cast<int32_t>(r) <= 999) || \
-     (static_cast<int32_t>(r) >= 3300000 && static_cast<int32_t>(r) <= 3609999))
-
 namespace OHOS {
 namespace Location {
 const int32_t LOCATION_PERM_NUM = 6;
@@ -78,6 +73,14 @@ const int INVALID_CACHED_SIZE = 0;
 const double MOCK_LATITUDE = 99.0;
 const double MOCK_LONGITUDE = 100.0;
 #endif
+
+bool LocatorImplTest::LocationRetAcceptable(int32_t errcode)
+{
+    return errcode == ERRCODE_SUCCESS || errcode == -1 ||
+     (static_cast<int32_t>(errcode) >= 201 && static_cast<int32_t>(errcode) <= 999)
+     (static_cast<int32_t>(errcode) >= 3300000 && static_cast<int32_t>(errcode) <= 3609999);
+}
+
 void LocatorImplTest::SetUp()
 {
     MockNativePermission();

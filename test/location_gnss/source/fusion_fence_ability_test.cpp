@@ -98,7 +98,7 @@ std::shared_ptr<FusionFenceRequest> CreateFusionFenceRequest(
     request->SetFenceType(fenceType);
     request->SetScene(FusionFenceScene::AIRPORT);
     request->SetMonitorTransitionEvents(1);
-    request->SetExpirationMs(1000);
+    request->SetExpirationMs(1);
     return request;
 }
 
@@ -357,9 +357,8 @@ HWTEST_F(FusionFenceAbilityTest, ExecuteFusionFenceProcess_RemoveFusionFence, Te
     GTEST_LOG_(INFO) << "FusionFenceAbilityTest, ExecuteFusionFenceProcess_RemoveFusionFence, TestSize.Level1";
     LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_RemoveFusionFence begin");
     auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
-    auto result = FusionFenceAbility::GetInstance()->ExecuteFusionFenceProcess(
+    FusionFenceAbility::GetInstance()->ExecuteFusionFenceProcess(
         request, static_cast<int>(GnssInterfaceCode::REMOVE_FUSION_FENCE));
-    LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_RemoveFusionFence result=%{public}d", result);
     LBSLOGI(FUSION_FENCE, "[FusionFenceAbilityTest] ExecuteFusionFenceProcess_RemoveFusionFence end");
 }
 
@@ -559,7 +558,8 @@ HWTEST_F(FusionFenceAbilityTest, fusionFenceReportEventFoundNullCallbackBranches
  */
 HWTEST_F(FusionFenceAbilityTest, fusionFenceReportOperateResultNullCallbackBranches003, TestSize.Level1)
 {
-    GTEST_LOG_(INFO) << "FusionFenceAbilityTest, fusionFenceReportOperateResultNullCallbackBranches003, TestSize.Level1";
+    GTEST_LOG_(INFO) <<
+        "FusionFenceAbilityTest, fusionFenceReportOperateResultNullCallbackBranches003, TestSize.Level1";
     auto ability = FusionFenceAbility::GetInstance();
     ASSERT_NE(nullptr, ability);
     auto request = CreateFusionFenceRequest(TEST_IDENTIFIER, TEST_BUNDLE_NAME, FUSION_FENCE_GNSS);
