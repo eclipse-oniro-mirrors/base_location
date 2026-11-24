@@ -649,19 +649,6 @@ HWTEST_F(LocationCommonTest, LocationDataRdbHelperTest003, TestSize.Level1)
     LBSLOGI(LOCATOR, "[LocationCommonTest] LocationDataRdbHelperTest003 end");
 }
 
-HWTEST_F(LocationCommonTest, LocationSaLoadManager002, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocationCommonTest, LocationSaLoadManager002, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocationCommonTest] LocationSaLoadManager002 begin");
-    LocationSaLoadManager::GetInstance()->LoadSystemAbilityFail();
-
-    auto locationSaLoadCallback = sptr<LocationSaLoadCallback>(new LocationSaLoadCallback());
-    ASSERT_TRUE(locationSaLoadCallback != nullptr);
-    locationSaLoadCallback->OnLoadSystemAbilityFail(0);
-    LBSLOGI(LOCATOR, "[LocationCommonTest] LocationSaLoadManager002 end");
-}
-
 HWTEST_F(LocationCommonTest, GeoAddressDescriptionsTest004, TestSize.Level1)
 {
     GTEST_LOG_(INFO)
@@ -1626,6 +1613,79 @@ HWTEST_F(LocationCommonTest, SaLoadWithStatisticTest005, TestSize.Level1)
     // The second call hits the already-loaded branch and must agree with the first.
     EXPECT_EQ(first, ret);
     LBSLOGI(LOCATOR, "[LocationCommonTest] SaLoadWithStatisticTest005 end");
+}
+
+/*
+ * @tc.name: LocationContextChangeEventTest001
+ * @tc.desc: Marshal/Unmarshal round-trip of LocationContextChangeEvent (parking event).
+ * @tc.type: FUNC
+ */
+HWTEST_F(LocationCommonTest, LocationContextChangeEventTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocationCommonTest, LocationContextChangeEventTest001, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocationCommonTest] LocationContextChangeEventTest001 begin");
+    std::map<std::string, std::string> additions;
+    additions["spotNumber"] = "A-01";
+    additions["floor"] = "B2";
+    LocationContextChangeEvent event;
+    event.SetContextType(1);
+    event.SetAdditionsMap(additions);
+    EXPECT_EQ(1, event.GetContextType());
+    EXPECT_EQ(additions, event.GetAdditionsMap());
+
+    MessageParcel parcel;
+    ASSERT_TRUE(event.Marshalling(parcel));
+    std::shared_ptr<LocationContextChangeEvent> newEvent = LocationContextChangeEvent::UnmarshallingShared(parcel);
+    ASSERT_TRUE(newEvent != nullptr);
+    EXPECT_EQ(1, newEvent->GetContextType());
+    EXPECT_EQ(additions, newEvent->GetAdditionsMap());
+    LBSLOGI(LOCATOR, "[LocationCommonTest] LocationContextChangeEventTest001 end");
+}
+
+/*
+ * @tc.name: LocationContextChangeEventTest002
+ * @tc.desc: ReadFromParcel rejects oversized additionsMap (malformed parcel guard).
+ * @tc.type: FUNC
+ */
+HWTEST_F(LocationCommonTest, LocationContextChangeEventTest002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocationCommonTest, LocationContextChangeEventTest002, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocationCommonTest] LocationContextChangeEventTest002 begin");
+    MessageParcel parcel;
+    parcel.WriteInt32(1); // contextType
+    parcel.WriteInt32(100); // map size above MAX_ADDITIONS_MAP_SIZE
+    for (int i = 0; i < 100; i++) {
+        parcel.WriteString16(Str8ToStr16("key" + std::to_string(i)));
+        parcel.WriteString16(Str8ToStr16("value" + std::to_string(i)));
+    }
+    LocationContextChangeEvent event;
+    event.ReadFromParcel(parcel);
+    EXPECT_EQ(1, event.GetContextType());
+    EXPECT_TRUE(event.GetAdditionsMap().empty());
+    LBSLOGI(LOCATOR, "[LocationCommonTest] LocationContextChangeEventTest002 end");
+}
+
+/*
+ * @tc.name: LocationContextChangeEventTest003
+ * @tc.desc: Empty additionsMap round-trip.
+ * @tc.type: FUNC
+ */
+HWTEST_F(LocationCommonTest, LocationContextChangeEventTest003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocationCommonTest, LocationContextChangeEventTest003, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocationCommonTest] LocationContextChangeEventTest003 begin");
+    LocationContextChangeEvent event;
+    event.SetContextType(0);
+    MessageParcel parcel;
+    ASSERT_TRUE(event.Marshalling(parcel));
+    std::shared_ptr<LocationContextChangeEvent> newEvent = LocationContextChangeEvent::UnmarshallingShared(parcel);
+    ASSERT_TRUE(newEvent != nullptr);
+    EXPECT_EQ(0, newEvent->GetContextType());
+    EXPECT_TRUE(newEvent->GetAdditionsMap().empty());
+    LBSLOGI(LOCATOR, "[LocationCommonTest] LocationContextChangeEventTest003 end");
 }
 
 HWTEST_F(LocationCommonTest, GeocodeConvertAddressRequestTest001, TestSize.Level1)

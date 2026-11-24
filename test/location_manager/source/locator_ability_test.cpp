@@ -932,9 +932,8 @@ HWTEST_F(LocatorAbilityTest, EnableAbilityForUser_Test_001, TestSize.Level1)
 
     // Act
     ErrCode result = locatorAbility->EnableAbilityForUser(false, userId);
-    result = locatorAbility->EnableAbilityForUser(true, userId);
 
-    // Assert
+    result = locatorAbility->EnableAbilityForUser(true, userId);
     EXPECT_TRUE(result == ERRCODE_SUCCESS || result == ERRCODE_SERVICE_UNAVAILABLE);
     LBSLOGI(LOCATOR, "[LocatorAbilityTest] EnableAbilityForUser_Test_001 end");
 }

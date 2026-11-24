@@ -37,6 +37,7 @@ public:
     void TearDown();
     void MockNativePermission();
     void LoadSystemAbility();
+    bool LocationRetAcceptable(int32_t errcode);
 #ifdef FEATURE_GEOCODE_SUPPORT
     std::vector<std::shared_ptr<GeocodingMockInfo>> SetGeocodingMockInfo();
 #endif

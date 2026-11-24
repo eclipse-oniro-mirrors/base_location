@@ -80,7 +80,7 @@ const int32_t MAX_SUBSYSTEM_CODE = 3609999;
 bool LocatorImplTest::LocationRetAcceptable(int32_t errcode)
 {
     return errcode == ERRCODE_SUCCESS || errcode == -1 ||
-     (static_cast<int32_t>(errcode) >= ERRCODE_PERMISSION_DENIED && static_cast<int32_t>(errcode) <= MAX_SYSTEM_CODE)
+     (static_cast<int32_t>(errcode) >= ERRCODE_PERMISSION_DENIED && static_cast<int32_t>(errcode) <= MAX_SYSTEM_CODE) ||
      (static_cast<int32_t>(errcode) >= LOCATION_ERRCODE_MIN && static_cast<int32_t>(errcode) <= MAX_SUBSYSTEM_CODE);
 }
 

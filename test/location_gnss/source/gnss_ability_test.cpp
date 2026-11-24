@@ -2496,7 +2496,7 @@ HWTEST_F(GnssAbilityTest, StringUtilsWstringToString001, TestSize.Level1)
     GTEST_LOG_(INFO)
         << "GnssAbilityTest, StringUtilsWstringToString001, TestSize.Level1";
     LBSLOGI(LOCATOR, "[GnssAbilityTest] StringUtilsWstringToString001 begin");
-    std::wstring str = L"涓枃";
+    std::wstring str = L"test";
     EXPECT_NE("", StringUtils::WstringToString(str));
     LBSLOGI(LOCATOR, "[GnssAbilityTest] StringUtilsWstringToString001 end");
 }
@@ -3635,6 +3635,7 @@ HWTEST_F(GnssAbilityTest, GetActiveGeoFencesMatch001, TestSize.Level1)
     EXPECT_EQ(ERRCODE_SUCCESS, ability_->GetActiveGeoFences("com.test.geofence", fences));
     EXPECT_EQ(1u, fences.size());
     EXPECT_EQ(666, fences.begin()->first);
+    std::map<int, std::shared_ptr<Geofence>> otherFences;
     EXPECT_EQ(ERRCODE_SUCCESS, ability_->GetActiveGeoFences("com.test.other", otherFences));
     EXPECT_EQ(0u, otherFences.size());
     ability_->gnssGeofenceRequestList_.clear();
