@@ -517,11 +517,6 @@ ErrCode LocatorAbility::EnableAbility(bool isEnabled)
         LBSLOGE(LOCATOR, "CheckSecureSettings return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    if (!PermissionManager::CheckLocationSwitchControlPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckLocationSwitchControlPermission return false, [%{public}s]",
-            identity.ToString().c_str());
-        return LOCATION_ERRCODE_PERMISSION_DENIED;
-    }
     bool privacyState = false;
     int userId = CommonUtils::GetUserIdByUid(identity.GetUid());
     LocationErrCode code =
@@ -559,11 +554,6 @@ ErrCode LocatorAbility::EnableAbilityForUser(bool isEnabled, int32_t userId)
     }
     if (!PermissionManager::CheckSecureSettings(identity.GetTokenId(), identity.GetFirstTokenId())) {
         LBSLOGE(LOCATOR, "CheckSecureSettings return false, [%{public}s]", identity.ToString().c_str());
-        return LOCATION_ERRCODE_PERMISSION_DENIED;
-    }
-    if (!PermissionManager::CheckLocationSwitchControlPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckLocationSwitchControlPermission return false, [%{public}s]",
-            identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     bool privacyState = false;
