@@ -30,14 +30,6 @@
 #include "xcollie/xcollie_define.h"
 #endif
 
-#ifdef TEL_CELLULAR_DATA_ENABLE
-#include "cellular_data_client.h"
-#endif
-#ifdef TEL_CORE_SERVICE_ENABLE
-#include "cell_information.h"
-#include "core_service_client.h"
-#endif
-
 namespace OHOS {
 namespace Location {
 const uint32_t EVENT_START_SCAN = 0x0100;
@@ -51,13 +43,21 @@ const int32_t DEFAULT_TIMEOUT_MS = 1500;
 const int64_t DEFAULT_TIMEOUT_30_MIN = 30 * 60 * MILLI_PER_SEC * MICRO_PER_MILLI;
 const int64_t DEFAULT_INVALID_10_SECONDS = 10 * MILLI_PER_SEC * MICRO_PER_MILLI;
 const int64_t DEFAULT_NOT_RETRY_TIME_10_SECONDS = 10 * MILLI_PER_SEC * MICRO_PER_MILLI; //10s
+#ifdef FUSED_LOCATION_SERVICE_ENABLE
+const int64_t WLAN_SCAN_RESULTS_VALIDITY_PERIOD = 5 * MILLI_PER_SEC * MICRO_PER_MILLI;
+#else
 const int64_t WLAN_SCAN_RESULTS_VALIDITY_PERIOD = 2 * MILLI_PER_SEC * MICRO_PER_MILLI;
+#endif
 const int TIMEOUT_WATCHDOG = 60; // s
 const int32_t MAX_CALLBACKS_MAP_NUM = 1000;
 const int32_t REGISTER_WIFI_CALLBACK_DELAY = 100;
 const size_t MAX_NUM_RETURN = 3;
+const int64_t DEFAULT_INVALID_30_SECONDS = 30 * MILLI_PER_SEC * MICRO_PER_MILLI;
+constexpr int MIN_SIMILARWIFI_THRESHOLD = 5;
 
-const std::string TYPE_BLE = "ble";
+const std::string TYPE_WHITE_LIST_BLE = "ble";
+const std::string DEFAULT_BLUETOOTH_WHITE_LIST =
+    R"({"ble":["com.yongyou.youpuhos","com.ss.feishu","com.dingtalk.hmos"]})";
 LocatorRequiredDataManager::LocatorRequiredDataManager()
 {
 #ifdef BLUETOOTH_ENABLE
@@ -254,7 +254,7 @@ void LocatorRequiredDataManager::StartScanBluetoothDevice(sptr<IBluetoothScanRes
         LBSLOGE(LOCATOR, "%{public}s.callback == nullptr", __func__);
         return;
     }
-    if (!HookUtils::ExecuteHookWhenStartScanBluetoothDevice(identity.GetBundleName(), TYPE_BLE)) {
+    if (!HookUtils::ExecuteHookWhenStartScanBluetoothDevice(identity.GetBundleName(), TYPE_WHITE_LIST_BLE)) {
         return;
     }
 #ifdef BLUETOOTH_ENABLE
@@ -453,11 +453,13 @@ __attribute__((no_sanitize("cfi"))) void LocatorRequiredDataManager::GetWifiScan
         LBSLOGE(LOCATOR, "%{public}s WifiScan get instance failed", __func__);
         return;
     }
+    LBSLOGD(LOCATOR, "GetScanInfoList start");
     int ret = ptrWifiScan->GetScanInfoList(wifiScanInfo);
     if (ret != Wifi::WIFI_OPT_SUCCESS) {
         LBSLOGE(LOCATOR, "GetScanInfoList failed");
         return;
     }
+    LBSLOGI(LOCATOR, "wifiSInfo size:%{public}zu", wifiScanInfo.size());
 }
 
 bool LocatorRequiredDataManager::GetLocatingRequiredDataByWifi(
@@ -515,6 +517,7 @@ void LocatorWifiScanEventCallback::OnWifiScanStateChanged(int state, int size)
     } else {
         dataManager->UpdateWifiScanCompleteTimestamp();
         dataManager->SendGetWifiListEvent(0, true);
+        LocatorAbility::GetInstance()->SendWifiScanStateChangeEvent();
     }
     return;
 }
@@ -580,7 +583,7 @@ void LocatorRequiredDataManager::ReportMatchData(const std::vector<std::shared_p
             matchingWlanInfos.push_back(info);
         }
     }
-    std::sort(matchingWlanInfos.begin(), matchingWlanInfos.end(),
+    std::sort(matchingWlanInfos.begin(), matchingWlanInfos.end(), 
         [](const MatchingWlanInfo& a, const MatchingWlanInfo& b) {
             return a.GetRssi() > b.GetRssi();
         });
@@ -606,7 +609,7 @@ void LocatorRequiredDataManager::ReportBluetoothScanResult(
         AppIdentity identity = deathRecipientPair.first;
         if (CommonUtils::IsAppBelongCurrentAccount(identity) &&
             PermissionManager::CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId()) &&
-            HookUtils::ExecuteHookWhenReportBluetoothScanResult(identity.GetBundleName(), TYPE_BLE) &&
+            HookUtils::ExecuteHookWhenReportBluetoothScanResult(identity.GetBundleName(), TYPE_WHITE_LIST_BLE) &&
             !ProxyFreezeManager::GetInstance()->IsProxyPid(identity.GetPid())) {
             bluetoothScanResultCallback->OnBluetoothScanResultChange(bluetoothScanResult);
         }
@@ -629,6 +632,11 @@ __attribute__((no_sanitize("cfi"))) void LocatorRequiredDataManager::StartWifiSc
     int ret = TriggerWifiScan();
     if (ret != Wifi::WIFI_OPT_SUCCESS) {
         LBSLOGE(LOCATOR, "%{public}s WifiScan failed, ret=%{public}d", __func__, ret);
+        LBSLOGI(REPORT_MANAGER, "locationhub_desc = {"
+            "\"locationhub_api_name\":\"LocationHubCommonEvent\","
+            "\"locationhub_sub_type\":\"LocationWifiScanError\","
+            "\"ErrorCode\":%{public}d,"
+            "\"ReportTime\":%{public}ld}", ret, CommonUtils::GetCurrentTimeStamp());
         SendGetWifiListEvent(0, false);
     }
 #endif
@@ -757,7 +765,23 @@ void LocatorRequiredDataManager::UpdateLastMacs()
     std::unique_lock<std::mutex> lock(lastMacsMutex_);
     lastMacs_ = GetCurrentMacs();
 }
- 
+
+void LocatorRequiredDataManager::UpdateCellInfo()
+{
+#if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
+    int slotId = Telephony::CellularDataClient::GetInstance().GetDefaultCellularDataSlotId();
+    std::vector<sptr<OHOS::Telephony::CellInformation>> cellInformations;
+    DelayedRefSingleton<Telephony::CoreServiceClient>::GetInstance().GetCellInfoList(slotId, cellInformations);
+    if (cellInformations.size() == 0 || cellInformations[0] == nullptr) {
+        LBSLOGE(LOCATOR, "empty cell info list.");
+        return;
+    }
+    int64_t lastCellId = lastCellId_;
+    GetCellIdFromCellInformation(cellInformations[0], lastCellId);
+    lastCellId_ = lastCellId;
+#endif
+}
+
 bool LocatorRequiredDataManager::IsCellIdChanged()
 {
 #if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
@@ -765,19 +789,75 @@ bool LocatorRequiredDataManager::IsCellIdChanged()
     std::vector<sptr<OHOS::Telephony::CellInformation>> cellInformations;
     DelayedRefSingleton<Telephony::CoreServiceClient>::GetInstance().GetCellInfoList(slotId, cellInformations);
     if (cellInformations.size() == 0 || cellInformations[0] == nullptr) {
-        LBSLOGE(GNSS, "empty cell info list.");
+        LBSLOGE(LOCATOR, "empty cell info list.");
         return true;
     }
-    int64_t currentCellId = cellInformations[0]->GetCellId();
+    int64_t currentCellId = 0;
+    GetCellIdFromCellInformation(cellInformations[0], currentCellId);
     if (currentCellId == lastCellId_) {
+        LBSLOGI(LOCATOR, "IsCellIdChanged return false");
         return false;
     }
-    lastCellId_ = currentCellId;
     return true;
 #endif
     return true;
 }
- 
+
+#if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
+void LocatorRequiredDataManager::GetCellIdFromCellInformation(
+    sptr<OHOS::Telephony::CellInformation> cellInfo, int64_t& cellId)
+{
+    if (cellInfo == nullptr) {
+        return;
+    }
+    Telephony::CellInformation::CellType cellType = cellInfo->GetNetworkType();
+    switch (cellType) {
+        case Telephony::CellInformation::CellType::CELL_TYPE_NONE:
+            LBSLOGE(LOCATOR, "None Cell Type, Return");
+            break;
+        case Telephony::CellInformation::CellType::CELL_TYPE_GSM: {
+            Telephony::GsmCellInformation *gsm =
+                reinterpret_cast<Telephony::GsmCellInformation *>(cellInfo.GetRefPtr());
+            if (gsm != nullptr) {
+                cellId = gsm->GetCellId();
+            }
+            break;
+        }
+        case Telephony::CellInformation::CellType::CELL_TYPE_CDMA:
+            break;
+        case Telephony::CellInformation::CellType::CELL_TYPE_WCDMA: {
+            Telephony::WcdmaCellInformation *wcdma =
+                reinterpret_cast<Telephony::WcdmaCellInformation *>(cellInfo.GetRefPtr());
+            if (wcdma != nullptr) {
+                cellId = wcdma->GetCellId();
+            }
+            break;
+        }
+        case Telephony::CellInformation::CellType::CELL_TYPE_TDSCDMA:
+            break;
+        case Telephony::CellInformation::CellType::CELL_TYPE_LTE:{
+            Telephony::LteCellInformation *lte =
+                reinterpret_cast<Telephony::LteCellInformation *>(cellInfo.GetRefPtr());
+            if (lte != nullptr) {
+                cellId = lte->GetCellId();
+            }
+            break;
+        }
+        case Telephony::CellInformation::CellType::CELL_TYPE_NR:{
+            Telephony::NrCellInformation *nr =
+                reinterpret_cast<Telephony::NrCellInformation *>(cellInfo.GetRefPtr());
+            if (nr != nullptr) {
+                cellId = nr->GetNci();
+            }
+            break;
+        }
+        default:
+            LBSLOGE(LOCATOR, "Unknown CellType, Return");
+            break;
+    }
+}
+#endif
+
 bool LocatorRequiredDataManager::IsSimilarWifi()
 {
     std::unique_lock<std::mutex> lock(lastMacsMutex_);
@@ -804,7 +884,7 @@ bool LocatorRequiredDataManager::IsSimilarWifi()
         MIN_SIMILARWIFI_THRESHOLD);
     return static_cast<int>(repeatWifi.size()) >= wifiSameLimit;
 }
- 
+
 std::vector<std::string> LocatorRequiredDataManager::GetCurrentMacs()
 {
     std::vector<std::string> currentMac;

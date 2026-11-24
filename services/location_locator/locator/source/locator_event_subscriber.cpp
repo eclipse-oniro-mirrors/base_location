@@ -20,6 +20,7 @@
 #include "locator_ability.h"
 #include "location_config_manager.h"
 #include "beacon_fence_manager.h"
+#include "os_account_manager.h"
 
 namespace OHOS {
 namespace Location {
@@ -49,17 +50,10 @@ void LocatorEventSubscriber::OnReceiveEvent(const OHOS::EventFwk::CommonEventDat
         locatorAbility->UpdateSaAbility();
     } else if (std::string(LOCATION_PRIVACY_ACCEPT_EVENT).compare(action) == 0) {
         std::string data = event.GetData();
-        int userId = 100;
-        CommonUtils::ConvertStringToDigit(data, userId);
-        LocationConfigManager::GetInstance()->SetPrivacyTypeStateForUser(PRIVACY_TYPE_STARTUP, true, userId);
-        LBSLOGI(LOCATOR_EVENT, "received location_accept userId = %{public}d", userId);
-        locatorAbility->SetSwitchStateForUser(true, userId, "location");
+        handleLocationPrivacyEvent(true, data);
     } else if (std::string(LOCATION_PRIVACY_REJECT_EVENT).compare(action) == 0) {
         std::string data = event.GetData();
-        int userId = 100;
-        CommonUtils::ConvertStringToDigit(data, userId);
-        LBSLOGI(LOCATOR_EVENT, "received location_reject userId = %{public}d", userId);
-        locatorAbility->SetSwitchStateForUser(false, userId, "location");
+        handleLocationPrivacyEvent(false, data);
     } else if (OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_SIM_STATE_CHANGED.compare(action) == 0) {
         int stateCode = event.GetCode();
         if (stateCode == static_cast<int>(SIM_STATE_READY)) {
@@ -72,5 +66,29 @@ void LocatorEventSubscriber::OnReceiveEvent(const OHOS::EventFwk::CommonEventDat
         BeaconFenceManager::GetInstance()->RemoveBeaconFenceByPackageName(packageName);
     }
 }
+
+void LocatorEventSubscriber::handleLocationPrivacyEvent(bool accept, std::string data) {
+    int32_t displayId = 0;
+    if (!CommonUtils::ConvertStringToDigit(data, displayId)) {
+        LBSLOGE(LOCATOR_EVENT, "ConvertStringToDigit error data=%{public}s", data.c_str());
+        return;
+    }
+    if (displayId < 0) {
+        LBSLOGE(LOCATOR_EVENT, "handleLocationPrivacyEvent displayId error id=%{public}d", displayId);
+        return;
+    }
+    int32_t userId = 100;
+    ErrCode errCode = OHOS::AccountSA::OsAccountManager::GetForegroundOsAccountLocalId(displayId, userId);
+    LBSLOGI(LOCATOR_EVENT, "handleLocationPrivacyEvent display=%{public}d, userId =%{public}d, errcode =%{public}d",
+        displayId, userId, errCode);
+    if (errCode == 0) {
+        auto locatorAbility = LocatorAbility::GetInstance();
+        locatorAbility->SetSwitchStateForUser(accept, userId, "location");
+        if (accept) {
+            LocationConfigManager::GetInstance()->SetPrivacyTypeStateForUser(PRIVACY_TYPE_STARTUP, true, userId);
+        }
+    }
+}
+
 } // namespace Location
 } // namespace OHOS

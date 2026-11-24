@@ -239,5 +239,13 @@ void SubAbility::ReportLocationError(int32_t errCode, std::string errMsg, std::s
     }
     client->ReportLocationError(LOCATING_FAILED_INTERNET_ACCESS_FAILURE, errMsg, uuid);
 }
+
+std::string SubAbility::GetPackageNameByUuid(std::string uuid)
+{
+    if (lastRecord_ != nullptr) {
+        return lastRecord_->GetPackageNameByUuid(uuid);
+    }
+    return "";
+}
 } // namespace Location
 } // namespace OHOS

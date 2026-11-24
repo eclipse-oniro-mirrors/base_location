@@ -201,6 +201,7 @@ std::string WorkRecord::GetDeviceId()
 
 int WorkRecord::Size()
 {
+    std::unique_lock<std::mutex> lock(workRecordMutex_);
     return num_;
 }
 

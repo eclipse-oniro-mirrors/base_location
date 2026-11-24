@@ -35,14 +35,6 @@
 #include "accesstoken_kit.h"
 #include "tokenid_kit.h"
 
-#ifdef BGTASKMGR_SUPPORT
-#include "background_mode.h"
-#include "background_task_mgr_helper.h"
-#endif
-
-#ifdef FMSKIT_NATIVE_SUPPORT
-#include "form_mgr.h"
-#endif
 #include "hook_utils.h"
 #include "location_account_manager.h"
 #include "app_background_status_manager.h"
@@ -185,11 +177,38 @@ void LocatorBackgroundProxy::OnSuspend(const std::shared_ptr<Request>& request, 
 // when switch off, stop proxy
 void LocatorBackgroundProxy::OnSaStateChange(bool enable)
 {
+    if (proxySwtich_ == enable || !featureSwitch_) {
+        return;
+    }
+    LBSLOGD(LOCATOR_BACKGROUND_PROXY, "OnSaStateChange %{public}d", enable);
+    proxySwtich_ = enable;
+    if (enable && !requestsList_->empty()) {
+        StartLocator();
+    } else {
+        StopLocator();
+    }
 }
 
 // called when deleteRequest called from locator ability (e.g. app stop locating)
 void LocatorBackgroundProxy::OnDeleteRequestRecord(const std::shared_ptr<Request>& request)
 {
+    if (!featureSwitch_) {
+        return;
+    }
+    bool listEmpty = false;
+    std::unique_lock<std::mutex> lock(requestListMutex_, std::defer_lock);
+    lock.lock();
+    auto it = find(requestsList_->begin(), requestsList_->end(), request);
+    if (it != requestsList_->end()) {
+        requestsList_->remove(request);
+        if (requestsList_->empty()) {
+            listEmpty = true;
+        }
+    }
+    lock.unlock();
+    if (listEmpty) {
+        StopLocator();
+    }
 }
 
 bool LocatorBackgroundProxy::CheckPermission(const std::shared_ptr<Request>& request) const
@@ -214,11 +233,11 @@ void LocatorBackgroundProxy::UpdateListOnUserSwitch(int32_t userId)
         requestsMap_->insert(make_pair(userId, mRequestsList));
         LBSLOGD(LOCATOR_BACKGROUND_PROXY, "add requsetlist on user:%{public}d", userId);
     }
+    // if change to another user, proxy requestList should change
     bool containsActiveId = std::find(activeIds_.begin(), activeIds_.end(), userId) != activeIds_.end();
     if (!containsActiveId) {
         activeIds_.push_back(userId);
     }
-    // if change to another user, proxy requestList should change
     requestsList_ = (*requestsMap_)[userId];
     curUserId_ = userId;
 }
@@ -238,7 +257,7 @@ bool LocatorBackgroundProxy::IsCallbackInProxy(const sptr<ILocatorCallback>& cal
     }
     std::unique_lock lock(requestListMutex_);
     for (auto request : *requestsList_) {
-        if (request->GetLocatorCallBack() == callback) {
+        if (request != nullptr && request->GetLocatorCallBack() == callback) {
             return true;
         }
     }
@@ -258,6 +277,12 @@ void LocatorBackgroundProxy::OnUserSwitch(int32_t userId)
     auto locatorAbility = LocatorAbility::GetInstance();
     if (locatorAbility != nullptr) {
         locatorAbility->ApplyRequests(0);
+    }
+    if (!requestsList_->empty()) {
+        StartLocator();
+    } else {
+        LBSLOGD(LOCATOR_BACKGROUND_PROXY, "OnUserSwitch stoplocator");
+        StopLocator();
     }
     HookUtils::ExecuteHookWhenOnUserSwitch(userId);
 }
@@ -283,6 +308,9 @@ bool LocatorBackgroundProxy::CheckMaxRequestNum(pid_t uid, const std::string& pa
     int32_t num = 0;
     auto iter = requestsMap_->find(GetUserId(uid));
     if (iter == requestsMap_->end()) {
+        return false;
+    }
+    if (iter->second == nullptr) {
         return false;
     }
     for (auto request : *(iter->second)) {

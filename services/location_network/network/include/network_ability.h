@@ -25,6 +25,8 @@
 #include "event_runner.h"
 #include "ffrt.h"
 #include "system_ability.h"
+#include "app_mgr_client.h"
+#include "application_state_observer_stub.h"
 
 #include "common_utils.h"
 #include "constant_definition.h"
@@ -54,6 +56,7 @@ private:
     NetworkEventHandleMap networkEventProcessMap_;
 };
 
+
 class NlpServiceDeathRecipient : public IRemoteObject::DeathRecipient {
 public:
     void OnRemoteDied(const wptr<IRemoteObject> &remote) override;
@@ -61,6 +64,12 @@ public:
     ~NlpServiceDeathRecipient() override;
 };
 
+class AppStateObserver : public OHOS::AppExecFwk::ApplicationStateObserverStub {
+public:
+    void OnAppStarted(const OHOS::AppExecFwk::AppStateData &appStateData) override;
+    void OnProcessCreated(const OHOS::AppExecFwk::ProcessData &processData) override;
+};
+ 
 class NetworkAbility : public SystemAbility, public NetworkAbilityStub, public SubAbility {
 DECLEAR_SYSTEM_ABILITY(NetworkAbility);
 
@@ -96,16 +105,25 @@ public:
     void RestartNlpRequests();
     void DisconnectAbilityConnect();
     void ClearServiceProxy();
+    void RegisterAppStateObserver();
+    void UnregisterAppStateObserver();
+    std::string GetNlpServiceName();
+    void SetProcessPriorityByPid(pid_t pid, int qosLevel, const std::string& bundleName);
+    void ResetProcessPriority();
     void SetNetworkHandlerQos();
     void ResetNetworkHandlerQos();
     void SetHandlerQos(pid_t tid, int qosLevel);
 private:
+    AppExecFwk::AppMgrClient appMgr_;
+    sptr<AppStateObserver> appStateObserver_ = nullptr;
+    std::mutex appStateObserverMutex_;
     bool Init();
     static void SaDumpInfo(std::string& result);
     int32_t ReportMockedLocation(const std::shared_ptr<Location> location);
     bool CheckIfNetworkConnecting();
     bool RequestNetworkLocation(WorkRecord &workRecord);
     bool RemoveNetworkLocation(WorkRecord &workRecord);
+
     void RegisterNlpServiceDeathRecipient();
     void UnregisterNlpServiceDeathRecipient();
     bool IsConnect();
@@ -118,12 +136,18 @@ private:
     std::shared_ptr<NetworkHandler> networkHandler_;
     size_t mockLocationIndex_ = 0;
     bool registerToAbility_ = false;
+
     sptr<IRemoteObject::DeathRecipient> nlpServiceRecipient_ = sptr<NlpServiceDeathRecipient>(new
         (std::nothrow) NlpServiceDeathRecipient());
     ServiceRunningState state_ = ServiceRunningState::STATE_NOT_START;
     std::mutex networkQosSetMapMutex_;
     std::map<pid_t, bool> networkQosSetMap_;
+    std::mutex coreProcessMutex_;
+    pid_t coreProcessPid_ = -1;
+    std::string coreProcessName_;
+    std::string nlpServiceName_;
 };
+
 } // namespace Location
 } // namespace OHOS
 #endif // FEATURE_NETWORK_SUPPORT

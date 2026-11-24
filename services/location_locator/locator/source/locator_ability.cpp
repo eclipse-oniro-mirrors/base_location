@@ -69,8 +69,11 @@
 #endif
 #include "common_event_helper.h"
 #include "poi_info_manager.h"
+#include "os_account_manager.h"
 #include "location_account_manager.h"
 #include "app_background_status_manager.h"
+#include "district_geocode_callback.h"
+#include "skiing_mode_location_session_manager.h"
 #ifdef NOTIFICATION_ENABLE
 #include "notification_helper.h"
 #endif
@@ -111,6 +114,7 @@ const uint32_t EVENT_START_SCAN_BLUETOOTH_DEVICE = 0x0027;
 const uint32_t EVENT_STOP_SCAN_BLUETOOTH_DEVICE = 0x0028;
 const uint32_t EVENT_START_BLUETOOTH_SEARCH = 0x0029;
 const uint32_t EVENT_STOP_BLUETOOTH_SEARCH = 0x0030;
+const uint32_t EVENT_WIFI_SACN_STATE_CHANGE = 0x0031;
 
 const uint32_t RETRY_INTERVAL_UNITE = 1000;
 const uint32_t RETRY_INTERVAL_OF_INIT_REQUEST_MANAGER = 5 * RETRY_INTERVAL_UNITE;
@@ -137,6 +141,9 @@ const int MAX_SWITCH_CALLBACKS_NUM = 1000;
 const int LOCATION_SWITCH_IGNORED_STATE_VALID_TIME = 2 * 60 * 1000; // 2min
 const int DEFAULT_USERID = 100;
 const int MAX_FENCE_NUM = 1000;
+const int MAX_SESSION_NUM = 1000;
+const int ASHMEM_SIZE_DOUBLE = 4;
+const int ASHMEM_SIZE_INT64 = 2;
 
 const int32_t REGISTER_CALLBACK_DELAY = 30 * 1000L; // 30s
 const int32_t RE_REGISTER_CALLBACK_DELAY = 10 * 1000L; // 10s
@@ -145,6 +152,9 @@ constexpr int32_t RE_REGISTER_CALLBACK_MAX = 20;
 const int32_t MOCK_LOCATION_NOTIFICATION_ID = LOCATION_LOCATOR_SA_ID * 100;
 constexpr uint32_t NOTIFICATION_AUTO_DELETED_TIME = 1000;
 constexpr std::string_view CONNECTED {"connected"};
+constexpr const char* DEVELOPER_MODE = "const.security.developermode.state";
+
+constexpr int32_t UID_TRANSFORM_DIVISOR = 200000;
 
 LocatorAbility* LocatorAbility::GetInstance()
 {
@@ -158,15 +168,13 @@ LocatorAbility::LocatorAbility() : SystemAbility(LOCATION_LOCATOR_SA_ID, true)
     locatorHandler_ = std::make_shared<LocatorHandler>(AppExecFwk::EventRunner::Create(true,
         AppExecFwk::ThreadMode::FFRT));
 #endif
-    requests_ = std::make_shared<std::map<std::string, std::list<std::shared_ptr<Request>>>>();
-    receivers_ = std::make_shared<std::map<sptr<IRemoteObject>, std::list<std::shared_ptr<Request>>>>();
     proxyMap_ = std::make_shared<std::map<std::string, sptr<IRemoteObject>>>();
     loadedSaMap_ = std::make_shared<std::map<std::string, sptr<IRemoteObject>>>();
     permissionMap_ = std::make_shared<std::map<uint32_t, std::shared_ptr<PermissionStatusChangeCb>>>();
-    InitRequestManagerMap();
     reportManager_ = ReportManager::GetInstance();
     deviceId_ = CommonUtils::InitDeviceId();
 #ifdef MOVEMENT_CLIENT_ENABLE
+
 #ifndef TDD_CASES_ENABLED
     if (locatorHandler_ != nullptr) {
         locatorHandler_->SendHighPriorityEvent(EVENT_INIT_MSDP_MONITOR_MANAGER, 0, 0);
@@ -202,7 +210,7 @@ void LocatorAbility::OnStart()
         locatorHandler_->SendHighPriorityEvent(EVENT_SYNC_LOCATION_STATUS, 0, 0);
         locatorHandler_->SendHighPriorityEvent(EVENT_WATCH_SWITCH_PARAMETER, 0, 0);
     }
-    LBSLOGW(LOCATOR, "LocatorAbility::OnStart start ability success.");
+    LBSLOGI(LOCATOR, "LocatorAbility::OnStart start ability success.");
 }
 
 void LocatorAbility::OnStop()
@@ -214,7 +222,7 @@ void LocatorAbility::OnStop()
     }
     SetLocationhubStateToSyspara(LOCATIONHUB_STATE_UNLOAD);
     LocatorRequiredDataManager::GetInstance()->UnregisterWifiCallBack();
-    LBSLOGW(LOCATOR, "LocatorAbility::OnStop ability stopped.");
+    LBSLOGI(LOCATOR, "LocatorAbility::OnStop ability stopped.");
 }
 
 void LocatorAbility::OnAddSystemAbility(int32_t systemAbilityId, const std::string &deviceId)
@@ -267,7 +275,7 @@ bool LocatorAbility::Init()
     }
     SetLocationhubStateToSyspara(LOCATIONHUB_STATE_LOAD);
     registerToAbility_ = true;
-
+    
     auto task = [=]() {
         LocatorAbility::GetInstance()->RegisterUSBPortStateCallback();
     };
@@ -279,56 +287,9 @@ bool LocatorAbility::Init()
     return registerToAbility_;
 }
 
-void LocatorAbility::InitRequestManagerMap()
-{
-    std::unique_lock<ffrt::mutex> lock(requestsMutex_);
-    if (requests_ != nullptr) {
-#ifdef FEATURE_GNSS_SUPPORT
-        std::list<std::shared_ptr<Request>> gnssList;
-        requests_->insert(make_pair(GNSS_ABILITY, gnssList));
-#endif
-#ifdef FEATURE_NETWORK_SUPPORT
-        std::list<std::shared_ptr<Request>> networkList;
-        requests_->insert(make_pair(NETWORK_ABILITY, networkList));
-#endif
-#ifdef FEATURE_PASSIVE_SUPPORT
-        std::list<std::shared_ptr<Request>> passiveList;
-        requests_->insert(make_pair(PASSIVE_ABILITY, passiveList));
-#endif
-    }
-}
-
-std::shared_ptr<std::map<std::string, std::list<std::shared_ptr<Request>>>> LocatorAbility::GetRequests()
-{
-    std::unique_lock<ffrt::mutex> lock(requestsMutex_);
-    return requests_;
-}
-
 int LocatorAbility::GetActiveRequestNum()
 {
-    std::unique_lock<ffrt::mutex> lock(requestsMutex_);
-    int num = 0;
-#ifdef FEATURE_GNSS_SUPPORT
-    auto gpsListIter = requests_->find(GNSS_ABILITY);
-    if (gpsListIter != requests_->end()) {
-        auto list = &(gpsListIter->second);
-        num += static_cast<int>(list->size());
-    }
-#endif
-#ifdef FEATURE_NETWORK_SUPPORT
-    auto networkListIter = requests_->find(NETWORK_ABILITY);
-    if (networkListIter != requests_->end()) {
-        auto list = &(networkListIter->second);
-        num += static_cast<int>(list->size());
-    }
-#endif
-    return num;
-}
-
-std::shared_ptr<std::map<sptr<IRemoteObject>, std::list<std::shared_ptr<Request>>>> LocatorAbility::GetReceivers()
-{
-    std::unique_lock<ffrt::mutex> lock(receiversMutex_);
-    return receivers_;
+    return RequestManager::GetInstance()->GetActiveRequestNum();
 }
 
 void LocatorAbility::ApplyRequests(int delay)
@@ -453,7 +414,7 @@ int32_t LocatorAbility::CallbackExit(uint32_t code, int32_t result)
 
 bool LocatorAbility::CheckRequestAvailable(LocatorInterfaceCode code, AppIdentity &identity)
 {
-    LBSLOGI(LOCATOR, "OnReceived cmd = %{public}u, identity= [%{private}s], timestamp = %{public}s",
+    LBSLOGI(LOCATOR, "OnReceived cmd = %{public}u, identity= [%{public}s], timestamp = %{public}s",
             code, identity.ToString().c_str(), std::to_string(CommonUtils::GetCurrentTimeStamp()).c_str());
     if (code == LocatorInterfaceCode::UNREG_SWITCH_CALLBACK ||
         code == LocatorInterfaceCode::STOP_LOCATING ||
@@ -471,8 +432,8 @@ bool LocatorAbility::CheckRequestAvailable(LocatorInterfaceCode code, AppIdentit
     for (auto &activeId : activeIds) {
         activeIdsStr += std::to_string(activeId) + " ";
     }
-    LBSLOGI(LOCATOR, "CheckRequestAvailable fail uid:%{private}d, activeUser %{public}s",
-        identity.GetUid(), activeIdsStr.c_str());
+    LBSLOGI(LOCATOR, "CheckRequestAvailable fail uid:%{public}d, userid:%{public}d, activeUser %{public}s",
+        identity.GetUid(), identity.GetUid() / UID_TRANSFORM_DIVISOR, activeIdsStr.c_str());
     return false;
 }
 
@@ -547,12 +508,18 @@ ErrCode LocatorAbility::EnableAbility(bool isEnabled)
     if (!CheckRequestAvailable(LocatorInterfaceCode::ENABLE_ABILITY, identity)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+    if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx()) &&
+        !Security::AccessToken::AccessTokenKit::IsCliToolToken(identity.GetTokenId())) {
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSecureSettings(identity.GetTokenId(), identity.GetFirstTokenId())) {
-        LBSLOGE(LOCATOR, "CheckSecureSettings return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSecureSettings return false, [%{public}s]", identity.ToString().c_str());
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    if (!PermissionManager::CheckLocationSwitchControlPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
+        LBSLOGE(LOCATOR, "CheckLocationSwitchControlPermission return false, [%{public}s]",
+            identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     bool privacyState = false;
@@ -585,23 +552,28 @@ ErrCode LocatorAbility::EnableAbilityForUser(bool isEnabled, int32_t userId)
     LBSLOGI(LOCATOR, "EnableAbilityForUser %{public}d, UserId %{public}d", isEnabled, userId);
     AppIdentity identity;
     GetAppIdentityInfo(identity);
-    if (!CheckRequestAvailable(LocatorInterfaceCode::ENABLE_ABILITY_BY_USERID, identity)) {
-        return LOCATION_ERRCODE_PERMISSION_DENIED;
-    }
-    if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+    if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx()) &&
+        !Security::AccessToken::AccessTokenKit::IsCliToolToken(identity.GetTokenId())) {
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSecureSettings(identity.GetTokenId(), identity.GetFirstTokenId())) {
-        LBSLOGE(LOCATOR, "CheckSecureSettings return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSecureSettings return false, [%{public}s]", identity.ToString().c_str());
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    if (!PermissionManager::CheckLocationSwitchControlPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
+        LBSLOGE(LOCATOR, "CheckLocationSwitchControlPermission return false, [%{public}s]",
+            identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     bool privacyState = false;
-    int currentUserId = 0;
+    int currentUserId = -1;
+    if (!CommonUtils::GetCurrentUserId(currentUserId)) {
+        currentUserId = -1;
+    }
     LocationErrCode code =
         LocationConfigManager::GetInstance()->GetPrivacyTypeStateForUser(PRIVACY_TYPE_STARTUP, privacyState, userId);
-    if (code == ERRCODE_SUCCESS && isEnabled && !privacyState &&
-        (CommonUtils::GetCurrentUserId(currentUserId) && userId == currentUserId)) {
+    if (code == ERRCODE_SUCCESS && isEnabled && !privacyState && userId == currentUserId) {
         LocationConfigManager::GetInstance()->OpenPrivacyDialog();
         LBSLOGE(LOCATOR, "OpenPrivacyDialog");
         return ERRCODE_SERVICE_UNAVAILABLE;
@@ -617,7 +589,7 @@ ErrCode LocatorAbility::EnableAbilityForUser(bool isEnabled, int32_t userId)
     // settings first enable location, need to update privacy state
     if (code == ERRCODE_SUCCESS && isEnabled && !privacyState &&
         result && !bundleName.empty() && identity.GetBundleName() == bundleName &&
-        (CommonUtils::GetCurrentUserId(currentUserId) && userId == currentUserId)) {
+        userId == currentUserId) {
         LocationConfigManager::GetInstance()->SetPrivacyTypeStateForUser(PRIVACY_TYPE_STARTUP, true, userId);
     }
     return ERRCODE_SUCCESS;
@@ -639,11 +611,11 @@ ErrCode LocatorAbility::IsLocationPrivacyConfirmed(int32_t type, bool& state)
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     int userId = CommonUtils::GetUserIdByUid(identity.GetUid());
-    return LocationConfigManager::GetInstance()->GetPrivacyTypeStateForUser(type, state, userId);
+ 	return LocationConfigManager::GetInstance()->GetPrivacyTypeStateForUser(type, state, userId);
 }
 
 ErrCode LocatorAbility::SetLocationPrivacyConfirmStatus(int32_t type, bool isConfirmed)
@@ -654,15 +626,15 @@ ErrCode LocatorAbility::SetLocationPrivacyConfirmStatus(int32_t type, bool isCon
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSecureSettings(identity.GetTokenId(), identity.GetFirstTokenId())) {
-        LBSLOGE(LOCATOR, "CheckSecureSettings return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSecureSettings return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     int userId = CommonUtils::GetUserIdByUid(identity.GetUid());
-    return LocationConfigManager::GetInstance()->SetPrivacyTypeStateForUser(type, isConfirmed, userId);
+ 	return LocationConfigManager::GetInstance()->SetPrivacyTypeStateForUser(type, isConfirmed, userId);
 }
 
 #ifdef FEATURE_GNSS_SUPPORT
@@ -745,7 +717,7 @@ ErrCode LocatorAbility::RegisterNmeaMessageCallback(const sptr<IRemoteObject>& c
     if (!CheckLocationSwitchState()) {
         return ERRCODE_SWITCH_OFF;
     }
-    if (!CheckPreciseLocationPermissions(identity.GetTokenId(), identity.GetFirstTokenId())) {
+    if (!CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     MessageParcel dataToStub;
@@ -769,7 +741,7 @@ ErrCode LocatorAbility::UnregisterNmeaMessageCallback(const sptr<IRemoteObject>&
     if (!CheckRequestAvailable(LocatorInterfaceCode::UNREG_NMEA_CALLBACK_V9, identity)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    if (!CheckPreciseLocationPermissions(identity.GetTokenId(), identity.GetFirstTokenId())) {
+    if (!CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     MessageParcel dataToStub;
@@ -1449,6 +1421,39 @@ bool LocatorAbility::IsDeveloperMode()
     return OHOS::system::GetBoolParameter("const.security.developermode.state", true);
 }
 
+bool LocatorAbility::IsDeveloperObserverReg()
+{
+    std::unique_lock<std::mutex> lock(isDeveloperObserverRegMutex_);
+    return isDeveloperObserverReg_;
+}
+
+void LocatorAbility::SetIsDeveloperObserverReg(bool isDeveloperObserverReg)
+{
+    std::unique_lock<std::mutex> lock(isDeveloperObserverRegMutex_);
+    isDeveloperObserverReg_ = isDeveloperObserverReg;
+}
+
+void LocatorAbility::RegisterDeveloperModeObserver()
+{
+    auto eventCallback = [](const char *key, const char *value, void *context) {
+        auto locatorAbility = LocatorAbility::GetInstance();
+        LBSLOGI(LOCATOR, "is developer mode on: %{public}s", value);
+        bool isDeveloperModeOn = (strcmp(value, "true") == 0);
+        if (!isDeveloperModeOn) {
+            LBSLOGI(LOCATOR, "Developer mode DISABLED, disabling location mock");
+            locatorAbility->DisableLocationMock();
+        }
+    };
+
+    int ret = WatchParameter(DEVELOPER_MODE, eventCallback, nullptr);
+    if (ret != SUCCESS) {
+        LBSLOGE(LOCATOR, "WatchParameter fail");
+        return;
+    }
+    SetIsDeveloperObserverReg(true);
+    return;
+}
+
 ErrCode LocatorAbility::EnableLocationMock()
 {
     AppIdentity identity;
@@ -1459,18 +1464,22 @@ ErrCode LocatorAbility::EnableLocationMock()
     }
 
     if (!CheckRequestAvailable(LocatorInterfaceCode::ENABLE_LOCATION_MOCK, identity)) {
-        LBSLOGE(LOCATOR, "CheckRequestEnableMock return false, [%{private}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckMockLocationPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    SendLocationMockNotification();
+
+    if (!IsDeveloperObserverReg()) {
+        RegisterDeveloperModeObserver();
+    }
+	SendLocationMockNotification();
+
     int timeInterval = 0;
     std::vector<std::shared_ptr<Location>> location;
     return ProcessLocationMockMsg(timeInterval, location,
@@ -1485,14 +1494,14 @@ ErrCode LocatorAbility::DisableLocationMock()
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckMockLocationPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    CancelNotification();
+	CancelNotification();
     int timeInterval = 0;
     std::vector<std::shared_ptr<Location>> location;
     return ProcessLocationMockMsg(timeInterval, location,
@@ -1505,6 +1514,27 @@ void LocatorAbility::CancelNotification()
     LBSLOGD(LOCATOR, "CancelNotification: %{public}d", static_cast<int32_t>(code));
 }
 
+bool LocatorAbility::CheckMockLocationValidity(const std::shared_ptr<Request>& request) {
+    auto locatorAbility = LocatorAbility::GetInstance();
+    auto packageName = request->GetPackageName();
+    bool ret = BundleMgrHelper::CheckAppDebug(packageName);
+    MockLocationValidityStruct mockLocStruct;
+    mockLocStruct.packageName = packageName;
+    mockLocStruct.isDebugApp = ret;
+    mockLocStruct.retPtr = &ret;
+    HookUtils::ExecuteHook(
+        LocationProcessStage::CHECK_MOCK_LOCATION_VALIDITY_PROCESS, (void *)&mockLocStruct, nullptr);
+
+    bool isUSBConnected = locatorAbility->GetUSBState();
+    bool isDeveloperMode = locatorAbility->IsDeveloperMode();
+    if (isUSBConnected && isDeveloperMode && ret) {
+        LBSLOGE(LOCATOR, "check failed isUSBConnected=%{public}d, isDeveloperMode=%{public}d, debug=%{public}d",
+            isUSBConnected, isDeveloperMode, ret);
+        return true;
+    }
+    return false;
+}
+
 ErrCode LocatorAbility::SetMockedLocations(int32_t timeInterval, const std::vector<Location>& locations)
 {
     AppIdentity identity;
@@ -1513,11 +1543,11 @@ ErrCode LocatorAbility::SetMockedLocations(int32_t timeInterval, const std::vect
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckMockLocationPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     timeInterval = timeInterval < 0 ? 1 : timeInterval;
@@ -1540,10 +1570,20 @@ ErrCode LocatorAbility::StartLocating(const RequestConfig& requestConfig, const 
                 "NETWORK_FAIL_CODE", std::to_string(ERRCODE_SWITCH_OFF)});
         return ERRCODE_SWITCH_OFF;
     }
-    if (!CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
+    bool isNeedLocation = requestConfig.GetIsNeedLocation();
+    bool isNeedPoi = requestConfig.GetIsNeedPoi();
+    if (!isNeedLocation && isNeedPoi) {
+        if (!CheckPreciseLocationPermissions(identity.GetTokenId(), identity.GetFirstTokenId())) {
+            return LOCATION_ERRCODE_PERMISSION_DENIED;
+        }
+    } else if (!CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
         WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", identity.GetBundleName(),
             "NETWORK_FAIL_CODE", std::to_string(ERRCODE_PERMISSION_DENIED)});
         return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    if (requestConfig.GetSportsType() == SportsType::SKIING) {
+        SkiingModeLocationSessionManager::GetInstance()->StartSkiing(
+            identity.GetBundleName(), cb->AsObject());
     }
     SetLocatorHandlerQos();
     return StartLocatingProcess(requestConfig, cb, identity);
@@ -1587,7 +1627,7 @@ int LocatorAbility::UpdatePermissionUsedRecord(uint32_t tokenId, std::string per
     return ret;
 }
 
-bool LocatorAbility::NeedReportCacheLocation(const std::shared_ptr<Request>& request,
+bool LocatorAbility::NeedReportCacheLocation(std::shared_ptr<Request>& request,
     const sptr<ILocatorCallback>& callback)
 {
     if (reportManager_ == nullptr || requestManager_ == nullptr || request == nullptr || callback == nullptr ||
@@ -1619,6 +1659,12 @@ bool LocatorAbility::NeedReportCacheLocation(const std::shared_ptr<Request>& req
     if (cacheLocation == nullptr) {
         return false;
     }
+
+    if (cacheLocation->GetIsFromMock() && !CheckMockLocationValidity(request)) {
+        LBSLOGE(LOCATOR, "%{public}s: CheckMockLocationValidity failed", __func__);
+        return false;
+    }
+
     if (IsSingleRequest(request->GetRequestConfig())) {
         return ReportSingleCacheLocation(request, callback, cacheLocation);
     } else {
@@ -1629,6 +1675,11 @@ bool LocatorAbility::NeedReportCacheLocation(const std::shared_ptr<Request>& req
 bool LocatorAbility::ReportSingleCacheLocation(const std::shared_ptr<Request>& request,
     const sptr<ILocatorCallback>& callback, std::unique_ptr<Location>& cacheLocation)
 {
+    if (cacheLocation != nullptr && cacheLocation->GetIsFromMock() && !CheckMockLocationValidity(request)) {
+        LBSLOGE(LOCATOR, "%{public}s: CheckMockLocationValidity failed", __func__);
+        return false;
+    }
+
     requestManager_->IncreaseWorkingPidsCount(request->GetPid());
     if (requestManager_->IsNeedStartUsingPermission(request->GetPid())) {
         int ret = PrivacyKit::StartUsingPermission(
@@ -1648,8 +1699,6 @@ bool LocatorAbility::ReportSingleCacheLocation(const std::shared_ptr<Request>& r
         LBSLOGE(LOCATOR, "UpdatePermissionUsedRecord failed ret=%{public}d", recordResult);
         return false;
     }
-    LBSLOGI(LOCATOR, "report cache location to %{public}s, uuid: %{private}s",
-        request->GetPackageName().c_str(), request->GetUuid().c_str());
     callback->OnLocationReport(cacheLocation);
     requestManager_->DecreaseWorkingPidsCount(request->GetPid());
     if (requestManager_->IsNeedStopUsingPermission(request->GetPid())) {
@@ -1661,6 +1710,11 @@ bool LocatorAbility::ReportSingleCacheLocation(const std::shared_ptr<Request>& r
 bool LocatorAbility::ReportCacheLocation(const std::shared_ptr<Request>& request,
     const sptr<ILocatorCallback>& callback, std::unique_ptr<Location>& cacheLocation)
 {
+    if (cacheLocation->GetIsFromMock() && !CheckMockLocationValidity(request)) {
+        LBSLOGE(LOCATOR, "%{public}s: CheckMockLocationValidity failed", __func__);
+        return false;
+    }
+
     // add location permission using record
     int ret = UpdatePermissionUsedRecord(request->GetTokenId(), ACCESS_APPROXIMATELY_LOCATION,
         request->GetPermUsedType(), 1, 0);
@@ -1668,8 +1722,6 @@ bool LocatorAbility::ReportCacheLocation(const std::shared_ptr<Request>& request
         LBSLOGE(LOCATOR, "UpdatePermissionUsedRecord failed ret=%{public}d", ret);
         return false;
     }
-    LBSLOGI(LOCATOR, "report cache location to %{public}s, uuid: %{public}s",
-        request->GetPackageName().c_str(), request->GetUuid().c_str());
     callback->OnLocationReport(cacheLocation);
     return false;
 }
@@ -1697,6 +1749,8 @@ ErrCode LocatorAbility::StopLocating(const sptr<ILocatorCallback>& cb)
         LBSLOGE(LOCATOR, "LocatorAbility::StopLocating remote object nullptr");
         return ERRCODE_SERVICE_UNAVAILABLE;
     }
+    SkiingModeLocationSessionManager::GetInstance()->StopSkiing(
+        identity.GetBundleName(), cb->AsObject());
 #if !defined(FEATURE_GNSS_SUPPORT) && !defined(FEATURE_NETWORK_SUPPORT) && !defined(FEATURE_PASSIVE_SUPPORT)
     LBSLOGE(LOCATOR, "%{public}s: service unavailable", __func__);
     return LOCATION_ERRCODE_NOT_SUPPORTED;
@@ -1733,7 +1787,7 @@ void LocatorAbility::SetLocatorHandlerQos()
     int qosLevel = 7;
     SetHandlerQos(tid, qosLevel);
 }
- 
+
 void LocatorAbility::ResetLocatorHandlerQos()
 {
     std::lock_guard<std::mutex> lock(locatorQosSetMapMutex_);
@@ -1745,7 +1799,7 @@ void LocatorAbility::ResetLocatorHandlerQos()
         }
     }
 }
- 
+
 void LocatorAbility::SetHandlerQos(pid_t tid, int qosLevel)
 {
     std::string strBundleName = "locatorability";
@@ -1787,6 +1841,10 @@ ErrCode LocatorAbility::GetCacheLocation(Location& location)
         locatorHandler_->SendHighPriorityEvent(EVENT_GET_CACHED_LOCATION_FAILED, identityInfo, 0);
         return ERRCODE_LOCATING_CACHE_FAIL;
     }
+    if (loc->GetIsFromMock() && !CheckMockLocationValidity(request)) {
+        LBSLOGE(LOCATOR, "%{public}s: CheckMockLocationValidity failed", __func__);
+        return ERRCODE_SERVICE_UNAVAILABLE;
+    }
     reportManager_->UpdateLocationByRequest(identity.GetTokenId(), identity.GetTokenIdEx(), loc);
     location = *loc;
     requestManager_->IncreaseWorkingPidsCount(identity.GetPid());
@@ -1801,9 +1859,6 @@ ErrCode LocatorAbility::GetCacheLocation(Location& location)
         }
     }
     // add location permission using record
-    LBSLOGW(REPORT_MANAGER, "report last location to %{public}d, TimeSinceBoot : %{public}s, SourceType : %{public}d",
-            identity.GetTokenId(), std::to_string(loc->GetTimeSinceBoot()).c_str(),
-            loc->GetLocationSourceType());
     locatorHandler_->SendHighPriorityEvent(EVENT_GET_CACHED_LOCATION_SUCCESS, identityInfo, 0);
     return ERRCODE_SUCCESS;
 }
@@ -1817,11 +1872,8 @@ ErrCode LocatorAbility::ReportLocation(const std::string& abilityName, const Loc
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (identity.GetUid() != static_cast<pid_t>(getuid()) || identity.GetPid() != getpid()) {
-        LBSLOGE(LOCATOR, "check system permission failed, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "check system permission failed, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
-    }
-    if (requests_ == nullptr) {
-        return ERRCODE_SERVICE_UNAVAILABLE;
     }
     std::unique_ptr<LocationMessage> locationMessage = std::make_unique<LocationMessage>();
     locationMessage->SetAbilityName(abilityName);
@@ -2038,11 +2090,11 @@ ErrCode LocatorAbility::EnableReverseGeocodingMock()
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckMockLocationPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     MessageParcel dataParcel;
@@ -2066,11 +2118,11 @@ ErrCode LocatorAbility::DisableReverseGeocodingMock()
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckMockLocationPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     MessageParcel dataParcel;
@@ -2094,11 +2146,11 @@ ErrCode LocatorAbility::SetReverseGeocodingMockInfo(const std::vector<GeocodingM
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckMockLocationPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     size_t arraySize = geocodingMockInfo.size();
@@ -2152,6 +2204,22 @@ ErrCode LocatorAbility::ResetAllProxy()
         return ERRCODE_SUCCESS;
     }
     // for proxy uid update, should send message to refresh requests
+    ApplyRequests(0);
+    return ERRCODE_SUCCESS;
+}
+
+ErrCode LocatorAbility::SetFreezeLocatingInterval(
+    int32_t uid, const std::vector<int32_t>& pidList, int32_t interval)
+{
+    if (!PermissionManager::CheckRssProcessName(IPCSkeleton::GetCallingTokenID())) {
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    ProxyFreezeManager::GetInstance()->ProxyForFreeze(pidList, true);
+    LocatorRequiredDataManager::GetInstance()->HandleRefreshBluetoothRequest();
+    if (GetActiveRequestNum() <= 0) {
+        LBSLOGD(LOCATOR, "no active request, do not refresh.");
+        return ERRCODE_SUCCESS;
+    }
     ApplyRequests(0);
     return ERRCODE_SUCCESS;
 }
@@ -2247,7 +2315,7 @@ LocationErrCode LocatorAbility::SendNetworkLocation(const std::unique_ptr<Locati
     int64_t time = location->GetTimeStamp();
     int64_t timeSinceBoot = location->GetTimeSinceBoot();
     double acc = location->GetAccuracy();
-    LBSLOGI(LOCATOR,
+    LBSLOGD(LOCATOR,
         "receive network location: [ time=%{public}s timeSinceBoot=%{public}s acc=%{public}f]",
         std::to_string(time).c_str(), std::to_string(timeSinceBoot).c_str(), acc);
     MessageParcel dataToStub;
@@ -2407,11 +2475,11 @@ ErrCode LocatorAbility::SetLocationSwitchIgnored(bool isEnabled)
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckLocationSwitchIgnoredPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckLocationSwitchIgnoredPermission return false, [%{private}s]",
+        LBSLOGE(LOCATOR, "CheckLocationSwitchIgnoredPermission return false, [%{public}s]",
             identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
@@ -2463,34 +2531,13 @@ ErrCode LocatorAbility::GetAppsPerformLocating(std::vector<AppIdentity>& perform
     AppIdentity identity;
     GetAppIdentityInfo(identity);
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (!PermissionManager::CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    std::unique_lock<ffrt::mutex> lock(requestsMutex_);
-    if (requests_ == nullptr) {
-        return ERRCODE_SUCCESS;
-    }
-    auto netWorkMapIter = requests_->find(NETWORK_ABILITY);
-    if (netWorkMapIter != requests_->end()) {
-        auto netWorkRequest = netWorkMapIter->second;
-        for (auto iter = netWorkRequest.begin(); iter != netWorkRequest.end(); iter++) {
-            auto request = *iter;
-            if (request == nullptr) {
-                continue;
-            }
-            AppIdentity appIdentity;
-            appIdentity.SetPid(request->GetPid());
-            appIdentity.SetUid(request->GetUid());
-            appIdentity.SetTokenId(request->GetTokenId());
-            appIdentity.SetTokenIdEx(request->GetTokenIdEx());
-            appIdentity.SetFirstTokenId(request->GetFirstTokenId());
-            appIdentity.SetBundleName(request->GetPackageName());
-            performLocatingAppList.push_back(appIdentity);
-        }
-    }
+    RequestManager::GetInstance()->GetAppsPerformLocating(performLocatingAppList);
     return ERRCODE_SUCCESS;
 }
 
@@ -2502,7 +2549,7 @@ ErrCode LocatorAbility::ReportLocationError(int32_t errCodeNum, const std::strin
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     if (identity.GetUid() != static_cast<pid_t>(getuid()) || identity.GetPid() != getpid()) {
-        LBSLOGE(LOCATOR, "check system permission failed, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "check system permission failed, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     std::unique_ptr<LocatorErrorMessage> locatorErrorMessage = std::make_unique<LocatorErrorMessage>();
@@ -2519,68 +2566,8 @@ ErrCode LocatorAbility::ReportLocationError(int32_t errCodeNum, const std::strin
 
 LocationErrCode LocatorAbility::RemoveInvalidRequests()
 {
-    std::list<std::shared_ptr<Request>> invalidRequestList;
-    int32_t requestNum = 0;
-    int32_t invalidRequestNum = 0;
-    {
-        std::unique_lock<ffrt::mutex> lock(requestsMutex_);
-#ifdef FEATURE_GNSS_SUPPORT
-        auto gpsListIter = requests_->find(GNSS_ABILITY);
-        if (gpsListIter != requests_->end()) {
-            auto list = &(gpsListIter->second);
-            requestNum += static_cast<int>(list->size());
-            for (auto& item : *list) {
-                if (IsInvalidRequest(item)) {
-                    invalidRequestList.push_back(item);
-                    invalidRequestNum++;
-                }
-            }
-        }
-#endif
-#ifdef FEATURE_NETWORK_SUPPORT
-        auto networkListIter = requests_->find(NETWORK_ABILITY);
-        if (networkListIter != requests_->end()) {
-            auto list = &(networkListIter->second);
-            requestNum += static_cast<int>(list->size());
-            for (auto& item : *list) {
-                if (IsInvalidRequest(item)) {
-                    invalidRequestList.push_back(item);
-                    invalidRequestNum++;
-                }
-            }
-        }
-#endif
-    }
-    LBSLOGI(LOCATOR, "request num : %{public}d, invalid request num: %{public}d", requestNum, invalidRequestNum);
-    int32_t stopRequestCount = 0;
-    for (auto& item : invalidRequestList) {
-        sptr<ILocatorCallback> callback = item->GetLocatorCallBack();
-        StopLocating(callback);
-        stopRequestCount++;
-        if (stopRequestCount >= INVALID_REQUESTS_SIZE) {
-            return ERRCODE_SUCCESS;
-        }
-    }
+    RequestManager::GetInstance()->RemoveInvalidRequests();
     return ERRCODE_SUCCESS;
-}
-
-bool LocatorAbility::IsInvalidRequest(std::shared_ptr<Request>& request)
-{
-    LBSLOGI(LOCATOR, "request : %{public}s %{public}s", request->GetPackageName().c_str(),
-        request->GetRequestConfig()->ToString().c_str());
-    int64_t timeDiff = fabs(CommonUtils::GetCurrentTime() - request->GetRequestConfig()->GetTimeStamp());
-    if (request->GetRequestConfig()->GetFixNumber() == 1 &&
-        timeDiff > (request->GetRequestConfig()->GetTimeOut() / MILLI_PER_SEC)) {
-        LBSLOGI(LOCATOR, "once request is timeout");
-        return true;
-    }
-
-    if (timeDiff > REQUEST_DEFAULT_TIMEOUT_SECOUND &&
-        !AppBackgroundStatusManager::GetInstance()->IsProcessRunning(request->GetPid(), request->GetTokenId(), true)) {
-        LBSLOGI(LOCATOR, "request process is not running");
-        return true;
-    }
-    return false;
 }
 
 void LocatorAbility::SyncStillMovementState(bool state)
@@ -2662,7 +2649,7 @@ ErrCode LocatorAbility::RegisterLocatingRequiredDataCallback(const LocatingRequi
     }
     if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx()) &&
             !dataConfig.GetIsWlanMatchCalled()) {
-        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     if (cb == nullptr) {
@@ -2694,7 +2681,7 @@ ErrCode LocatorAbility::UnRegisterLocatingRequiredDataCallback(const sptr<ILocat
     auto config = locatorDataManager->GetCallbackConfig(cb->AsObject());
     if (config == nullptr || !config->GetIsWlanMatchCalled()) {
         if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
-            LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{private}s]", identity.ToString().c_str());
+            LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
             return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
         }
     }
@@ -2825,6 +2812,362 @@ LocationErrCode LocatorAbility::SetSwitchStateForUser(bool isEnabled, int32_t us
     return ERRCODE_SUCCESS;
 }
 
+ErrCode LocatorAbility::GetCurrentDistrict(const DistrictInfoRequest& request, const sptr<IRemoteObject>& cb)
+{
+    AppIdentity identity;
+    GetAppIdentityInfo(identity);
+    if (!CheckRequestAvailable(LocatorInterfaceCode::GET_CURRENT_DISTRICT, identity)) {
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    if (!GetLocationSwitchIgnoredFlag(identity.GetTokenId()) && !CheckLocationSwitchState()) {
+        return ERRCODE_SWITCH_OFF;
+    }
+    if (!CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+
+#ifdef FEATURE_GEOCODE_SUPPORT
+    std::unique_ptr<RequestConfig> requestConfig =
+        std::make_unique<RequestConfig>(LOCATION_SCENE_LOW_POWER_CONSUMPTION);
+    std::shared_ptr<Request> locRequest = std::make_shared<Request>(requestConfig, nullptr, identity);
+    SelfRequestManager::GetInstance()->SetGeocodeRequest(locRequest, identity,
+        std::make_shared<DistrictInfoRequest>(request), cb);
+    SelfRequestManager::GetInstance()->StartSelfRequest(locRequest);
+    std::shared_ptr<AppIdentity> identityInfo = std::make_shared<AppIdentity>(identity);
+    requestManager_->IncreaseWorkingPidsCount(identity.GetPid());
+    if (requestManager_->IsNeedStartUsingPermission(identity.GetPid())) {
+        int ret = PrivacyKit::StartUsingPermission(
+            identity.GetTokenId(), ACCESS_APPROXIMATELY_LOCATION, identity.GetPid());
+        if (ret != ERRCODE_SUCCESS && ret != Security::AccessToken::ERR_PERMISSION_ALREADY_START_USING &&
+            IsHapCaller(identity.GetTokenId())) {
+            LBSLOGE(LOCATOR, "StartUsingPermission failed ret=%{public}d", ret);
+            locatorHandler_->SendHighPriorityEvent(EVENT_GET_CACHED_LOCATION_FAILED, identityInfo, 0);
+            return ERRCODE_COUNTRYCODE_FAIL;
+        }
+    }
+    locatorHandler_->SendHighPriorityEvent(EVENT_GET_CACHED_LOCATION_SUCCESS, identityInfo, 0);
+    return ERRCODE_SUCCESS;
+#else
+    return ERRCODE_SERVICE_UNAVAILABLE;
+#endif
+}
+
+void LocatorAbility::DispatchLocationContextChange(int32_t contextType,
+    const std::map<std::string, std::string>& additionsMap)
+{
+    std::map<sptr<IRemoteObject>, AppIdentity> callbacks;
+    {
+        std::lock_guard<std::mutex> lock(locationContextChangeMutex_);
+        auto it = locationContextChangeCallbacks_.find(contextType);
+        if (it != locationContextChangeCallbacks_.end()) {
+            callbacks = it->second;
+        }
+    }
+    LBSLOGI(LOCATION_CONTEXT, "DispatchLocationContextChange, type=%{public}d, callbackNum=%{public}zu",
+        contextType, callbacks.size());
+    for (const auto& [callback, identity] : callbacks) {
+        if (callback == nullptr) {
+            continue;
+        }
+        if (!IsLocationContextCallbackPermitted(identity)) {
+            continue;
+        }
+        sptr<ILocationContextChangeCallback> callbackProxy =
+            iface_cast<ILocationContextChangeCallback>(callback);
+        if (callbackProxy != nullptr) {
+            callbackProxy->OnLocationContextChange(contextType, additionsMap);
+        }
+    }
+}
+
+bool LocatorAbility::IsLocationContextCallbackPermitted(const AppIdentity& identity)
+{
+    uint32_t tokenId = identity.GetTokenId();
+    uint32_t firstTokenId = identity.GetFirstTokenId();
+    auto reportManager = ReportManager::GetInstance();
+    if (reportManager != nullptr &&
+        reportManager->IsAppBackground(identity.GetBundleName(), tokenId,
+            identity.GetTokenIdEx(), identity.GetUid(), identity.GetPid()) &&
+        !PermissionManager::CheckBackgroundPermission(tokenId, firstTokenId)) {
+        return false;
+    }
+    std::vector<int> activeIds;
+    CommonUtils::GetActiveUserIds(activeIds);
+    AppIdentity appIdentity = identity;
+    if (!CommonUtils::IsAppBelongActiveAccounts(appIdentity, activeIds)) {
+        return false;
+    }
+    if (!CheckLocationPermission(tokenId, firstTokenId) &&
+        !PermissionManager::CheckApproximatelyPermission(tokenId, firstTokenId)) {
+        return false;
+    }
+    return true;
+}
+
+ErrCode LocatorAbility::IsLocationContextEventSupported(int32_t contextType, bool& isSupported)
+{
+    isSupported = false;
+    AppIdentity identity;
+    GetAppIdentityInfo(identity);
+    if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
+        return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
+    }
+    if (contextType != LocationContextType::PARKING_AREA) {
+        return ERRCODE_SUCCESS;
+    }
+    if (!GetLocationSwitchIgnoredFlag(identity.GetTokenId()) && !CheckLocationSwitchState()) {
+        LBSLOGI(LOCATION_CONTEXT, "IsLocationContextEventSupported: location switch off");
+        return ERRCODE_SUCCESS;
+    }
+    LBSLOGI(LOCATION_CONTEXT, "IsLocationContextEventSupported, type=%{public}d", contextType);
+    isSupported = HookUtils::ExecuteHookIsLocationContextEventSupported(contextType);
+    return ERRCODE_SUCCESS;
+}
+
+ErrCode LocatorAbility::GetLocationContextInfo(int32_t contextType, LocationContextChangeEvent& event)
+{
+    AppIdentity identity;
+    GetAppIdentityInfo(identity);
+    ErrCode errCode = CheckLocationContextPermission(
+        LocatorInterfaceCode::GET_LOCATION_CONTEXT_INFO, identity, false);
+    if (errCode != ERRCODE_SUCCESS) {
+        return errCode;
+    }
+    if (contextType != LocationContextType::PARKING_AREA) {
+        return LOCATION_ERRCODE_INVALID_PARAM;
+    }
+    LBSLOGI(LOCATION_CONTEXT, "GetLocationContextInfo, type=%{public}d", contextType);
+    std::map<std::string, std::string> additionsMap;
+    int32_t ret = HookUtils::ExecuteHookGetLocationContextInfo(contextType, additionsMap);
+    if (ret != ERRCODE_SUCCESS) {
+        return static_cast<LocationErrCode>(ret);
+    }
+    event.SetContextType(contextType);
+    event.SetAdditionsMap(additionsMap);
+    return ERRCODE_SUCCESS;
+}
+
+ErrCode LocatorAbility::CheckLocationContextPermission(
+    LocatorInterfaceCode code, AppIdentity& identity, bool checkBackground)
+{
+    if (!CheckRequestAvailable(code, identity)) {
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
+        return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
+    }
+    if (!GetLocationSwitchIgnoredFlag(identity.GetTokenId()) && !CheckLocationSwitchState()) {
+        return ERRCODE_SWITCH_OFF;
+    }
+    if (!CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    if (!checkBackground) {
+        return ERRCODE_SUCCESS;
+    }
+    auto reportManager = ReportManager::GetInstance();
+    if (reportManager != nullptr &&
+        reportManager->IsAppBackground(identity.GetBundleName(), identity.GetTokenId(),
+            identity.GetTokenIdEx(), identity.GetUid(), identity.GetPid()) &&
+        !PermissionManager::CheckBackgroundPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    return ERRCODE_SUCCESS;
+}
+
+ErrCode LocatorAbility::RegisterLocationContextCallback(int32_t contextType, const sptr<IRemoteObject>& cb)
+{
+    AppIdentity identity;
+    GetAppIdentityInfo(identity);
+    ErrCode errCode = CheckLocationContextPermission(
+        LocatorInterfaceCode::REG_LOCATION_CONTEXT_CALLBACK, identity, true);
+    if (errCode != ERRCODE_SUCCESS) {
+        return errCode;
+    }
+    if (contextType != LocationContextType::PARKING_AREA) {
+        return LOCATION_ERRCODE_INVALID_PARAM;
+    }
+    if (cb == nullptr) {
+        return LOCATION_ERRCODE_INVALID_PARAM;
+    }
+    LBSLOGI(LOCATION_CONTEXT, "RegisterLocationContextCallback, type=%{public}d", contextType);
+    bool needRegister = false;
+    {
+        std::lock_guard<std::mutex> lock(locationContextChangeMutex_);
+        auto it = locationContextChangeCallbacks_.find(contextType);
+        if (it != locationContextChangeCallbacks_.end() && it->second.find(cb) != it->second.end()) {
+            LBSLOGI(LOCATION_CONTEXT, "RegisterLocationContextCallback: already registered");
+            return ERRCODE_SUCCESS;
+        }
+        if (it == locationContextChangeCallbacks_.end() || it->second.empty()) {
+            needRegister = true;
+        }
+        locationContextChangeCallbacks_[contextType][cb] = identity;
+    }
+    cb->AddDeathRecipient(contextCbDeathRecipient_);
+    if (!needRegister) {
+        return ERRCODE_SUCCESS;
+    }
+    if (locCtxCbHost_ == nullptr) {
+        locCtxCbHost_ = new (std::nothrow) LocationContextChangeCallbackHost();
+        if (locCtxCbHost_ == nullptr) {
+            EraseLocationContextCallback(contextType, cb);
+            return ERRCODE_SERVICE_UNAVAILABLE;
+        }
+    }
+    int32_t ret = HookUtils::ExecuteHookRegisterLocationContextCallback(
+        contextType, locCtxCbHost_->AsObject(), true);
+    if (ret != ERRCODE_SUCCESS) {
+        EraseLocationContextCallback(contextType, cb);
+        return static_cast<LocationErrCode>(ret);
+    }
+    return ERRCODE_SUCCESS;
+}
+
+void LocatorAbility::EraseLocationContextCallback(int32_t contextType, const sptr<IRemoteObject>& cb)
+{
+    {
+        std::lock_guard<std::mutex> lock(locationContextChangeMutex_);
+        auto it = locationContextChangeCallbacks_.find(contextType);
+        if (it != locationContextChangeCallbacks_.end()) {
+            it->second.erase(cb);
+            if (it->second.empty()) {
+                locationContextChangeCallbacks_.erase(it);
+            }
+        }
+    }
+    cb->RemoveDeathRecipient(contextCbDeathRecipient_);
+}
+
+ErrCode LocatorAbility::UnregisterLocationContextCallback(int32_t contextType, const sptr<IRemoteObject>& cb)
+{
+    AppIdentity identity;
+    GetAppIdentityInfo(identity);
+    if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
+        return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
+    }
+    if (contextType != LocationContextType::PARKING_AREA) {
+        return LOCATION_ERRCODE_INVALID_PARAM;
+    }
+    LBSLOGI(LOCATION_CONTEXT, "UnregisterLocationContextCallback, type=%{public}d", contextType);
+    bool needUnregister = false;
+    {
+        std::lock_guard<std::mutex> lock(locationContextChangeMutex_);
+        auto it = locationContextChangeCallbacks_.find(contextType);
+        if (it != locationContextChangeCallbacks_.end()) {
+            it->second.erase(cb);
+            if (it->second.empty()) {
+                locationContextChangeCallbacks_.erase(it);
+            }
+        }
+        if (locationContextChangeCallbacks_.empty()) {
+            needUnregister = true;
+        }
+    }
+    if (cb != nullptr && !cb->IsObjectDead()) {
+        cb->RemoveDeathRecipient(contextCbDeathRecipient_);
+    }
+    if (!needUnregister || locCtxCbHost_ == nullptr) {
+        return ERRCODE_SUCCESS;
+    }
+    int32_t ret = HookUtils::ExecuteHookRegisterLocationContextCallback(
+        contextType, locCtxCbHost_->AsObject(), false);
+    if (ret != ERRCODE_SUCCESS) {
+        return static_cast<LocationErrCode>(ret);
+    }
+    return ERRCODE_SUCCESS;
+}
+
+ErrCode LocatorAbility::RegisterLocationContextWithExtensionAbility(int32_t contextType,
+    int32_t expirationMs, const std::string& fenceExtensionAbilityName)
+{
+    AppIdentity identity;
+    GetAppIdentityInfo(identity);
+    ErrCode errCode = CheckLocationContextPermission(
+        LocatorInterfaceCode::REG_LOCATION_CONTEXT_EXTENSION, identity, true);
+    if (errCode != ERRCODE_SUCCESS) {
+        return errCode;
+    }
+    if (contextType != LocationContextType::PARKING_AREA) {
+        return LOCATION_ERRCODE_INVALID_PARAM;
+    }
+    if (fenceExtensionAbilityName.empty()) {
+        return LOCATION_ERRCODE_INVALID_PARAM;
+    }
+    if (identity.GetBundleName().empty()) {
+        return LOCATION_ERRCODE_INVALID_PARAM;
+    }
+    uint32_t tokenId = identity.GetTokenId();
+    LBSLOGI(LOCATION_CONTEXT, "RegisterLocationContextWithExtensionAbility, type=%{public}d, ability=%{public}s",
+        contextType, fenceExtensionAbilityName.c_str());
+    int32_t ret = HookUtils::ExecuteHookRegisterLocationContextExtension(
+        contextType, tokenId, identity.GetTokenIdEx(), identity.GetFirstTokenId(),
+        identity.GetUid(), identity.GetPid(), identity.GetBundleName(), fenceExtensionAbilityName,
+        expirationMs, true);
+    if (ret != ERRCODE_SUCCESS) {
+        return static_cast<LocationErrCode>(ret);
+    }
+    {
+        std::lock_guard<std::mutex> lock(fenceExtensionMutex_);
+        fenceExtensionAbilities_[tokenId][contextType].insert(fenceExtensionAbilityName);
+    }
+    return ERRCODE_SUCCESS;
+}
+
+static void EraseExtensionEntry(std::map<int32_t, std::set<std::string>>& typeMap,
+    int32_t contextType, const std::string& abilityName)
+{
+    auto typeIter = typeMap.find(contextType);
+    if (typeIter == typeMap.end()) {
+        return;
+    }
+    if (abilityName.empty()) {
+        typeMap.erase(typeIter);
+        return;
+    }
+    typeIter->second.erase(abilityName);
+    if (typeIter->second.empty()) {
+        typeMap.erase(typeIter);
+    }
+}
+
+ErrCode LocatorAbility::UnregisterLocationContextWithExtensionAbility(int32_t contextType,
+    const std::string& fenceExtensionAbilityName)
+{
+    AppIdentity identity;
+    GetAppIdentityInfo(identity);
+    if (!PermissionManager::CheckSystemPermission(identity.GetTokenId(), identity.GetTokenIdEx())) {
+        LBSLOGE(LOCATOR, "CheckSystemPermission return false, [%{public}s]", identity.ToString().c_str());
+        return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
+    }
+    if (contextType != LocationContextType::PARKING_AREA) {
+        return LOCATION_ERRCODE_INVALID_PARAM;
+    }
+    uint32_t tokenId = identity.GetTokenId();
+    LBSLOGI(LOCATION_CONTEXT, "UnregisterLocationContextWithExtensionAbility, type=%{public}d, ability=%{public}s",
+        contextType, fenceExtensionAbilityName.c_str());
+    int32_t ret = HookUtils::ExecuteHookRegisterLocationContextExtension(
+        contextType, tokenId, identity.GetTokenIdEx(), identity.GetFirstTokenId(),
+        identity.GetUid(), identity.GetPid(), identity.GetBundleName(), fenceExtensionAbilityName, 0, false);
+    if (ret != ERRCODE_SUCCESS) {
+        return static_cast<LocationErrCode>(ret);
+    }
+    {
+        std::lock_guard<std::mutex> lock(fenceExtensionMutex_);
+        auto tokenIter = fenceExtensionAbilities_.find(tokenId);
+        if (tokenIter != fenceExtensionAbilities_.end()) {
+            EraseExtensionEntry(tokenIter->second, contextType, fenceExtensionAbilityName);
+            if (tokenIter->second.empty()) {
+                fenceExtensionAbilities_.erase(tokenIter);
+            }
+        }
+    }
+    return ERRCODE_SUCCESS;
+}
+
 bool LocatorAbility::CheckLocationSwitchState()
 {
     int state = DISABLED;
@@ -2910,7 +3253,7 @@ ErrCode LocatorAbility::StartLocatingProcess(const RequestConfig& requestConfig,
     HandleStartLocating(request, cb);
 #else
     if (NeedReportCacheLocation(request, cb)) {
-        LBSLOGI(LOCATOR, "report cache location to %{private}s", identity.GetBundleName().c_str());
+        LBSLOGI(LOCATOR, "report cache location to %{public}s", identity.GetBundleName().c_str());
         if (requestConfigUnique->GetScenario() != SCENE_NO_POWER &&
             requestConfigUnique->GetScenario() != LOCATION_SCENE_NO_POWER_CONSUMPTION) {
             request->GetRequestConfig()->SetScenario(LOCATION_SCENE_DAILY_LIFE_SERVICE);
@@ -2971,9 +3314,18 @@ void LocatorAbility::GetAppIdentityInfo(AppIdentity& identity)
     }
     std::string bundleName = "";
     if (!BundleMgrHelper::GetBundleNameByUid(identity.GetUid(), bundleName)) {
-        LBSLOGD(LOCATOR, "Fail to Get bundle name: uid = %{private}d.", identity.GetUid());
+        LBSLOGD(LOCATOR, "Fail to Get bundle name: uid = %{public}d.", identity.GetUid());
     }
     identity.SetBundleName(bundleName);
+}
+
+void LocatorAbility::SendWifiScanStateChangeEvent()
+{
+    if (locatorHandler_ != nullptr) {
+        AppExecFwk::InnerEvent::Pointer event = AppExecFwk::InnerEvent::
+            Get(EVENT_WIFI_SACN_STATE_CHANGE);
+        locatorHandler_->SendEvent(event);
+    }
 }
 
 void LocationMessage::SetAbilityName(std::string abilityName)
@@ -3093,16 +3445,6 @@ int32_t LocatorErrorMessage::GetErrCode()
     return errCode_;
 }
 
-void LocatorErrorMessage::SetNetErrCode(int32_t netErrCode)
-{
-    netErrCode_ = netErrCode;
-}
-
-int32_t LocatorErrorMessage::GetNetErrCode()
-{
-    return netErrCode_;
-}
-
 void LocatorErrorMessage::SetErrMsg(std::string errMsg)
 {
     errMsg_ = errMsg;
@@ -3195,6 +3537,8 @@ void LocatorHandler::InitLocatorHandlerEventMap()
         [this](const AppExecFwk::InnerEvent::Pointer& event) { InitMonitorManagerEvent(event); };
     locatorHandlerEventMap_[EVENT_IS_STAND_BY] =
         [this](const AppExecFwk::InnerEvent::Pointer& event) { IsStandByEvent(event); };
+    locatorHandlerEventMap_[EVENT_WIFI_SACN_STATE_CHANGE] =
+        [this](const AppExecFwk::InnerEvent::Pointer& event) { ProcessWifiScanStateChangeEvent(event); };
     ConstructDbHandleMap();
     ConstructGeocodeHandleMap();
     ConstructBluetoothScanHandleMap();
@@ -3313,7 +3657,7 @@ void LocatorHandler::UpdateSaEvent(const AppExecFwk::InnerEvent::Pointer& event)
 void LocatorHandler::InitRequestManagerEvent(const AppExecFwk::InnerEvent::Pointer& event)
 {
     auto requestManager = RequestManager::GetInstance();
-    if (!requestManager->InitSystemListeners()) {
+    if (requestManager == nullptr || !requestManager->InitSystemListeners()) {
         LBSLOGE(LOCATOR, "InitSystemListeners failed");
     }
 }
@@ -3351,7 +3695,7 @@ void LocatorHandler::ReportLocationMessageEvent(const AppExecFwk::InnerEvent::Po
         int64_t time = location->GetTimeStamp();
         int64_t timeSinceBoot = location->GetTimeSinceBoot();
         double acc = location->GetAccuracy();
-        LBSLOGW(LOCATOR,
+        LBSLOGI(LOCATOR,
             "receive location: [%{public}s time=%{public}s timeSinceBoot=%{public}s acc=%{public}f]",
             abilityName.c_str(), std::to_string(time).c_str(), std::to_string(timeSinceBoot).c_str(), acc);
         reportManager->OnReportLocation(location, abilityName);
@@ -3477,29 +3821,7 @@ void LocatorHandler::ReportNetworkLocatingErrorEvent(const AppExecFwk::InnerEven
     auto uuid = locatorErrorMessage->GetUuid();
     auto errCode = locatorErrorMessage->GetErrCode();
     auto errMsg = locatorErrorMessage->GetErrMsg();
-    auto requestMap = LocatorAbility::GetInstance()->GetRequests();
-    if (requestMap == nullptr || requestMap->empty()) {
-        LBSLOGE(REQUEST_MANAGER, "requests map is empty");
-        return;
-    }
-    auto requestListIter = requestMap->find(NETWORK_ABILITY);
-    if (requestListIter == requestMap->end()) {
-        return;
-    }
-    auto requestList = requestListIter->second;
-    for (auto iter = requestList.begin(); iter != requestList.end(); iter++) {
-        auto request = *iter;
-        if (uuid.compare(request->GetUuid()) == 0) {
-            std::string requestInfo = "";
-            if (request->GetRequestConfig() != nullptr) {
-                requestInfo = request->GetRequestConfig()->ToString();
-            }
-            RequestManager::GetInstance()->ReportLocationError(errCode, request);
-            WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(),
-                "TRANS_ID", request->GetUuid(), "ERR_CODE", std::to_string(errCode), "NETWORK_FAIL_CODE_MSG", errMsg});
-            break;
-        }
-    }
+    RequestManager::GetInstance()->ReportNetworkLocatingError(uuid, errCode, errMsg);
 }
 
 void LocatorHandler::SyncSwitchStatus(const AppExecFwk::InnerEvent::Pointer& event)
@@ -3676,6 +3998,11 @@ void LocatorHandler::SetSwitchStateToDbForUserEvent(const AppExecFwk::InnerEvent
     WriteLocationSwitchStateEvent(state, bundleName, userId);
 }
 
+void LocatorHandler::ProcessWifiScanStateChangeEvent(const AppExecFwk::InnerEvent::Pointer& event)
+{
+    ReportManager::GetInstance()->ReportCachedLocation();
+}
+
 LocatorCallbackDeathRecipient::LocatorCallbackDeathRecipient(int32_t tokenId)
 {
     tokenId_ = tokenId;
@@ -3695,6 +4022,21 @@ void LocatorCallbackDeathRecipient::OnRemoteDied(const wptr<IRemoteObject> &remo
         locatorAbility->PostUnloadTask(DEFAULT_CODE);
         LBSLOGI(LOCATOR, "locator callback OnRemoteDied Id = %{public}d", tokenId_);
     }
+}
+
+void LocationContextCallbackDeathRecipient::OnRemoteDied(const wptr<IRemoteObject> &remote)
+{
+    sptr<IRemoteObject> callback = remote.promote();
+    if (callback == nullptr) {
+        return;
+    }
+    auto locatorAbility = LocatorAbility::GetInstance();
+    if (locatorAbility == nullptr) {
+        return;
+    }
+    locatorAbility->UnregisterLocationContextCallback(
+        static_cast<int32_t>(LocationContextType::PARKING_AREA), callback);
+    LBSLOGI(LOCATION_CONTEXT, "location context callback OnRemoteDied");
 }
 
 ScanCallbackDeathRecipient::ScanCallbackDeathRecipient()
@@ -3784,6 +4126,42 @@ ErrCode LocatorAbility::IsCachedGnssServiceSupported(bool& isCachedGnssSupported
     isCachedGnssSupported = false;
     return ERRCODE_SUCCESS;
 #endif
+}
+
+int32_t LocatorAbility::GetPostProcessingTrack(const sptr<IRemoteObject>& callback)
+{
+    AppIdentity identity;
+    GetAppIdentityInfo(identity);
+    if (!CheckPreciseLocationPermissions(identity.GetTokenId(), identity.GetFirstTokenId())) {
+        LBSLOGE(LOCATOR, "GetPostProcessingTrack permission denied, pkgNmae=%{public}s",
+            identity.GetBundleName().c_str());
+        return LOCATION_ERRCODE_PERMISSION_DENIED;
+    }
+    if (callback == nullptr) {
+        LBSLOGE(LOCATOR_STANDARD, "callback is nullptr");
+        return ERRCODE_INVALID_PARAM;
+    }
+    if (!CheckLocationSwitchState()) {
+        LBSLOGE(LOCATOR, "GetPostProcessingTrack location switch is off");
+        return ERRCODE_SWITCH_OFF;
+    }
+    std::vector<Location> locationList;
+    int64_t lastReportedTime = -1;
+    std::vector<std::pair<int64_t, int64_t>> sessions =
+        SkiingModeLocationSessionManager::GetInstance()->GetAvailableTrajectoryRanges(
+            identity.GetBundleName(), identity.GetUid());
+    if (sessions.size() > MAX_SESSION_NUM) {
+        LBSLOGE(LOCATOR_STANDARD, "sessions size over MAX_SESSION_NUM");
+        return ERRCODE_LOCATING_FAIL;
+    }
+    if (sessions.size() == 0) {
+        LBSLOGE(LOCATOR_STANDARD, "Empty session");
+        return ERRCODE_LOCATING_FAIL;
+    }
+    HookUtils::ExecuteHookWhenReportSkiSessions(callback, sessions, identity,
+        SkiingInfoCallback::OnLastReportTimeUpdated);
+    
+    return ERRCODE_SUCCESS;
 }
 } // namespace Location
 } // namespace OHOS

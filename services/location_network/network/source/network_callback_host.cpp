@@ -16,6 +16,7 @@
 #ifdef FEATURE_NETWORK_SUPPORT
 #include "network_callback_host.h"
 
+#include "ipc_skeleton.h"
 #include "common_utils.h"
 #include "location_log.h"
 #include "network_ability.h"
@@ -34,16 +35,15 @@ int NetworkCallbackHost::OnRemoteRequest(
         LBSLOGE(NETWORK, "invalid token.");
         return -1;
     }
+    std::string callingIdentity = IPCSkeleton::ResetCallingIdentity();
     switch (code) {
         case RECEIVE_LOCATION_INFO_EVENT_V9: {
             std::unique_ptr<Location> location = Location::UnmarshallingMakeUnique(data);
-            location->AddNlpStatusFromParcel(data);
             OnLocationReport(location);
             break;
         }
         case RECEIVE_LOCATION_INFO_EVENT: {
             std::unique_ptr<Location> location = Location::UnmarshallingMakeUnique(data);
-            location->AddNlpStatusFromParcel(data);
             OnLocationReport(location);
             break;
         }
@@ -59,6 +59,7 @@ int NetworkCallbackHost::OnRemoteRequest(
             break;
         }
     }
+    IPCSkeleton::SetCallingIdentity(callingIdentity);
     return 0;
 }
 
@@ -76,6 +77,7 @@ void NetworkCallbackHost::OnLocationReport(const std::unique_ptr<Location>& loca
     }
     std::shared_ptr<Location> locationNew = std::make_shared<Location>(*location);
     NetworkAbility::GetInstance()->ReportLocationInfo(NETWORK_ABILITY, locationNew);
+    NetworkAbility::GetInstance()->ResetProcessPriority();
     WriteLocationInnerEvent(NETWORK_CALLBACK_LOCATION, {"speed", std::to_string(location->GetSpeed()),
         "accuracy", std::to_string(location->GetAccuracy()),
         "locationTimestamp", std::to_string(location->GetTimeStamp() / MILLI_PER_SEC),

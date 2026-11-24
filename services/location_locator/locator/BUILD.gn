@@ -19,18 +19,21 @@ local_base_sources = [
   "$SUBSYSTEM_DIR/location_locator/callback/source/bluetooth_scan_result_callback_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/callback/source/cached_locations_callback_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/callback/source/country_code_callback_proxy.cpp",
+  "$SUBSYSTEM_DIR/location_locator/callback/source/district_info_callback_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/callback/source/gnss_status_callback_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/callback/source/locating_required_data_callback_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/callback/source/location_gnss_geofence_callback_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/callback/source/locator_callback_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/callback/source/locator_msdp_state_change_cb.cpp",
   "$SUBSYSTEM_DIR/location_locator/callback/source/nmea_message_callback_proxy.cpp",
+  "$SUBSYSTEM_DIR/location_locator/callback/source/district_geocode_callback.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/beacon_fence_manager.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/common_event_helper.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/fusion_controller.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/geo_convert_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/gnss_ability_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/location_config_manager.cpp",
+  "$SUBSYSTEM_DIR/location_locator/locator/source/location_context_change_callback_host.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/locator_ability.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/locator_background_proxy.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/locator_event_manager.cpp",
@@ -47,9 +50,10 @@ local_base_sources = [
   "$SUBSYSTEM_DIR/location_locator/locator/source/subability_common.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/work_record.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/app_background_status_manager.cpp",
-  "$SUBSYSTEM_DIR/location_locator/locator/source/bluetooth_search_manager.cpp",
   "$SUBSYSTEM_DIR/location_locator/locator/source/location_account_manager.cpp",
+  "$SUBSYSTEM_DIR/location_locator/locator/source/skiing_mode_location_session_manager.cpp",
   "$LOCATION_ROOT_DIR/frameworks/location_common/common/source/bundle_mgr_helper.cpp",
+  "$SUBSYSTEM_DIR/location_locator/locator/source/bluetooth_search_manager.cpp",
 ]
 
 ohos_shared_library("lbsservice_locator") {
@@ -57,6 +61,7 @@ ohos_shared_library("lbsservice_locator") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
 
@@ -94,7 +99,6 @@ ohos_shared_library("lbsservice_locator") {
     "hilog:libhilog",
     "init:libbeget_proxy",
     "ipc:ipc_single",
-    "json:nlohmann_json_static",
     "os_account:os_account_innerkits",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
@@ -151,7 +155,6 @@ ohos_shared_library("lbsservice_locator") {
   }
 
   if (ability_form_fwk_enable) {
-    external_deps += [ "form_fwk:fmskit_native" ]
     defines += [ "FMSKIT_NATIVE_SUPPORT" ]
   }
 
@@ -179,7 +182,7 @@ ohos_shared_library("lbsservice_locator") {
     external_deps += [ "core_service:tel_core_service_api" ]
     defines += [ "TEL_CORE_SERVICE_ENABLE" ]
   }
- 
+
   if (telephony_cellular_data_enable) {
     external_deps += [ "cellular_data:tel_cellular_data_api" ]
     defines += [ "TEL_CELLULAR_DATA_ENABLE" ]
@@ -194,6 +197,10 @@ ohos_shared_library("lbsservice_locator") {
     defines += [ "FEATURE_DYNAMIC_OFFLOAD" ]
   }
 
+  if (fused_location_enable) {
+    defines += [ "FUSED_LOCATION_SERVICE_ENABLE" ]
+  }
+
   # Used to control the export of dynamic library symbols.
   version_script = "liblbsservice_locator_version_script.txt"
 
@@ -206,6 +213,7 @@ ohos_static_library("lbsservice_locator_static") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
 
@@ -242,7 +250,6 @@ ohos_static_library("lbsservice_locator_static") {
     "ffrt:libffrt",
     "hilog:libhilog",
     "ipc:ipc_single",
-    "json:nlohmann_json_static",
     "os_account:os_account_innerkits",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
@@ -250,6 +257,7 @@ ohos_static_library("lbsservice_locator_static") {
   ]
 
   defines = []
+
   if (communication_wifi_enable) {
     external_deps += [ "wifi:wifi_sdk" ]
     defines += [ "WIFI_ENABLE" ]
@@ -286,7 +294,6 @@ ohos_static_library("lbsservice_locator_static") {
   }
 
   if (ability_form_fwk_enable) {
-    external_deps += [ "form_fwk:fmskit_native" ]
     defines += [ "FMSKIT_NATIVE_SUPPORT" ]
   }
 
@@ -314,7 +321,7 @@ ohos_static_library("lbsservice_locator_static") {
     external_deps += [ "core_service:tel_core_service_api" ]
     defines += [ "TEL_CORE_SERVICE_ENABLE" ]
   }
- 
+
   if (telephony_cellular_data_enable) {
     external_deps += [ "cellular_data:tel_cellular_data_api" ]
     defines += [ "TEL_CELLULAR_DATA_ENABLE" ]
@@ -328,6 +335,11 @@ ohos_static_library("lbsservice_locator_static") {
   if (!location_sa_recycle_strategy_low_memory && location_feature_with_quick_unload) {
     defines += [ "FEATURE_DYNAMIC_OFFLOAD" ]
   }
+
+  if (fused_location_enable) {
+    defines += [ "FUSED_LOCATION_SERVICE_ENABLE" ]
+  }
+
   defines += [ "TDD_CASES_ENABLED" ]
   part_name = "location"
   subsystem_name = "location"

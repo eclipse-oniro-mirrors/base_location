@@ -28,18 +28,19 @@
 #include "location_data_rdb_manager.h"
 #include "common_hisysevent.h"
 #include "permission_manager.h"
-#include "hook_utils.h"
 #include "poi_info_manager.h"
 #include "parameter.h"
 #include "location_account_manager.h"
 #include "app_background_status_manager.h"
+#include "locator_required_data_manager.h"
+#include "skiing_mode_location_session_manager.h"
 
 namespace OHOS {
 namespace Location {
 const long NANOS_PER_MILLI = 1000000L;
 const int MAX_SA_SCHEDULING_JITTER_MS = 200;
-static constexpr double MAXIMUM_FUZZY_LOCATION_DISTANCE = 40.0; // Unit m
-static constexpr double MINIMUM_FUZZY_LOCATION_DISTANCE = 30.0; // Unit m
+static constexpr double MAXIMUM_FUZZY_LOCATION_DISTANCE = 4000.0; // Unit m
+static constexpr double MINIMUM_FUZZY_LOCATION_DISTANCE = 3000.0; // Unit m
 static constexpr int CACHED_TIME = 25;
 static constexpr int MAX_LOCATION_REPORT_DELAY_TIME = 35000; // Unit ms
 static constexpr int MIN_RESET_TIME_THRESHOLD = 1 * 60 * 60 * 1000; // Unit ms
@@ -63,34 +64,23 @@ bool ReportManager::OnReportLocation(const std::unique_ptr<Location>& location, 
 {
     auto fusionController = FusionController::GetInstance();
     PoiInfoManager::GetInstance()->UpdateCachedPoiInfo(location);
-    if (location != nullptr && CheckIfGnssAbnormal(location)) {
-        return false;
-    }
+    SkiingModeLocationSessionManager::GetInstance()->UpdateSkiingLocation(location);
     UpdateCacheLocation(location, abilityName);
     auto locatorAbility = LocatorAbility::GetInstance();
-    auto requestMap = locatorAbility->GetRequests();
-    if (requestMap == nullptr) {
+    std::list<std::shared_ptr<Request>> deadRequests;
+    std::list<ReportRequestInfo> needReportRequests;
+    if (!RequestManager::GetInstance()->AccessRequests(abilityName,
+        [&](std::list<std::shared_ptr<Request>>& requestList) {
+            CollectReportableRequests(abilityName, requestList, location, deadRequests, needReportRequests);
+        })) {
         return false;
     }
-    auto requestListIter = requestMap->find(abilityName);
-    if (requestListIter == requestMap->end()) {
-        return false;
-    }
-    auto requestList = requestListIter->second;
-    auto deadRequests = std::make_unique<std::list<std::shared_ptr<Request>>>();
-    for (auto iter = requestList.begin(); iter != requestList.end(); iter++) {
-        auto request = *iter;
-        WriteNetWorkReportEvent(abilityName, request, location);
-        if (abilityName == NETWORK_ABILITY) {
-            if (request->GetUuid() == location->GetUuid() || location->GetIsFromMock()) {
-                ProcessRequestForReport(request, deadRequests, location, abilityName);
-                break;
-            }
-        } else if (abilityName == GNSS_ABILITY || abilityName == PASSIVE_ABILITY) {
-            ProcessRequestForReport(request, deadRequests, location, abilityName);
+    for (auto& reportInfo : needReportRequests) {
+        if (reportInfo.request != nullptr && reportInfo.location != nullptr) {
+            ReportLocationByCallback(reportInfo.request, reportInfo.location);
         }
     }
-    for (auto iter = deadRequests->begin(); iter != deadRequests->end(); ++iter) {
+    for (auto iter = deadRequests.begin(); iter != deadRequests.end(); ++iter) {
         auto request = *iter;
         if (request == nullptr) {
             continue;
@@ -101,11 +91,101 @@ bool ReportManager::OnReportLocation(const std::unique_ptr<Location>& location, 
             requestManger->UpdateUsingPermission(request, false);
         }
     }
-    if (deadRequests->size() > 0) {
+    if (deadRequests.size() > 0) {
         locatorAbility->ApplyRequests(1);
-        deadRequests->clear();
+        deadRequests.clear();
     }
     return true;
+}
+
+void ReportManager::CollectReportableRequests(const std::string& abilityName,
+    std::list<std::shared_ptr<Request>>& requestList,
+    const std::unique_ptr<Location>& location,
+    std::list<std::shared_ptr<Request>>& deadRequests,
+    std::list<ReportRequestInfo>& needReportRequests)
+{
+    for (auto iter = requestList.begin(); iter != requestList.end(); iter++) {
+        auto request = *iter;
+        if (request == nullptr) {
+            continue;
+        }
+        WriteNetWorkReportEvent(abilityName, request, location);
+        if (abilityName == NETWORK_ABILITY) {
+            if (location == nullptr) {
+                continue;
+            }
+            if (request->GetUuid() == location->GetUuid() || location->GetIsFromMock()) {
+                ProcessRequestForReport(request, deadRequests, location, abilityName, needReportRequests);
+                break;
+            }
+        } else if (abilityName == GNSS_ABILITY || abilityName == PASSIVE_ABILITY) {
+            ProcessRequestForReport(request, deadRequests, location, abilityName, needReportRequests);
+        }
+    }
+}
+
+void ReportManager::ReportCachedLocation()
+{
+    std::list<std::shared_ptr<Request>> deadRequests;
+    std::list<std::shared_ptr<Request>> needReportRequests;
+    if (LocatorRequiredDataManager::GetInstance()->IsSimilarWifi() &&
+        !LocatorRequiredDataManager::GetInstance()->IsCellIdChanged()) {
+        if (!RequestManager::GetInstance()->AccessRequests(NETWORK_ABILITY,
+            [&](std::list<std::shared_ptr<Request>>& requestList) {
+                CollectCachedLocationRequests(requestList, deadRequests, needReportRequests);
+            })) {
+            return;
+        }
+    }
+    for (auto iter = needReportRequests.begin(); iter != needReportRequests.end(); ++iter) {
+        auto request = *iter;
+        if (request == nullptr) {
+            continue;
+        }
+        auto locatorCallback = request->GetLocatorCallBack();
+        if (locatorCallback != nullptr) {
+            auto cacheLocation = ReportManager::GetInstance()->GetCacheLocation(request);
+            if (cacheLocation != nullptr) {
+                locatorCallback->OnLocationReport(cacheLocation);
+            }
+        }
+    }
+    for (auto iter = deadRequests.begin(); iter != deadRequests.end(); ++iter) {
+        auto request = *iter;
+        if (request == nullptr) {
+            continue;
+        }
+        auto requestManger = RequestManager::GetInstance();
+        if (requestManger != nullptr) {
+            requestManger->UpdateRequestRecord(request, false);
+            requestManger->UpdateUsingPermission(request, false);
+        }
+    }
+    if (deadRequests.size() > 0) {
+        LocatorAbility::GetInstance()->ApplyRequests(1);
+        deadRequests.clear();
+    }
+}
+
+void ReportManager::CollectCachedLocationRequests(std::list<std::shared_ptr<Request>>& requestList,
+    std::list<std::shared_ptr<Request>>& deadRequests,
+    std::list<std::shared_ptr<Request>>& needReportRequests)
+{
+    for (auto iter = requestList.begin(); iter != requestList.end(); iter++) {
+        auto request = *iter;
+        if (request == nullptr || request->GetRequestConfig() == nullptr) {
+            continue;
+        }
+        if (request->GetRequestConfig()->GetFixNumber() != 1) {
+            continue;
+        }
+        if (!LocatorAbility::GetInstance()->NeedReportCacheLocation(
+            request, request->GetLocatorCallBack())) {
+            deadRequests.push_back(request);
+            continue;
+        }
+        needReportRequests.push_back(request);
+    }
 }
 
 void ReportManager::UpdateLocationByRequest(const uint32_t tokenId, const uint64_t tokenIdEx,
@@ -122,11 +202,15 @@ void ReportManager::UpdateLocationByRequest(const uint32_t tokenId, const uint64
 }
 
 bool ReportManager::ProcessRequestForReport(std::shared_ptr<Request>& request,
-    std::unique_ptr<std::list<std::shared_ptr<Request>>>& deadRequests,
-    const std::unique_ptr<Location>& location, std::string abilityName)
+    std::list<std::shared_ptr<Request>>& deadRequests,
+    const std::unique_ptr<Location>& location, std::string abilityName,
+    std::list<ReportRequestInfo>& needReportRequests)
 {
     if (location == nullptr ||
         request == nullptr || request->GetRequestConfig() == nullptr || !request->GetIsRequesting()) {
+        return false;
+    }
+    if (!SkiReportCheck(request->GetRequestConfig()->GetSportsType(), location->GetLocationSourceType())) {
         return false;
     }
     std::unique_ptr<Location> fuseLocation;
@@ -134,6 +218,7 @@ bool ReportManager::ProcessRequestForReport(std::shared_ptr<Request>& request,
     if (IsRequestFuse(request)) {
         auto cacheGnssLocation = GetCacheGnssLocation();
         if (request->GetBestLocation() == nullptr) {
+            LBSLOGE(REPORT_MANAGER, "ProcessRequestForReport, get best location fail.");
             return false;
         }
         if (cacheGnssLocation != nullptr &&
@@ -170,16 +255,18 @@ bool ReportManager::ProcessRequestForReport(std::shared_ptr<Request>& request,
     }
     request->UpdateLocationSrcStaticMap(finalLocation->GetLocationSourceType(), 1);  // if report succ, add count
     bool isNeedPoi = request->GetRequestConfig()->GetIsNeedPoi();
-    if (isNeedPoi && PermissionManager::CheckLocationPermission(request->GetTokenId(), request->GetFirstTokenId())) {
-        PoiInfoManager::GetInstance()->UpdateLocationPoiInfo(finalLocation);
-    }
-    request->SetLastLocation(finalLocation);
-    if (!ReportLocationByCallback(request, finalLocation)) {
+    if (isNeedPoi && PermissionManager::CheckLocationPermission(request->GetTokenId(), request->GetFirstTokenId())
+        && !PoiInfoManager::GetInstance()->UpdateLocationPoiInfo(finalLocation)) {
         return false;
     }
+    request->SetLastLocation(finalLocation);
+    ReportRequestInfo reportInfo;
+    reportInfo.request = request;
+    reportInfo.location = std::move(finalLocation);
+    needReportRequests.push_back(std::move(reportInfo));
     int fixTime = request->GetRequestConfig()->GetFixNumber();
     if (fixTime > 0 && !request->GetRequestConfig()->IsRequestForAccuracy()) {
-        deadRequests->push_back(request);
+        deadRequests.push_back(request);
         return false;
     }
     return true;
@@ -188,17 +275,13 @@ bool ReportManager::ProcessRequestForReport(std::shared_ptr<Request>& request,
 bool ReportManager::ReportLocationByCallback(std::shared_ptr<Request>& request,
     const std::unique_ptr<Location>& finalLocation)
 {
-    std::string packageName = request->GetPackageName();
-    bool ret = BundleMgrHelper::CheckAppDebug(packageName);
     auto locatorAbility = LocatorAbility::GetInstance();
-    bool isUSBConnected = locatorAbility->GetUSBState();
-    if (finalLocation->GetIsFromMock() && (!isUSBConnected || !ret)) {
+    if (finalLocation->GetIsFromMock() && !locatorAbility->CheckMockLocationValidity(request)) {
         return false;
     }
     auto locatorCallback = request->GetLocatorCallBack();
     if (locatorCallback != nullptr) {
         // add location permission using record
-        auto locatorAbility = LocatorAbility::GetInstance();
         int ret = locatorAbility->UpdatePermissionUsedRecord(request->GetTokenId(),
             ACCESS_APPROXIMATELY_LOCATION, request->GetPermUsedType(), 1, 0);
         if (ret != ERRCODE_SUCCESS && locatorAbility->IsHapCaller(request->GetTokenId())) {
@@ -206,13 +289,33 @@ bool ReportManager::ReportLocationByCallback(std::shared_ptr<Request>& request,
             RequestManager::GetInstance()->ReportLocationError(LOCATING_FAILED_LOCATION_PERMISSION_DENIED, request);
             return false;
         }
-        LBSLOGW(REPORT_MANAGER, "report location to %{public}d, uuid : %{public}s, bundleName : %{public}s," \
+        LBSLOGI(REPORT_MANAGER, "report location to %{public}d, uuid : %{public}s, bundleName : %{public}s," \
             "uid : %{public}d, TimeSinceBoot : %{public}s, SourceType : %{public}d",
             request->GetTokenId(), request->GetUuid().c_str(), request->GetPackageName().c_str(), request->GetUid(),
             std::to_string(finalLocation->GetTimeSinceBoot()).c_str(), finalLocation->GetLocationSourceType());
         locatorCallback->OnLocationReport(finalLocation);
         RequestManager::GetInstance()->UpdateLocationError(request);
     }
+    return true;
+}
+
+bool ReportManager::SkiReportCheck(int32_t requestSportType, int32_t sourceType)
+{
+    if (sourceType == SKIING_TYPE && requestSportType != SKIING) {
+        LBSLOGE(REPORT_MANAGER, "Not Skiing Request");
+        return false;
+    }
+    bool skiMode = SkiingModeLocationSessionManager::GetInstance()->GetSkiingRunningMode();
+    if (sourceType != SKIING_TYPE && requestSportType == SKIING && skiMode) {
+        LBSLOGE(REPORT_MANAGER, "SkiingMode Avaliable not report other Location");
+        return false;
+    }
+
+    if (sourceType == SKIING_TYPE && requestSportType == SKIING && !skiMode) {
+        LBSLOGE(REPORT_MANAGER, "SkiingMode Error, Do not report Location");
+        return false;
+    }
+
     return true;
 }
 
@@ -252,20 +355,6 @@ std::unique_ptr<Location> ReportManager::ExecuteReportProcess(std::shared_ptr<Re
     return std::make_unique<Location>(reportStruct.location);
 }
 
-bool ReportManager::CheckIfGnssAbnormal(const std::unique_ptr<Location>& location)
-{
-    GnssLocationValidStruct reportStruct;
-    reportStruct.location = *location;
-    reportStruct.isGnssSpoofed = false;
-    location->RemoveNlpStatus();
-    HookUtils::ExecuteHook(
-        LocationProcessStage::ON_LOCATION_REPORT_PROCESS, (void *)&reportStruct, nullptr);
-    if (reportStruct.location.GetLocationSourceType() == GNSS_TYPE && reportStruct.isGnssSpoofed) {
-        return reportStruct.isGnssSpoofed;
-    }
-    return false;
-}
-
 std::unique_ptr<Location> ReportManager::ExecuteLocationProcess(const std::shared_ptr<Request>& request,
     const std::unique_ptr<Location>& location)
 {
@@ -298,6 +387,10 @@ std::unique_ptr<Location> ReportManager::GetPermittedLocation(const std::shared_
         !PermissionManager::CheckBackgroundPermission(tokenId, firstTokenId)) {
         //app background, no background permission, not ContinuousTasks
         RequestManager::GetInstance()->ReportLocationError(LOCATING_FAILED_BACKGROUND_PERMISSION_DENIED, request);
+        LBSLOGI(REPORT_MANAGER,
+            "locationhub_desc = {\"locationhub_api_name\":\"LocationHubCommonEvent\",\"locationhub_sub_type\":"
+            "\"LocationBackGroundPermissionError\",\"BundleName\":%{public}s,\"uid\":%{public}d,"
+            "\"ReportTime\":%{public}ld}", bundleName.c_str(), request->GetUid(), CommonUtils::GetCurrentTimeStamp());
         return nullptr;
     }
     AppIdentity identity;
@@ -321,7 +414,7 @@ std::unique_ptr<Location> ReportManager::GetPermittedLocation(const std::shared_
     }
     if (PermissionManager::CheckApproximatelyPermission(tokenId, firstTokenId)) {
         LBSLOGI(REPORT_MANAGER, "%{public}d has ApproximatelyLocation permission", tokenId);
-        finalLocation = ApproximatelyLocation(location, request);
+        finalLocation = ApproximatelyLocation(location, bundleName);
         return finalLocation;
     }
     LBSLOGE(REPORT_MANAGER, "%{public}d has no location permission failed", tokenId);
@@ -383,7 +476,7 @@ bool ReportManager::ResultCheck(const std::unique_ptr<Location>& location,
     long deltaMs = (location->GetTimeSinceBoot() - request->GetLastLocation()->GetTimeSinceBoot()) / NANOS_PER_MILLI;
     if (deltaMs < (minTime * MILLI_PER_SEC - MAX_SA_SCHEDULING_JITTER_MS)) {
         LBSLOGE(REPORT_MANAGER,
-            "%{public}d timeInterval check fail, do not report location, current deltaMs = %{public}ld",
+            "%{public}d timeInterval check fail, deltaMs = %{public}ld",
             request->GetTokenId(), deltaMs);
         return false;
     }
@@ -392,7 +485,7 @@ bool ReportManager::ResultCheck(const std::unique_ptr<Location>& location,
     double deltaDis = CommonUtils::CalDistance(location->GetLatitude(), location->GetLongitude(),
         request->GetLastLocation()->GetLatitude(), request->GetLastLocation()->GetLongitude());
     if (deltaDis - distanceInterval < 0) {
-        LBSLOGE(REPORT_MANAGER, "%{public}d distanceInterval check fail, do not report location",
+        LBSLOGE(REPORT_MANAGER, "%{public}d distanceInterval check fail",
             request->GetTokenId());
         return false;
     }
@@ -401,6 +494,9 @@ bool ReportManager::ResultCheck(const std::unique_ptr<Location>& location,
 
 void ReportManager::UpdateCacheLocation(const std::unique_ptr<Location>& location, std::string abilityName)
 {
+    if (location->GetLocationSourceType() == SKIING_TYPE) {
+        return;
+    }
     if (abilityName == GNSS_ABILITY) {
         if (HookUtils::CheckGnssLocationValidity(location)) {
             UpdateCacheGnssLocation(*location);
@@ -432,6 +528,8 @@ void ReportManager::UpdateCacheGnssLocation(Location& location)
 
 void ReportManager::UpdateCacheNlpLocation(Location& location)
 {
+    LocatorRequiredDataManager::GetInstance()->UpdateLastMacs();
+    LocatorRequiredDataManager::GetInstance()->UpdateCellInfo();
     std::unique_lock<std::mutex> lock(cacheNlpLocationMutex_);
     if (location.GetLocationSourceType() == INDOOR_TYPE) {
         cacheNlpLocation_ = location;
@@ -468,6 +566,24 @@ std::shared_ptr<Location> ReportManager::GetCacheNlpLocation()
     return location;
 }
 
+std::unique_ptr<Location> ReportManager::GetLastLocation()
+{
+    int currentUserId = 0;
+    CommonUtils::GetCurrentUserId(currentUserId);
+    LBSLOGI(LOCATOR_STANDARD, "GetCacheLocation GetLastLocation currentUserId = %{public}d ", currentUserId);
+    std::unique_lock<std::mutex> lock(lastLocationMutex_);
+    auto iter = lastLocationsMap_.find(currentUserId);
+    if (iter == lastLocationsMap_.end()) {
+        return nullptr;
+    }
+    std::unique_ptr<Location> lastLocation = std::make_unique<Location>(*(iter->second));
+    if (CommonUtils::DoubleEqual(lastLocation->GetLatitude(), MIN_LATITUDE - 1)) {
+        return nullptr;
+    }
+    PoiInfoManager::GetInstance()->UpdateLocationPoiInfo(lastLocation);
+    return lastLocation;
+}
+
 std::unique_ptr<Location> ReportManager::GetLastLocationByUserId(int userId)
 {
     std::unique_lock<std::mutex> lock(lastLocationMutex_);
@@ -483,8 +599,12 @@ std::unique_ptr<Location> ReportManager::GetLastLocationByUserId(int userId)
     return lastLocation;
 }
 
-std::unique_ptr<Location> ReportManager::GetCacheLocation(const std::shared_ptr<Request>& request)
+std::unique_ptr<Location> ReportManager::GetCacheLocation(std::shared_ptr<Request>& request)
 {
+    if (request == nullptr) {
+        LBSLOGE(REPORT_MANAGER, "null request");
+        return nullptr;
+    }
     int64_t curTime = CommonUtils::GetCurrentTimeStamp();
     std::unique_ptr<Location> cacheLocation = nullptr;
     std::string packageName = request->GetPackageName();
@@ -501,8 +621,24 @@ std::unique_ptr<Location> ReportManager::GetCacheLocation(const std::shared_ptr<
         (curTime - cacheNlpLocation->GetTimeStamp() / MILLI_PER_SEC) <= cachedTime) {
         cacheLocation = std::make_unique<Location>(*cacheNlpLocation);
     }
+    if (cacheLocation == nullptr  &&
+        (request->GetRequestConfig() != nullptr && request->GetRequestConfig()->GetFixNumber() == 1) &&
+        LocatorRequiredDataManager::GetInstance()->IsSimilarWifi() && cacheNlpLocation != nullptr &&
+        !CommonUtils::DoubleEqual(cacheNlpLocation->GetLatitude(), MIN_LATITUDE - 1) &&
+        !LocatorRequiredDataManager::GetInstance()->IsCellIdChanged()) {
+        cacheLocation = std::make_unique<Location>(*cacheNlpLocation);
+        if (cacheLocation != nullptr) {
+            cacheLocation->SetTimeStamp(CommonUtils::GetCurrentTimeMilSec());
+            cacheLocation->SetTimeSinceBoot(CommonUtils::GetSinceBootTime());
+            LBSLOGI(REPORT_MANAGER, "cached location valid, report cached location to %{public}s",
+                request->GetPackageName().c_str());
+        } else {
+            LBSLOGE(REPORT_MANAGER, "null cacheLocation");
+        }
+    }
     std::unique_ptr<Location> finalLocation = GetPermittedLocation(request, cacheLocation);
     if (!ResultCheck(finalLocation, request)) {
+        LBSLOGE(REPORT_MANAGER, "ResultCheck failed");
         return nullptr;
     }
     UpdateLocationByRequest(request->GetTokenId(), request->GetTokenIdEx(), finalLocation);
@@ -526,17 +662,17 @@ void ReportManager::UpdateRandom()
 }
 
 std::unique_ptr<Location> ReportManager::ApproximatelyLocation(
-    const std::unique_ptr<Location>& location, const std::shared_ptr<Request>& request)
+    const std::unique_ptr<Location>& location, std::string bundleName)
 {
-    std::string bundleName = request->GetPackageName();
-    bool isNeedLocation = request->GetRequestConfig()->GetIsNeedLocation();
-    bool isNeedPoi = request->GetRequestConfig()->GetIsNeedPoi();
+    ApproximatelyLocationStruct approximateConfig;
+    approximateConfig.bundleName = bundleName;
+    GetApproximateConfig(approximateConfig);
     std::unique_ptr<Location> coarseLocation = std::make_unique<Location>(*location);
     double startLat = coarseLocation->GetLatitude();
     double startLon = coarseLocation->GetLongitude();
     double brg = offsetRandom_ * DIS_FROMLL_PARAMETER * M_PI; // 2PI
-    double dist = offsetRandom_ * (MAXIMUM_FUZZY_LOCATION_DISTANCE -
-        MINIMUM_FUZZY_LOCATION_DISTANCE) + MINIMUM_FUZZY_LOCATION_DISTANCE;
+    double dist = offsetRandom_ * (approximateConfig.maximumFuzzy -
+        approximateConfig.minimumFuzzy) + approximateConfig.minimumFuzzy;
     double perlat = (DIS_FROMLL_PARAMETER * M_PI * EARTH_RADIUS) / DEGREE_DOUBLE_PI; // the radian value of per degree
 
     double lat = startLat + (dist * sin(brg)) / perlat;
@@ -560,23 +696,26 @@ std::unique_ptr<Location> ReportManager::ApproximatelyLocation(
     } else {
         lon = std::round(lon * std::pow(10, 8)) / std::pow(10, 8); // 8 decimal
     }
-    coarseLocation->SetLatitude(lat);
-    coarseLocation->SetLongitude(lon);
-    coarseLocation->SetAccuracy(DEFAULT_APPROXIMATELY_ACCURACY); // approximately location acc
-    std::vector<std::string> emptyAdds;
-    coarseLocation->SetAdditions(emptyAdds, false);
-    PoiInfo emptyPoiInfo;
-    coarseLocation->SetPoiInfo(emptyPoiInfo);
-    coarseLocation->SetAdditionSize(0);
-    if (!isNeedLocation && isNeedPoi) {
-        auto locatorCallback = request->GetLocatorCallBack();
-        if (locatorCallback != nullptr) {
-            locatorCallback->OnErrorReport(LocationErrCode::ERRCODE_PERMISSION_DENIED);
-        } else {
-            LBSLOGI(REPORT_MANAGER, "null locatorCallback");
-        }
+    if (approximateConfig.needApproximate) {
+        coarseLocation->SetLatitude(lat);
+        coarseLocation->SetLongitude(lon);
+        coarseLocation->SetAccuracy(approximateConfig.fuzzyAcc); // approximately location acc
+        std::vector<std::string> emptyAdds;
+        coarseLocation->SetAdditions(emptyAdds, false);
+        PoiInfo emptyPoiInfo;
+        coarseLocation->SetPoiInfo(emptyPoiInfo);
+        coarseLocation->SetAdditionSize(0);
     }
     return coarseLocation;
+}
+
+void ReportManager::GetApproximateConfig(ApproximatelyLocationStruct &approximateConfig)
+{
+    approximateConfig.needApproximate = true;
+    approximateConfig.fuzzyAcc = DEFAULT_APPROXIMATELY_ACCURACY;
+    approximateConfig.maximumFuzzy = MAXIMUM_FUZZY_LOCATION_DISTANCE;
+    approximateConfig.minimumFuzzy = MINIMUM_FUZZY_LOCATION_DISTANCE;
+    HookUtils::ExecuteHookWhenApproximatelyLocation(approximateConfig);
 }
 
 bool ReportManager::IsRequestFuse(const std::shared_ptr<Request>& request)
@@ -594,6 +733,11 @@ bool ReportManager::IsRequestFuse(const std::shared_ptr<Request>& request)
         request->GetRequestConfig()->GetScenario() == LOCATION_SCENE_DAILY_LIFE_SERVICE ||
         request->GetRequestConfig()->GetScenario() == LOCATION_SCENE_LOW_POWER_CONSUMPTION ||
         request->GetRequestConfig()->GetScenario() == LOCATION_SCENE_NO_POWER_CONSUMPTION) {
+        return false;
+    }
+    if (request->GetRequestConfig()->GetSportsType() == SKIING &&
+        SkiingModeLocationSessionManager::GetInstance()->GetSkiingRunningMode()) {
+        LBSLOGI(REPORT_MANAGER, " skiing Available not request fuse");
         return false;
     }
     return true;
