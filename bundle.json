@@ -103,7 +103,6 @@
                 ],
                 "fwk_group": [
                     "//base/location/location/frameworks/native/locator_sdk:locator_sdk",
-                    "//base/location/location/frameworks/native/locator_sdk_lite:locator_sdk_lite",
                     "//base/location/location/frameworks/js/napi:geolocation",
                     "//base/location/location/frameworks/js/napi/fence_extension_ability:fenceextensionability_napi",
                     "//base/location/location/frameworks/js/napi/fence_extension_ability_context:fenceextensioncontext_napi",
@@ -136,15 +135,6 @@
                         ]
                     },
                     "name": "//base/location/location/frameworks/native/locator_sdk:locator_sdk"
-                },
-                {
-                    "header": {
-                        "header_base": "//base/location/location/interfaces/inner_api/include",
-                        "header_files": [
-                            "locator_impl_lite.h"
-                        ]
-                    },
-                    "name": "//base/location/location/frameworks/native/locator_sdk_lite:locator_sdk_lite"
                 },
                 {
                     "header": {
@@ -184,7 +174,6 @@
                 "//base/location/location/test/location_geofence:unittest",
                 "//base/location/location/test/location_gnss:unittest",
                 "//base/location/location/test/location_locator:unittest",
-                "//base/location/location/test/location_locator_lite:unittest",
                 "//base/location/location/test/location_manager:unittest",
                 "//base/location/location/test/location_network:unittest",
                 "//base/location/location/test/location_passive:unittest",
