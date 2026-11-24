@@ -2733,7 +2733,7 @@ void SetExecuteFuncForGetPostProcessingTrackContext(PostProcessingTrackAsyncCont
             LBSLOGE(LOCATOR_STANDARD, "GetPostProcessing context cast failed!");
             return;
         }
-        context->callbackHost_ =  
+        context->callbackHost_ =
             sptr<PostProcessingTrackCallbackNapi>(new PostProcessingTrackCallbackNapi());
         context->errCode = g_locatorClient->GetPostProcessingTrack(context->callbackHost_);
         if (context->errCode == ERRCODE_SUCCESS) {

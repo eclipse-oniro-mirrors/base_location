@@ -27,6 +27,13 @@
 namespace OHOS {
 namespace Location {
 static constexpr int MAX_BUF_LEN = 512;
+constexpr uint32_t MAX_POLYGON_POINTS_COUNT = 10;
+constexpr uint32_t MIN_POLYGON_POINTS_COUNT = 3;
+const uint32_t MAX_GNSS_FENCES_COUNT = 30;
+constexpr uint32_t MAX_WIFI_FEATURES_COUNT = 150;
+const uint32_t MAX_CELL_INFOS_COUNT = 1000;
+const uint32_t MAX_CELL_FENCES_COUNT = 30;
+const uint32_t MAX_WIFI_FENCES_COUNT = 30;
 
 bool ParsePoint(napi_env env, napi_value object, FusionFencePoint& point)
 {
@@ -132,8 +139,6 @@ static bool ParsePolygonPoints(napi_env env, napi_value polygonArray, std::vecto
     if (!ValidatePolygonArrayLength(env, polygonArray, arrayLen)) {
         return false;
     }
-    constexpr uint32_t MAX_POLYGON_POINTS_COUNT = 10;
-    constexpr uint32_t MIN_POLYGON_POINTS_COUNT = 3;
     if (arrayLen > MAX_POLYGON_POINTS_COUNT) {
         LBSLOGI(FUSION_FENCE, "polygon array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
             arrayLen, MAX_POLYGON_POINTS_COUNT, MAX_POLYGON_POINTS_COUNT);
@@ -337,7 +342,6 @@ static bool ParseWifiFeatures(napi_env env, napi_value featuresArray, std::vecto
     if (!ValidateWifiFeaturesArray(env, featuresArray, arrayLen)) {
         return false;
     }
-    constexpr uint32_t MAX_WIFI_FEATURES_COUNT = 150;
     if (arrayLen > MAX_WIFI_FEATURES_COUNT) {
         LBSLOGI(FUSION_FENCE, "wifiFeatures array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
             arrayLen, MAX_WIFI_FEATURES_COUNT, MAX_WIFI_FEATURES_COUNT);
@@ -417,7 +421,6 @@ static bool ParseCellInfos(napi_env env, napi_value cellInfosArray, std::vector<
         LBSLOGE(FUSION_FENCE, "get array length failed");
         return false;
     }
-    const uint32_t MAX_CELL_INFOS_COUNT = 1000;
     if (arrayLen > MAX_CELL_INFOS_COUNT) {
         LBSLOGI(FUSION_FENCE, "cellInfos array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
             arrayLen, MAX_CELL_INFOS_COUNT, MAX_CELL_INFOS_COUNT);
@@ -484,7 +487,6 @@ static bool ParseGnssFencesArray(
         LBSLOGE(FUSION_FENCE, "get array length failed");
         return false;
     }
-    const uint32_t MAX_GNSS_FENCES_COUNT = 30;
     if (arrayLen > MAX_GNSS_FENCES_COUNT) {
         LBSLOGI(FUSION_FENCE, "gnssFences array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
             arrayLen, MAX_GNSS_FENCES_COUNT, MAX_GNSS_FENCES_COUNT);
@@ -524,7 +526,6 @@ static bool ParseCellFencesArray(
         LBSLOGE(FUSION_FENCE, "get array length failed");
         return false;
     }
-    const uint32_t MAX_CELL_FENCES_COUNT = 30;
     if (arrayLen > MAX_CELL_FENCES_COUNT) {
         LBSLOGI(FUSION_FENCE, "cellFences array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
             arrayLen, MAX_CELL_FENCES_COUNT, MAX_CELL_FENCES_COUNT);
@@ -565,7 +566,6 @@ static bool ParseWifiFencesArray(
         LBSLOGE(FUSION_FENCE, "get array length failed");
         return false;
     }
-    const uint32_t MAX_WIFI_FENCES_COUNT = 30;
     if (arrayLen > MAX_WIFI_FENCES_COUNT) {
         LBSLOGI(FUSION_FENCE, "wifiFences array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
             arrayLen, MAX_WIFI_FENCES_COUNT, MAX_WIFI_FENCES_COUNT);

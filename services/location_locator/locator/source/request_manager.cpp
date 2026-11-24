@@ -66,6 +66,7 @@ const int MAX_LOCATION_ERROR_CALLBACK_NUM = 1000;
 const int HANDLE_GNSS_REQUEST_DELAY = 2;
 const uint32_t REQUEST_DEFAULT_TIMEOUT_SECOUND = 5 * 60;
 const int INVALID_REQUESTS_SIZE = 20;
+constexpr int32_t APPLY_GNSS_REQUEST_DELAY_TIME = 2;
 
 RequestManager* RequestManager::GetInstance()
 {
@@ -467,12 +468,12 @@ void RequestManager::HandleRequest(std::string abilityName, std::list<std::share
     }
     LBSLOGD(REQUEST_MANAGER, "detect %{public}s ability requests(size:%{public}s) work record:%{public}s",
         abilityName.c_str(), std::to_string(list.size()).c_str(), workRecord->ToString().c_str());
-   if (abilityName == GNSS_ABILITY && !list.empty()) {
+    if (abilityName == GNSS_ABILITY && !list.empty()) {
         auto firstRequest = list.back();
         if (IsGnssDelayEligible(firstRequest, list.size())) {
             LBSLOGI(REQUEST_MANAGER, "condition matched, delay gnss 2s");
             HandleGnssRequestHaEvent();
-            LocatorAbility::GetInstance()->ApplyRequests(2);
+            LocatorAbility::GetInstance()->ApplyRequests(APPLY_GNSS_REQUEST_DELAY_TIME);
             return;
         }
     }

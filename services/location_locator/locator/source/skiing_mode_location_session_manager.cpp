@@ -145,10 +145,10 @@ bool SkiingModeLocationSessionManager::GetSkiingRunningMode()
 
 std::vector<std::pair<int64_t, int64_t>> SkiingModeLocationSessionManager::GetAvailableTrajectoryRanges(
     std::string packageName, int32_t uid)
-{    
+{
     std::lock_guard<std::mutex> lock(mutex_);
     
-    LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges packageName=%{public}s, uid=%{public}d", 
+    LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges packageName=%{public}s, uid=%{public}d",
         packageName.c_str(), uid);
     
     std::vector<std::pair<int64_t, int64_t>> ranges;
@@ -201,7 +201,8 @@ std::vector<std::pair<int64_t, int64_t>> SkiingModeLocationSessionManager::GetAv
 }
 
 void SkiingModeLocationSessionManager::UpdateLastTrajectoryTime(
-    std::string packageName, int32_t uid, int64_t lastTime) {
+    std::string packageName, int32_t uid, int64_t lastTime)
+{
     if (lastTime == -1) {
         LBSLOGI(SKIING_SESSION_MANAGER, "no need to Update LastTrajectoryTime");
         return;
@@ -214,7 +215,8 @@ void SkiingModeLocationSessionManager::UpdateLastTrajectoryTime(
 }
 
 int64_t SkiingModeLocationSessionManager::GetLastTrajectoryTime(
-    std::string packageName, int32_t uid) {
+    std::string packageName, int32_t uid)
+{
     auto key = std::make_pair(packageName, uid);
     auto it = lastReportedTime_.find(key);
     if (it != lastReportedTime_.end()) {
@@ -223,7 +225,8 @@ int64_t SkiingModeLocationSessionManager::GetLastTrajectoryTime(
     return -1;
 }
 
-void SkiingModeLocationSessionManager::MergeRanges(std::vector<std::pair<int64_t, int64_t>>& ranges) {
+void SkiingModeLocationSessionManager::MergeRanges(std::vector<std::pair<int64_t, int64_t>>& ranges)
+{
     if (ranges.size() <= 1) {
         return;
     }
@@ -246,7 +249,7 @@ void SkiingModeLocationSessionManager::ClearInactiveSessions()
     int64_t currentTime = CommonUtils::GetCurrentTimeMilSec();
     std::unique_lock<std::mutex> lock(mutex_);
     
-    for (auto it = completedSessions_.begin(); it != completedSessions_.end(); ) {
+    for (auto it = completedSessions_.begin(); it != completedSessions_.end();) {
         if (currentTime - it->endTime > INACTIVE_THRESHOLD_MS) {
             LBSLOGI(SKIING_SESSION_MANAGER, "ClearInactiveSessions remove inactive session: pkg=%{public}s, "
                 "startTime=%{public}ld, endTime=%{public}ld",

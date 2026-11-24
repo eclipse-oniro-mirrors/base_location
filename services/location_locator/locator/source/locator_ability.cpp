@@ -605,7 +605,7 @@ ErrCode LocatorAbility::IsLocationPrivacyConfirmed(int32_t type, bool& state)
         return LOCATION_ERRCODE_SYSTEM_PERMISSION_DENIED;
     }
     int userId = CommonUtils::GetUserIdByUid(identity.GetUid());
- 	return LocationConfigManager::GetInstance()->GetPrivacyTypeStateForUser(type, state, userId);
+    return LocationConfigManager::GetInstance()->GetPrivacyTypeStateForUser(type, state, userId);
 }
 
 ErrCode LocatorAbility::SetLocationPrivacyConfirmStatus(int32_t type, bool isConfirmed)
@@ -624,7 +624,7 @@ ErrCode LocatorAbility::SetLocationPrivacyConfirmStatus(int32_t type, bool isCon
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     int userId = CommonUtils::GetUserIdByUid(identity.GetUid());
- 	return LocationConfigManager::GetInstance()->SetPrivacyTypeStateForUser(type, isConfirmed, userId);
+    return LocationConfigManager::GetInstance()->SetPrivacyTypeStateForUser(type, isConfirmed, userId);
 }
 
 #ifdef FEATURE_GNSS_SUPPORT
@@ -1468,7 +1468,7 @@ ErrCode LocatorAbility::EnableLocationMock()
     if (!IsDeveloperObserverReg()) {
         RegisterDeveloperModeObserver();
     }
-	SendLocationMockNotification();
+    SendLocationMockNotification();
 
     int timeInterval = 0;
     std::vector<std::shared_ptr<Location>> location;
@@ -1491,7 +1491,7 @@ ErrCode LocatorAbility::DisableLocationMock()
         LBSLOGE(LOCATOR, "CheckMockLocationPermission return false, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-	CancelNotification();
+    CancelNotification();
     int timeInterval = 0;
     std::vector<std::shared_ptr<Location>> location;
     return ProcessLocationMockMsg(timeInterval, location,
@@ -1504,7 +1504,8 @@ void LocatorAbility::CancelNotification()
     LBSLOGD(LOCATOR, "CancelNotification: %{public}d", static_cast<int32_t>(code));
 }
 
-bool LocatorAbility::CheckMockLocationValidity(const std::shared_ptr<Request>& request) {
+bool LocatorAbility::CheckMockLocationValidity(const std::shared_ptr<Request>& request)
+{
     auto locatorAbility = LocatorAbility::GetInstance();
     auto packageName = request->GetPackageName();
     bool ret = BundleMgrHelper::CheckAppDebug(packageName);

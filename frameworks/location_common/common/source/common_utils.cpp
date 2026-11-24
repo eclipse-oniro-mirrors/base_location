@@ -167,7 +167,7 @@ bool CommonUtils::GetActiveUserIds(std::vector<int>& activeIds)
     }
     for (auto &account : accounts) {
         LBSLOGD(COMMON_UTILS, "GetActiveUserIds localId:%{public}d", account.localId);
-        activeIds.push_back(account.localId); 
+        activeIds.push_back(account.localId);
     }
     return true;
 }
@@ -556,7 +556,7 @@ bool CommonUtils::IsValidForStoull(const std::string input, size_t size)
 
 bool CommonUtils::IsAppBelongCurrentAccount(AppIdentity &identity)
 {
-    std:: vector<int> activeIds;
+    std::vector<int> activeIds;
     if (!CommonUtils::GetActiveUserIds(activeIds)) {
         LBSLOGE(COMMON_UTILS, "Fail to GetCurrentUserId.");
     }

@@ -52,7 +52,8 @@ struct LocationSession {
     int64_t startTime;
     int64_t endTime;
 
-    bool operator<(const LocationSession& other) const {
+    bool operator<(const LocationSession& other) const
+    {
         if (callbackInfo < other.callbackInfo) return true;
         if (other.callbackInfo < callbackInfo) return false;
         if (startTime != other.startTime) return startTime < other.startTime;

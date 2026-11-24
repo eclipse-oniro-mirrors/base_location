@@ -583,7 +583,7 @@ void LocatorRequiredDataManager::ReportMatchData(const std::vector<std::shared_p
             matchingWlanInfos.push_back(info);
         }
     }
-    std::sort(matchingWlanInfos.begin(), matchingWlanInfos.end(), 
+    std::sort(matchingWlanInfos.begin(), matchingWlanInfos.end(),
         [](const MatchingWlanInfo& a, const MatchingWlanInfo& b) {
             return a.GetRssi() > b.GetRssi();
         });

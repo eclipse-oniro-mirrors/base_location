@@ -67,7 +67,8 @@ void LocatorEventSubscriber::OnReceiveEvent(const OHOS::EventFwk::CommonEventDat
     }
 }
 
-void LocatorEventSubscriber::handleLocationPrivacyEvent(bool accept, std::string data) {
+void LocatorEventSubscriber::handleLocationPrivacyEvent(bool accept, std::string data)
+{
     int32_t displayId = 0;
     if (!CommonUtils::ConvertStringToDigit(data, displayId)) {
         LBSLOGE(LOCATOR_EVENT, "ConvertStringToDigit error data=%{public}s", data.c_str());
