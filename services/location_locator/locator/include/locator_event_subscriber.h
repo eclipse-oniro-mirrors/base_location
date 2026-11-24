@@ -29,6 +29,9 @@ public:
     explicit LocatorEventSubscriber(const OHOS::EventFwk::CommonEventSubscribeInfo &info);
     ~LocatorEventSubscriber() override;
     void OnReceiveEvent(const OHOS::EventFwk::CommonEventData &event) override;
+
+private:
+    void handleLocationPrivacyEvent(bool accept, std::string data);
 };
 } // namespace Location
 } // namespace OHOS

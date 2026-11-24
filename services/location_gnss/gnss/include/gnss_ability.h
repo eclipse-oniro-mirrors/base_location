@@ -25,6 +25,7 @@
 #include <v3_0/igeofence_interface.h>
 #endif
 #ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+#include <v2_1/ia_gnss_interface.h>
 #include <v2_0/ia_gnss_interface.h>
 #endif
 
@@ -57,6 +58,11 @@
 #include "net_specifier.h"
 #endif
 
+#ifdef TEL_CORE_SERVICE_ENABLE
+#include "core_service_client.h"
+#include "cell_information.h"
+#endif
+
 namespace OHOS {
 namespace Location {
 #ifdef __aarch64__
@@ -85,12 +91,18 @@ using HDI::Location::Agnss::V2_0::IAGnssInterface;
 using HDI::Location::Agnss::V2_0::IAGnssCallback;
 using HDI::Location::Agnss::V2_0::AGNSS_TYPE_SUPL;
 using HDI::Location::Agnss::V2_0::AGnssServerInfo;
+using HDI::Location::Agnss::V2_0::AGnssRefInfo;
+using HDI::Location::Agnss::V2_1::AGnssReferenceInfo;
 #endif
 #ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
 using HDI::Location::Geofence::V2_0::IGeofenceInterface;
 using HDI::Location::Geofence::V2_0::IGeofenceCallback;
 using HDI::Location::Geofence::V2_0::GeofenceEvent;
 using HDI::Location::Geofence::V2_0::GeofenceInfo;
+#endif
+
+#ifdef TEL_CORE_SERVICE_ENABLE
+using OHOS::Telephony::CellInformation;
 #endif
 
 enum class GnssAbilityInterfaceCode {
@@ -236,7 +248,8 @@ public:
     void SetSetId(const SubscriberSetId& id);
     void SetSetIdImpl(const SubscriberSetId &id);
     void SetRefInfo(const AGnssRefInfo& refInfo);
-    void SetRefInfoImpl(const AGnssRefInfo &refInfo);
+    void SetRefInfoImpl(AGnssRefInfo &refInfo);
+    void SetSuplDnsResult(std::string ipAddr);
 #endif
     void SendConnectHdiEvent();
     void ReConnectHdiImpl();
@@ -269,7 +282,6 @@ public:
     LocationErrCode SendNetworkLocation(const std::unique_ptr<Location>& location) override;
     LocationErrCode InjectLocation();
     LocationErrCode InjectTime();
-    void InitGeofenceId(int32_t fenceId);
     LocationErrCode UpdateNtpTime(int64_t ntpTime, int64_t elapsedTime);
     size_t GetFenceWantAgentMapSize();
     void PreRestoreGeofenceRequest();
@@ -283,6 +295,7 @@ public:
     void ReportFailedOperationResult(std::shared_ptr<GeofenceRequest> &request, GnssGeofenceOperateType type,
         LocationErrCode code);
     GnssGeofenceOperateResult DealOperationResult(LocationErrCode code);
+    void InitGeofenceId(int32_t fenceId);
     LocationErrCode GetActiveGeoFences(std::string bundleName,
         std::map<int, std::shared_ptr<Geofence>>& fenceMap) override;
     void SetGnssHandlerQos();
@@ -321,6 +334,25 @@ private:
     bool ConnectGnssHdi();
     int64_t GetReportingPeriodSecParam();
     bool GetWakeUpCacheQueueFullParam();
+
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+#ifdef TEL_CORE_SERVICE_ENABLE
+    void JudgmentDataGsm(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem);
+    void JudgmentDataUmts(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem);
+    void JudgmentDataLte(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem);
+    void JudgmentDataNr(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem);
+ 
+    void JudgmentDataGsm(AGnssReferenceInfo& refInfo, sptr<CellInformation> infoItem);
+    void JudgmentDataUmts(AGnssReferenceInfo& refInfo, sptr<CellInformation> infoItem);
+    void JudgmentDataLte(AGnssReferenceInfo& refInfo, sptr<CellInformation> infoItem);
+    void JudgmentDataNr(AGnssReferenceInfo& refInfo, sptr<CellInformation> infoItem);
+#endif
+    __attribute__((no_sanitize("cfi"))) void GetWiFiRefInfo(AGnssRefInfo& refInfo);
+    void GetCellRefInfo(AGnssRefInfo& refInfo);
+ 
+    __attribute__((no_sanitize("cfi"))) void GetWiFiRefInfo(AGnssReferenceInfo& refInfo);
+    void GetCellRefInfo(AGnssReferenceInfo& refInfo);
+#endif
 
 #ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
     bool ConnectAgnssHdi();
@@ -369,7 +401,6 @@ private:
     int32_t fenceId_;
     ffrt::mutex fenceIdMutex_;
     ffrt::mutex gnssGeofenceRequestListMutex_;
-    ffrt::mutex notificationMapMutex_;
     ffrt::mutex fenceWantAgentMapMutex_;
     std::vector<std::shared_ptr<GeofenceRequest>> gnssGeofenceRequestList_;
     std::map<std::string, int> gnssGeofenceRequestCountMap_;

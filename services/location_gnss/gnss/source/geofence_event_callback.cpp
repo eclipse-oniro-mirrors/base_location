@@ -48,7 +48,7 @@ int32_t GeofenceEventCallbackV3::ReportGeofenceAvailability(bool isAvailable)
 {
     return 0;
 }
- 
+
 int32_t GeofenceEventCallbackV3::ReportGeofenceEvent(int32_t fenceIndex,
     const HDI::Location::Geofence::V3_0::LocationInfo& location, int event, int64_t timestamp)
 {
@@ -57,7 +57,7 @@ int32_t GeofenceEventCallbackV3::ReportGeofenceEvent(int32_t fenceIndex,
     gnssAbility->ReportGeofenceEvent(fenceIndex, event);
     return 0;
 }
- 
+
 int32_t GeofenceEventCallbackV3::ReportGeofenceOperateResult(
     int32_t fenceIndex, int type, int result)
 {

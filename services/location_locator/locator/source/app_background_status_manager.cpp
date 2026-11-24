@@ -31,13 +31,10 @@
 #include "background_task_mgr_helper.h"
 #endif
 
-#ifdef FMSKIT_NATIVE_SUPPORT
-#include "form_mgr.h"
-#endif
-
 namespace OHOS {
 namespace Location {
 const int FOREGROUPAPP_STATUS = 2;
+const uint32_t FORM_MGR_HAS_FORM_VISIBLE_WITH_TOKENID = 3067;
 std::mutex AppBackgroundStatusManager::foregroundAppMutex_;
 AppBackgroundStatusManager* AppBackgroundStatusManager::GetInstance()
 {
@@ -137,7 +134,23 @@ bool AppBackgroundStatusManager::IsAppHasFormVisible(uint32_t tokenId, uint64_t 
         return ret;
     }
 #ifdef FMSKIT_NATIVE_SUPPORT
-    ret = OHOS::AppExecFwk::FormMgr::GetInstance().HasFormVisible(tokenId);
+    sptr<IRemoteObject> remote =
+        CommonUtils::GetRemoteObject(FORM_MGR_SERVICE_ID, CommonUtils::InitDeviceId());
+    if (remote == nullptr) {
+        LBSLOGE(LOCATOR_BACKGROUND_PROXY, "%{public}s get remote sa failed", __func__);
+        return false;
+    }
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    data.WriteInterfaceToken(u"ohos.appexecfwk.FormMgr");
+    data.WriteUint32(tokenId);
+    int error = remote->SendRequest(FORM_MGR_HAS_FORM_VISIBLE_WITH_TOKENID, data, reply, option);
+    if (error != ERR_OK) {
+        LBSLOGE(LOCATOR_BACKGROUND_PROXY, "SendRequest to form service failed. error = %{public}d", error);
+        return false;
+    }
+    ret = reply.ReadBool();
 #endif
     return ret;
 }

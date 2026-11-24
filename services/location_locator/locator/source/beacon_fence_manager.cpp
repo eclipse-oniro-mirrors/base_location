@@ -134,6 +134,9 @@ bool BeaconFenceManager::IsBeaconFenceRequestExists(const std::shared_ptr<Beacon
 {
     for (auto iter = beaconFenceRequestMap_.begin(); iter != beaconFenceRequestMap_.end(); iter++) {
         auto request = iter->first;
+        if (request == nullptr) {
+            return false;
+        }
         if (CompareUUID(request->GetServiceUuid(), beaconFenceRequest->GetServiceUuid()) &&
             request->GetBundleName().compare(beaconFenceRequest->GetBundleName()) == 0) {
             return true;
@@ -362,6 +365,17 @@ void BeaconFenceManager::TransitionStatusChange(std::shared_ptr<BeaconFenceReque
         RemoveBeaconFence(beacon, beaconFenceRequest->GetBundleName());
         return;
     }
+    if (AppBackgroundStatusManager::GetInstance()->IsAppBackground(identity.GetUid(), identity.GetBundleName())) {
+        if (!PermissionManager::CheckBackgroundPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
+            LBSLOGE(BEACON_FENCE_MANAGER, "CheckBackgroundPermission failed");
+            return;
+        }
+    }
+    if (!PermissionManager::CheckLocationPermission(identity.GetTokenId(), identity.GetFirstTokenId()) ||
+        !PermissionManager::CheckApproximatelyPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
+        LBSLOGE(BEACON_FENCE_MANAGER, "%{public}d CheckLocationPermission failed", identity.GetTokenId());
+        return;
+    }
     ReportByCallback(beaconFenceRequest, event, identity);
     ReportByFenceExtension(beaconFenceRequest, event, identity);
 }
@@ -372,13 +386,6 @@ void BeaconFenceManager::ReportByCallback(std::shared_ptr<BeaconFenceRequest> be
     if (beaconFenceRequest == nullptr) {
         LBSLOGE(BEACON_FENCE_MANAGER, "invalid beaconFenceRequest");
         return;
-    }
-    // 是否后台
-    if (AppBackgroundStatusManager::GetInstance()->IsAppBackground(identity.GetUid(), identity.GetBundleName())) {
-        if (!PermissionManager::CheckBackgroundPermission(identity.GetTokenId(), identity.GetFirstTokenId())) {
-            LBSLOGE(BEACON_FENCE_MANAGER, "CheckBackgroundPermission failed");
-            return;
-        }
     }
     std::shared_ptr<BeaconFence> beacon = beaconFenceRequest->GetBeaconFence();
     std::string fenceId = beaconFenceRequest->GetFenceId();
@@ -418,9 +425,9 @@ void BeaconFenceManager::ReportByFenceExtension(std::shared_ptr<BeaconFenceReque
     // 拉起fenceExtension
     if (!beaconFenceRequest->GetFenceExtensionAbilityName().empty() &&
         BundleMgrHelper::CheckFenceExtensionAbilityType(
-            beaconFenceRequest->GetBundleName(), beaconFenceRequest->GetFenceExtensionAbilityName())) {
-            HookUtils::ExecuteHookWhenReportBeaconFenceOperateResult(fenceId, static_cast<int>(event),
-                beaconFenceRequest->GetFenceExtensionAbilityName(), beaconFenceRequest->GetBundleName());
+        beaconFenceRequest->GetBundleName(), beaconFenceRequest->GetFenceExtensionAbilityName())) {
+        HookUtils::ExecuteHookWhenReportBeaconFenceOperateResult(fenceId, static_cast<int>(event),
+            beaconFenceRequest->GetFenceExtensionAbilityName(), beaconFenceRequest->GetBundleName());
     }
 }
 

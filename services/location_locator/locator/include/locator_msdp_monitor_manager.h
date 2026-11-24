@@ -36,6 +36,8 @@ public:
     void UpdateStillMovementState(bool stillState);
     bool GetStillMovementState();
     uint64_t GetEnterStillTime();
+    void SetInVehicleStatus(bool inVehicleStatus);
+    bool GetInVehicleStatus();
 
     std::atomic_bool isDeviceStillState_;
     std::atomic_uint64_t enterStillTime_; // utc time millsec
@@ -43,8 +45,10 @@ public:
 private:
     void Init();
     sptr<DeviceMovementCallback> deviceMovementCallback_;
+    sptr<DeviceMovementCallback> motionStatusCallback_;
     std::mutex deviceMovementEventMutex;
     sptr<ISystemAbilityStatusChange> saStatusListener_;
+    std::atomic<bool> inVehicleStatus_;
 };
 
 class MsdpMotionServiceStatusChange : public SystemAbilityStatusChangeStub {

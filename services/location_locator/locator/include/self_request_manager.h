@@ -25,6 +25,14 @@
 #include "i_locator_callback.h"
 #include "request.h"
 #include "iremote_stub.h"
+#include "app_identity.h"
+#include "request_config.h"
+#include "district_info_request.h"
+#include "district_info.h"
+#include "location.h"
+#include "iremote_object.h"
+#include "i_district_info_callback.h"
+#include "constant_definition.h"
 
 namespace OHOS {
 namespace Location {
@@ -52,6 +60,10 @@ public:
     void StopSelfRequest();
     void ProcessStartSelfRequestEvent(const std::shared_ptr<Request>& request);
     void ProcessStopSelfRequestEvent();
+    void SetGeocodeRequest(std::shared_ptr<Request> request, const AppIdentity& identity,
+        std::shared_ptr<DistrictInfoRequest> districtRequest, const sptr<IRemoteObject>& callback);
+    LocationErrCode ReverseGeocodeForDistrict(
+        const Location& location, const DistrictInfoRequest& request, DistrictInfo& info);
     class mLocatorCallback : public IRemoteStub<ILocatorCallback> {
     public:
         void OnLocationReport(const std::unique_ptr<Location>& location);
@@ -64,6 +76,10 @@ public:
     std::shared_ptr<Request> request_;
     static std::mutex locatorMutex_;
     std::shared_ptr<SelfRequestManagerHandler> selfRequestManagerHandler_;
+    std::shared_ptr<Request> geocodeRequest_;
+    AppIdentity geocodeIdentity_;
+    std::shared_ptr<DistrictInfoRequest> geocodeDistrictRequest_;
+    sptr<IRemoteObject> districtCallback_;
 };
 } // namespace Location
 } // namespace OHOS

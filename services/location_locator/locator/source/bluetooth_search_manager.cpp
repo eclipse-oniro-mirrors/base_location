@@ -99,13 +99,10 @@ bool BluetoothSearchManager::MatchFilter(const BluetoothScanResult& result,
             break;
             }
         }
-        if (!found) {
-            return false;
-        }
+        return found;
     } else {
         return false;
     }
-    return true;
 }
 
 void BluetoothSearchManager::StartBluetoothSearch(sptr<IBluetoothScanResultCallback> callback,

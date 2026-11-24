@@ -22,12 +22,18 @@
 #include <map>
 
 #include "i_locator_callback.h"
+#include "hook_utils.h"
 #include "location.h"
 #include "request.h"
 #include <mutex>
 
 namespace OHOS {
 namespace Location {
+
+struct ReportRequestInfo {
+    std::shared_ptr<Request> request;
+    std::unique_ptr<Location> location;
+};
 
 class ReportManager {
 public:
@@ -37,8 +43,9 @@ public:
     bool OnReportLocation(const std::unique_ptr<Location>& location, std::string abilityName);
     bool ResultCheck(const std::unique_ptr<Location>& location, const std::shared_ptr<Request>& request);
     void UpdateCacheLocation(const std::unique_ptr<Location>& location, std::string abilityName);
+    std::unique_ptr<Location> GetLastLocation();
     std::unique_ptr<Location> GetLastLocationByUserId(int userId);
-    std::unique_ptr<Location> GetCacheLocation(const std::shared_ptr<Request>& request);
+    std::unique_ptr<Location> GetCacheLocation(std::shared_ptr<Request>& request);
     std::unique_ptr<Location> GetPermittedLocation(const std::shared_ptr<Request>& request,
         const std::unique_ptr<Location>& location);
     void UpdateRandom();
@@ -60,11 +67,25 @@ private:
     std::mutex cacheGnssLocationMutex_;
     std::mutex cacheNlpLocationMutex_;
     std::atomic<int64_t> lastResetRecordTime_;
+    std::mutex lastMacsMutex_;
+    std::vector<std::string> lastMacs_;
     std::unique_ptr<Location> ApproximatelyLocation(const std::unique_ptr<Location>& location,
-        const std::shared_ptr<Request>& request);
-    bool ProcessRequestForReport(std::shared_ptr<Request>& request,
+        std::string bundleName);
+    bool ProcessSkiingRequestForReport(std::shared_ptr<Request>& request,
         std::unique_ptr<std::list<std::shared_ptr<Request>>>& deadRequests,
         const std::unique_ptr<Location>& location, std::string abilityName);
+    void CollectReportableRequests(const std::string& abilityName,
+        std::list<std::shared_ptr<Request>>& requestList,
+        const std::unique_ptr<Location>& location,
+        std::list<std::shared_ptr<Request>>& deadRequests,
+        std::list<ReportRequestInfo>& needReportRequests);
+    void CollectCachedLocationRequests(std::list<std::shared_ptr<Request>>& requestList,
+        std::list<std::shared_ptr<Request>>& deadRequests,
+        std::list<std::shared_ptr<Request>>& needReportRequests);
+    bool ProcessRequestForReport(std::shared_ptr<Request>& request,
+        std::list<std::shared_ptr<Request>>& deadRequests,
+        const std::unique_ptr<Location>& location, std::string abilityName,
+        std::list<ReportRequestInfo>& needReportRequests);
     bool ReportLocationByCallback(std::shared_ptr<Request>& request,
         const std::unique_ptr<Location>& finalLocation);
     void WriteNetWorkReportEvent(std::string abilityName, const std::shared_ptr<Request>& request,
@@ -73,15 +94,17 @@ private:
         std::unique_ptr<Location>& location, std::string abilityName);
     std::unique_ptr<Location> ExecuteLocationProcess(const std::shared_ptr<Request>& request,
         const std::unique_ptr<Location>& location);
+    bool SkiReportCheck(int32_t requestSportType, int32_t sourceType);
     void UpdateLastLocation(const std::unique_ptr<Location>& location);
     void LocationReportDelayTimeCheck(const std::unique_ptr<Location>& location,
         const std::shared_ptr<Request>& request);
-    bool NeedUpdateTimeStamp(std::unique_ptr<Location>& fuseLocation, const std::shared_ptr<Request>& request);
     void UpdateCacheGnssLocation(Location& location);
     void UpdateCacheNlpLocation(Location& location);
     std::shared_ptr<Location> GetCacheGnssLocation();
     std::shared_ptr<Location> GetCacheNlpLocation();
+    bool NeedUpdateTimeStamp(std::unique_ptr<Location>& fuseLocation, const std::shared_ptr<Request>& request);
     bool CheckIfGnssAbnormal(const std::unique_ptr<Location>& location);
+    void GetApproximateConfig(ApproximatelyLocationStruct &approximateConfig);
 };
 } // namespace OHOS
 } // namespace Location

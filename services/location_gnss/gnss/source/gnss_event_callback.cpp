@@ -75,7 +75,6 @@ int32_t GnssEventCallback::ReportLocation(const LocationInfo& location)
     locationNew->SetLocationSourceType(LocationSourceType::GNSS_TYPE);
     locationNew->SetFieldValidity(location.fieldValidity);
     if (gnssAbility->IsMockEnabled()) {
-        LBSLOGE(GNSS, "location mock is enabled, do not report gnss location!");
         IPCSkeleton::SetCallingIdentity(identity);
         return ERR_OK;
     }
@@ -208,8 +207,8 @@ void GnssEventCallback::SendDummySvInfo()
 void GnssEventCallback::ReportDummySv(const std::unique_ptr<SatelliteStatus> &sv)
 {
     auto gnssAbility = GnssAbility::GetInstance();
-    if (sv == nullptr) {
-        LBSLOGE(GNSS, "%{public}s sv is nullptr.", __func__);
+    if (gnssAbility == nullptr || sv == nullptr) {
+        LBSLOGE(GNSS, "%{public}s gnss ability or sv is nullptr.", __func__);
         return;
     }
     gnssAbility->ReportSv(sv);
@@ -302,8 +301,10 @@ int32_t GnssEventCallback::ReportCachedLocation(const std::vector<LocationInfo>&
         location->SetFieldValidity(gnssLocation.fieldValidity);
         gnssLocationsNew.push_back(std::move(location));
     }
-    gnssAbility->ReportCachedLocation(gnssLocationsNew);
-    IPCSkeleton::SetCallingIdentity(identity);
+    if (!gnssAbility->IsMockEnabled()) {
+        gnssAbility->ReportCachedLocation(gnssLocationsNew);
+        IPCSkeleton::SetCallingIdentity(identity);
+    }
     return ERR_OK;
 }
 

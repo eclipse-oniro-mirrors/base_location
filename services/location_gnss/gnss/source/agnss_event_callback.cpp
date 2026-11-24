@@ -14,6 +14,7 @@
  */
 
 #ifdef FEATURE_GNSS_SUPPORT
+#include "agnss_ni_manager.h"
 #ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
 #include "agnss_event_callback.h"
 
@@ -30,10 +31,6 @@
 #include "gnss_ability.h"
 #include "location_log.h"
 #include "securec.h"
-
-#ifdef WIFI_ENABLE
-#include "wifi_scan.h"
-#endif
 
 namespace OHOS {
 namespace Location {
@@ -58,88 +55,18 @@ int32_t AGnssEventCallback::RequestSubscriberSetId(SubscriberSetIdType type)
     setId.type = HDI::Location::Agnss::V2_0::AGNSS_SETID_TYPE_IMSI;
     setId.id = imsi;
     auto gnssAbility = GnssAbility::GetInstance();
+    if (gnssAbility == nullptr) {
+        LBSLOGE(GNSS, "RequestSubscriberSetId: gnss ability is nullptr");
+        return ERR_OK;
+    }
     gnssAbility->SetSetId(setId);
     return ERR_OK;
-}
-
-__attribute__((no_sanitize("cfi"))) void AGnssEventCallback::GetWiFiRefInfo(AGnssRefInfo& refInfo)
-{
-#ifdef WIFI_ENABLE
-    std::vector<Wifi::WifiScanInfo> wifiScanInfo;
-    std::shared_ptr<Wifi::WifiScan> ptrWifiScan = Wifi::WifiScan::GetInstance(WIFI_SCAN_ABILITY_ID);
-    if (ptrWifiScan == nullptr) {
-        LBSLOGE(GNSS, "%{public}s WifiScan get instance failed", __func__);
-        return;
-    }
-    int ret = ptrWifiScan->GetScanInfoList(wifiScanInfo);
-    if (ret != Wifi::WIFI_OPT_SUCCESS) {
-        LBSLOGE(GNSS, "GetScanInfoList failed");
-        return;
-    }
-    if (wifiScanInfo.size() == 0) {
-        LBSLOGE(GNSS, "empty mac.");
-        return;
-    }
-    uint8_t macArray[MAC_LEN];
-    if (CommonUtils::GetMacArray(wifiScanInfo[0].bssid, macArray) != EOK) {
-        LBSLOGE(GNSS, "GetMacArray failed.");
-        return;
-    }
-    for (size_t i = 0; i < MAC_LEN; i++) {
-        refInfo.mac.mac.push_back(macArray[i]);
-    }
-#endif
-}
-
-void AGnssEventCallback::GetCellRefInfo(AGnssRefInfo& refInfo)
-{
-#if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
-    int slotId = Telephony::CellularDataClient::GetInstance().GetDefaultCellularDataSlotId();
-    std::vector<sptr<CellInformation>> cellInformations;
-    DelayedRefSingleton<Telephony::CoreServiceClient>::GetInstance().GetCellInfoList(slotId, cellInformations);
-    if (cellInformations.size() == 0) {
-        LBSLOGE(GNSS, "empty cell info list.");
-        return;
-    }
-    for (sptr<CellInformation> infoItem : cellInformations) {
-        if (!infoItem->GetIsCamped()) {
-            LBSLOGE(GNSS, "GetIsCamped return false");
-            continue;
-        }
-        CellInformation::CellType cellType = infoItem->GetNetworkType();
-        switch (cellType) {
-            case CellInformation::CellType::CELL_TYPE_GSM: {
-                JudgmentDataGsm(refInfo, infoItem);
-                break;
-            }
-            case CellInformation::CellType::CELL_TYPE_LTE: {
-                JudgmentDataLte(refInfo, infoItem);
-                break;
-            }
-            case CellInformation::CellType::CELL_TYPE_CDMA:
-            case CellInformation::CellType::CELL_TYPE_WCDMA:
-            case CellInformation::CellType::CELL_TYPE_TDSCDMA: {
-                JudgmentDataUmts(refInfo, infoItem);
-                break;
-            }
-            case CellInformation::CellType::CELL_TYPE_NR: {
-                JudgmentDataNr(refInfo, infoItem);
-                break;
-            }
-            default:
-                break;
-        }
-        break;
-    }
-#endif
 }
 
 int32_t AGnssEventCallback::RequestAgnssRefInfo(AGnssRefInfoType type)
 {
     AGnssRefInfo refInfo;
     refInfo.type = type;
-    GetWiFiRefInfo(refInfo);
-    GetCellRefInfo(refInfo);
     auto gnssAbility = GnssAbility::GetInstance();
     if (gnssAbility == nullptr) {
         LBSLOGE(GNSS, "RequestAgnssRefInfo: gnss ability is nullptr");
@@ -149,74 +76,17 @@ int32_t AGnssEventCallback::RequestAgnssRefInfo(AGnssRefInfoType type)
     return ERR_OK;
 }
 
-#ifdef TEL_CORE_SERVICE_ENABLE
-void AGnssEventCallback::JudgmentDataGsm(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem)
+int32_t AGnssEventCallback::RequestSuplDns(const std::string& fqdn)
 {
-    auto gsmCellInfo = static_cast<Telephony::GsmCellInformation *>(infoItem.GetRefPtr());
-    if (gsmCellInfo != nullptr) {
-        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_GSM;
-        if (CommonUtils::IsStrValidForStoi(gsmCellInfo->GetMcc())) {
-            refInfo.cellId.mcc = static_cast<unsigned short>(std::stoi(gsmCellInfo->GetMcc()));
-        }
-        if (CommonUtils::IsStrValidForStoi(gsmCellInfo->GetMnc())) {
-            refInfo.cellId.mnc = static_cast<unsigned short>(std::stoi(gsmCellInfo->GetMnc()));
-        }
-        refInfo.cellId.lac = static_cast<unsigned short>(gsmCellInfo->GetLac());
-        refInfo.cellId.cid = static_cast<unsigned int>(gsmCellInfo->GetCellId());
+    LBSLOGI(GNSS, "RequestSuplDns start fqdn:%{public}s", fqdn.c_str());
+    auto agnssNiManager = AGnssNiManager::GetInstance();
+    if (agnssNiManager == nullptr) {
+        LBSLOGE(GNSS, "RequestSuplDns: gnss ability is nullptr");
+        return ERR_OK;
     }
+    agnssNiManager->OnRequestSuplDns(fqdn);
+    return ERR_OK;
 }
-
-void AGnssEventCallback::JudgmentDataLte(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem)
-{
-    auto lteCellInfo = static_cast<Telephony::LteCellInformation *>(infoItem.GetRefPtr());
-    if (lteCellInfo != nullptr) {
-        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_LTE;
-        if (CommonUtils::IsStrValidForStoi(lteCellInfo->GetMcc())) {
-            refInfo.cellId.mcc = static_cast<unsigned short>(std::stoi(lteCellInfo->GetMcc()));
-        }
-        if (CommonUtils::IsStrValidForStoi(lteCellInfo->GetMnc())) {
-            refInfo.cellId.mnc = static_cast<unsigned short>(std::stoi(lteCellInfo->GetMnc()));
-        }
-        refInfo.cellId.tac = static_cast<unsigned short>(lteCellInfo->GetTac());
-        refInfo.cellId.cid = static_cast<unsigned int>(lteCellInfo->GetCellId());
-        refInfo.cellId.pcid = static_cast<unsigned short>(lteCellInfo->GetPci());
-    }
-}
-
-void AGnssEventCallback::JudgmentDataNr(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem)
-{
-    auto nrCellInfo = static_cast<Telephony::NrCellInformation *>(infoItem.GetRefPtr());
-    if (nrCellInfo != nullptr) {
-        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_NR;
-        if (CommonUtils::IsStrValidForStoi(nrCellInfo->GetMcc())) {
-            refInfo.cellId.mcc = static_cast<unsigned short>(std::stoi(nrCellInfo->GetMcc()));
-        }
-        if (CommonUtils::IsStrValidForStoi(nrCellInfo->GetMnc())) {
-            refInfo.cellId.mnc = static_cast<unsigned short>(std::stoi(nrCellInfo->GetMnc()));
-        }
-        refInfo.cellId.tac = static_cast<unsigned short>(nrCellInfo->GetTac());
-        refInfo.cellId.cid = static_cast<unsigned int>(nrCellInfo->GetCellId());
-        refInfo.cellId.pcid = static_cast<unsigned short>(nrCellInfo->GetPci());
-        refInfo.cellId.nci = static_cast<unsigned int>(nrCellInfo->GetNci());
-    }
-}
-
-void AGnssEventCallback::JudgmentDataUmts(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem)
-{
-    auto wcdmaCellInfo = static_cast<Telephony::WcdmaCellInformation *>(infoItem.GetRefPtr());
-    if (wcdmaCellInfo != nullptr) {
-        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_UMTS;
-        if (CommonUtils::IsStrValidForStoi(wcdmaCellInfo->GetMcc())) {
-            refInfo.cellId.mcc = static_cast<unsigned short>(std::stoi(wcdmaCellInfo->GetMcc()));
-        }
-        if (CommonUtils::IsStrValidForStoi(wcdmaCellInfo->GetMnc())) {
-            refInfo.cellId.mnc = static_cast<unsigned short>(std::stoi(wcdmaCellInfo->GetMnc()));
-        }
-        refInfo.cellId.lac = static_cast<unsigned short>(wcdmaCellInfo->GetLac());
-        refInfo.cellId.cid = static_cast<unsigned int>(wcdmaCellInfo->GetCellId());
-    }
-}
-#endif
 }  // namespace Location
 }  // namespace OHOS
 #endif

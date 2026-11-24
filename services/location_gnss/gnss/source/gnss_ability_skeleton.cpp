@@ -85,7 +85,7 @@ void GnssAbilityStub::InitGnssEnhanceMsgHandleMap()
         GnssMsgHandleMap_[static_cast<uint32_t>(code)] =
             [this, Fn](MessageParcel &data, MessageParcel &reply, AppIdentity &identity, bool &isMessageRequest) {
             return (this->*Fn)(data, reply, identity, isMessageRequest);
-            };
+        };
     };
     RegisterHandler(GnssInterfaceCode::SEND_COMMANDS, &GnssAbilityStub::SendCommandInner);
     RegisterHandler(GnssInterfaceCode::SET_MOCKED_LOCATIONS, &GnssAbilityStub::SetMockLocationsInner);
@@ -353,7 +353,7 @@ int GnssAbilityStub::RemoveGnssGeofenceInner(MessageParcel &data, MessageParcel 
     isMessageRequest = true;
     return ERRCODE_SUCCESS;
 }
- 
+
 int GnssAbilityStub::AddFusionFenceInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
@@ -400,7 +400,7 @@ int GnssAbilityStub::QuerySupportCoordinateSystemTypeInner(
 int GnssAbilityStub::SendNetworkLocationInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    LBSLOGI(GNSS, "SendNetworkLocationInner");
+    LBSLOGD(GNSS, "SendNetworkLocationInner");
     if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }

@@ -59,6 +59,7 @@ public:
     void ReportLocationError(int32_t errCode, std::string errMsg, std::string uuid);
     void StopAllLocationRequests();
     void RestartAllLocationRequests();
+    std::string GetPackageNameByUuid(std::string uuid);
 private:
     void HandleLocalRequest(WorkRecord &record);
     void HandleRemoveRecord(WorkRecord &newRecord);

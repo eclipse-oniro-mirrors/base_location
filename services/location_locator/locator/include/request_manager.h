@@ -85,7 +85,7 @@ public:
     int GetActiveRequestNum();
     void GetAppsPerformLocating(std::vector<AppIdentity>& performLocatingAppList);
     void ReportNetworkLocatingError(const std::string& uuid, int errCode, const std::string& errMsg);
- 
+
     template<typename Func>
     bool AccessRequests(const std::string& abilityName, Func&& func)
     {
@@ -100,7 +100,7 @@ public:
         func(iter->second);
         return true;
     }
- 
+
     template<typename Func>
     void ForEachRequests(Func&& func)
     {
@@ -112,7 +112,7 @@ public:
             func(abilityName, requestList);
         }
     }
- 
+
     template<typename Func>
     bool AccessReceivers(const sptr<IRemoteObject>& callback, Func&& func)
     {
@@ -127,7 +127,7 @@ public:
         func(iter->second);
         return true;
     }
- 
+
     bool RemoveReceivers(const sptr<IRemoteObject>& callback);
     bool IsInvalidRequest(std::shared_ptr<Request>& request);
     
@@ -156,7 +156,6 @@ private:
         std::shared_ptr<std::list<std::shared_ptr<Request>>>& deadRequests);
     std::map<int32_t, int32_t> runningUidMap_;
     std::map<sptr<IRemoteObject>, std::shared_ptr<LocationErrRequest>> locationErrorCallbackMap_;
-    static ffrt::mutex requestMutex_;
     ffrt::mutex runningUidsMutex_;
     ffrt::mutex locationErrorCallbackMutex_;
     ffrt::mutex permissionRecordMutex_;
