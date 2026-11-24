@@ -41,7 +41,8 @@ struct LocationCallback {
     std::string packageName;
     sptr<IRemoteObject> callback;
     
-    bool operator<(const LocationCallback& other) const {
+    bool operator<(const LocationCallback& other) const
+    {
         if (packageName != other.packageName) return packageName < other.packageName;
         return callback.GetRefPtr() < other.callback.GetRefPtr();
     }
