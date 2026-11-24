@@ -21,6 +21,7 @@ ohos_shared_library("cj_geolocationmanager_ffi") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
 
   branch_protector_ret = "pac_ret"
@@ -63,6 +64,7 @@ ohos_shared_library("cj_geolocationmanager_ffi") {
     "napi:ace_napi",
     "napi:cj_bind_ffi",
     "napi:cj_bind_native",
+    "cJSON:cjson",
     "node:node_header_notice",
   ]
 

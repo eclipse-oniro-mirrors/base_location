@@ -31,6 +31,7 @@ public:
     virtual ~FenceExtensionStubImpl();
 
     virtual FenceExtensionErrCode OnFenceStatusChange(std::map<std::string, std::string> extraData) override;
+    virtual FenceExtensionErrCode OnLocationContextChange(std::map<std::string, std::string> additions) override;
 
 private:
     std::weak_ptr<JsFenceExtension> extension_;

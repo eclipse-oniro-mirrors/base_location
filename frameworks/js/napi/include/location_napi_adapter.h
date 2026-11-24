@@ -79,9 +79,9 @@ napi_value GetCurrentWifiBssidForLocating(napi_env env, napi_callback_info info)
 napi_value IsLocationEnabledByUserId(napi_env env, napi_callback_info info);
 napi_value EnableLocationByUserId(napi_env env, napi_callback_info info);
 napi_value DisableLocationByUserId(napi_env env, napi_callback_info info);
+napi_value IsPoiServiceSupported(napi_env env, napi_callback_info info);
 napi_value SetLocationSwitchIgnored(napi_env env, napi_callback_info info);
 napi_value GetPoiInfo(napi_env env, napi_callback_info info);
-napi_value IsPoiServiceSupported(napi_env env, napi_callback_info info);
 napi_value GetDistanceBetweenLocations(napi_env env, napi_callback_info info);
 napi_value AddBeaconFence(napi_env env, napi_callback_info info);
 napi_value RemoveBeaconFence(napi_env env, napi_callback_info info);
@@ -111,8 +111,16 @@ void CreateGeoFenceAsyncContext(GeofenceAsyncContext* asyncContext);
 napi_value IsGnssServiceSupported(napi_env env, napi_callback_info info);
 napi_value IsGnssFenceServiceSupported(napi_env env, napi_callback_info info);
 napi_value IsCachedGnssServiceSupported(napi_env env, napi_callback_info info);
+napi_value GetCurrentDistrict(napi_env env, napi_callback_info info);
+napi_value GetPostProcessingTrack(napi_env env, napi_callback_info info);
 napi_value StartBluetoothSearch(napi_env env, napi_callback_info info);
 napi_value StopBluetoothSearch(napi_env env, napi_callback_info info);
+napi_value OnLocationContextChange(napi_env env, napi_callback_info info);
+napi_value OffLocationContextChange(napi_env env, napi_callback_info info);
+napi_value OnLocationContextChangeWithExtensionAbility(napi_env env, napi_callback_info info);
+napi_value OffLocationContextChangeWithExtensionAbility(napi_env env, napi_callback_info info);
+napi_value IsLocationContextEventSupported(napi_env env, napi_callback_info info);
+napi_value GetLocationContextInfo(napi_env env, napi_callback_info info);
 #endif
 }  // namespace Location
 }  // namespace OHOS

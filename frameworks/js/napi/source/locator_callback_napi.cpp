@@ -61,7 +61,6 @@ void LocatorCallbackNapi::InitLatch()
 LocatorCallbackNapi::~LocatorCallbackNapi()
 {
     delete latch_;
-    LBSLOGW(LOCATOR_CALLBACK, "~LocatorCallbackNapi()");
 }
 
 void LocatorCallbackNapi::SetSuccHandleCb(const napi_ref& successHandlerCb)
@@ -124,7 +123,7 @@ void LocatorCallbackNapi::HandleErrorInfoEvent(MessageParcel& data)
     SetErrorType(errorCode);
     LBSLOGI(LOCATOR_STANDARD, "CallbackSutb receive ERROR_EVENT. errorCode:%{public}d", errorCode);
     if (errorCode == ERRCODE_LOCATING_NETWORK_FAIL) {
-            inHdArea_ = false;
+        inHdArea_ = false;
         if (GetSingleLocation() != nullptr) {
             CountDown();
         }
@@ -196,8 +195,6 @@ void DeleteLocationCallback(napi_ref cb)
             break;
         }
     }
-    LBSLOGW(LOCATOR_CALLBACK, "after DeleteLocationCallback, callback size %{public}s",
-        std::to_string(g_registerCallbacks.size()).c_str());
 }
 
 void LocatorCallbackNapi::DoSendWork(uv_loop_s*& loop, uv_work_t*& work)
@@ -217,6 +214,12 @@ void LocatorCallbackNapi::DoSendWork(uv_loop_s*& loop, uv_work_t*& work)
             delete work;
             return;
         }
+        if (!FindLocationCallback(context->callback[0])) {
+            LBSLOGE(LOCATOR_CALLBACK, "no valid callback");
+            delete context;
+            delete work;
+            return;
+        }
         napi_open_handle_scope(context->env, &scope);
         if (scope == nullptr) {
             DELETE_SCOPE_CONTEXT_WORK(context->env, scope, context, work);
@@ -232,17 +235,11 @@ void LocatorCallbackNapi::DoSendWork(uv_loop_s*& loop, uv_work_t*& work)
         if (context->callback[0] != nullptr) {
             napi_value undefine = nullptr;
             napi_value handler = nullptr;
-            napi_status ret = napi_ok;
             CHK_NAPI_ERR_CLOSE_SCOPE(context->env, napi_get_undefined(context->env, &undefine),
                 scope, context, work);
-            if (FindLocationCallback(context->callback[0])) {
-                CHK_NAPI_ERR_CLOSE_SCOPE(context->env,
-                    napi_get_reference_value(context->env, context->callback[0], &handler), scope, context, work);
-                ret = napi_call_function(context->env, nullptr, handler, 1, &jsEvent, &undefine);
-            } else {
-                LBSLOGE(LOCATOR_CALLBACK, "no valid callback");
-            }
-            if (ret != napi_ok) {
+            CHK_NAPI_ERR_CLOSE_SCOPE(context->env,
+                napi_get_reference_value(context->env, context->callback[0], &handler), scope, context, work);
+            if (napi_call_function(context->env, nullptr, handler, 1, &jsEvent, &undefine) != napi_ok) {
                 LBSLOGE(LOCATOR_CALLBACK, "Report location failed");
             }
         }
@@ -376,6 +373,9 @@ void LocatorCallbackNapi::OnLocationReport(const std::unique_ptr<Location>& loca
         return;
     }
     context->loc = std::make_unique<Location>(*location);
+    if (context->loc->GetLocationSourceType() == LocationSourceType::SKIING_TYPE) {
+        context->loc->SetLocationSourceType(LocationSourceType::GNSS_TYPE);
+    }
     work->data = context;
     DoSendWork(loop, work);
 }

@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 #include "location_data_rdb_manager.h"
+#include "os_account_manager.h"
 #include "location_sa_load_manager.h"
 #include "system_ability_definition.h"
 
@@ -95,7 +96,6 @@ int LocationDataRdbManager::QuerySwitchStateForUser(int32_t userId)
     }
     return state;
 }
-
 
 int LocationDataRdbManager::QuerySwitchStateWithUid(int32_t uid)
 {
@@ -291,7 +291,6 @@ int LocationDataRdbManager::QueryAndSyncSwitchStatusWithUserId(int userId)
     } else if (sysparaState != DEFAULT_SWITCH_STATE && dbState != sysparaState) {
         LocationDataRdbManager::SetSwitchStateToDb(sysparaState);
     }
-    HookUtils::ExecuteHookWhenSyncSwitchStates(sysparaState);
     return sysparaState;
 }
 

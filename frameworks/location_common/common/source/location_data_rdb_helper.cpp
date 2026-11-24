@@ -30,6 +30,7 @@ namespace OHOS {
 namespace Location {
 constexpr const char* LOCATION_DATA_COLUMN_KEYWORD = "KEYWORD";
 constexpr const char* LOCATION_DATA_COLUMN_VALUE = "VALUE";
+const uint32_t DECIMAL_NOTATION = 10;
 
 LocationDataRdbHelper* LocationDataRdbHelper::GetInstance()
 {
@@ -104,7 +105,15 @@ LocationErrCode LocationDataRdbHelper::GetValue(Uri &uri, const std::string &col
 {
     std::string valueStr;
     LocationErrCode errCode = GetStringValue(uri, column, valueStr);
-    value = atoi(valueStr.c_str());
+    if (CommonUtils::isValidInteger(valueStr)) {
+        errno = 0;
+        char* end;
+        value = static_cast<int32_t>(std::strtol(valueStr.c_str(), &end, DECIMAL_NOTATION));
+        if  (errno == ERANGE) {
+            LBSLOGE(LOCATOR_STANDARD, "strtol fail to convert value");
+            return ERRCODE_SERVICE_UNAVAILABLE;
+        }
+    }
     LBSLOGD(LOCATOR_STANDARD, "LocationDataRdbHelper:%{public}s success, value = %{public}d", __func__, value);
     return errCode;
 }

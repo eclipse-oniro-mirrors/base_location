@@ -47,7 +47,6 @@ static std::random_device g_randomDevice;
 static std::mt19937 g_gen(g_randomDevice());
 static std::uniform_int_distribution<> g_dis(0, 15);   // random between 0 and 15
 static std::uniform_int_distribution<> g_dis2(8, 11);  // random between 8 and 11
-const int32_t STOI_BYTE_LIMIT = 8;
 const int32_t MAX_INT_LENGTH = 9;
 const size_t MAX_ULL_SIZE = 19;
 const int64_t SEC_TO_NANO = 1000 * 1000 * 1000;
@@ -154,16 +153,21 @@ std::string CommonUtils::InitDeviceId()
 
 bool CommonUtils::GetActiveUserIds(std::vector<int>& activeIds)
 {
-    int ret = AccountSA::OsAccountManager::QueryActiveOsAccountIds(activeIds);
+    std::vector<AccountSA::ForegroundOsAccount> accounts;
+    int ret = OHOS::AccountSA::OsAccountManager::GetForegroundOsAccounts(accounts);
     if (ret != 0) {
         activeIds.push_back(DEFAULT_USERID);
         LBSLOGI(COMMON_UTILS, "GetCurrentUserId failed ret:%{public}d", ret);
         return false;
     }
-    if (activeIds.empty()) {
+    if (accounts.empty()) {
         activeIds.push_back(DEFAULT_USERID);
         LBSLOGE(COMMON_UTILS, "QueryActiveOsAccountIds activeIds empty");
         return false;
+    }
+    for (auto &account : accounts) {
+        LBSLOGD(COMMON_UTILS, "GetActiveUserIds localId:%{public}d", account.localId);
+        activeIds.push_back(account.localId); 
     }
     return true;
 }
@@ -174,7 +178,7 @@ int CommonUtils::GetUserIdByUid(int uid)
     AccountSA::OsAccountManager::GetOsAccountLocalIdFromUid(uid, userId);
     if (userId == 0) {
         GetCurrentUserId(userId);
-        LBSLOGE(COMMON_UTILS, "GetUserIdByUid userId = %{public}d", userId);
+        LBSLOGD(COMMON_UTILS, "GetUserIdByUid userId = %{public}d", userId);
     }
     return userId;
 }
@@ -316,6 +320,14 @@ int64_t CommonUtils::GetCurrentTime()
     clock_gettime(CLOCK_MONOTONIC, &times);
     int64_t second = static_cast<int64_t>(times.tv_sec);
     return second;
+}
+
+bool CommonUtils::StartWith(const std::string& str, const std::string& prefix)
+{
+    if (str.compare(0, prefix.length(), prefix) == 0) {
+        return true;
+    }
+    return false;
 }
 
 int64_t CommonUtils::GetCurrentTimeMilSec()
@@ -486,7 +498,7 @@ bool CommonUtils::GetConfigFromJson(const std::string &key, std::string &value)
 {
     std::string content;
     if (!LoadStringFromFile(LOCATION_SERVICE_CONFIG_PATH, content) || content.empty()) {
-        LBSLOGE(COMMON_UTILS, "Fail to Load json file.");
+        LBSLOGD(COMMON_UTILS, "Fail to Load json file.");
         return false;
     }
     cJSON *json = cJSON_Parse(content.c_str());
@@ -510,6 +522,7 @@ bool CommonUtils::GetConfigFromJson(const std::string &key, std::string &value)
     return true;
 }
 
+
 bool CommonUtils::IsAppBelongActiveAccounts(AppIdentity &identity, std::vector<int> activeIds)
 {
     std::string bundleName = identity.GetBundleName();
@@ -520,15 +533,6 @@ bool CommonUtils::IsAppBelongActiveAccounts(AppIdentity &identity, std::vector<i
         return true;
     }
     return false;
-}
-
-bool CommonUtils::IsAppBelongCurrentAccount(AppIdentity &identity)
-{
-    std::vector<int> activeIds;
-    if (!CommonUtils::GetActiveUserIds(activeIds)) {
-        LBSLOGE(COMMON_UTILS, "Fail to GetCurrentUserId.");
-    }
-    return CommonUtils::IsAppBelongActiveAccounts(identity, activeIds);
 }
 
 bool CommonUtils::IsValidForStoull(const std::string input, size_t size)
@@ -550,6 +554,15 @@ bool CommonUtils::IsValidForStoull(const std::string input, size_t size)
     return true;
 }
 
+bool CommonUtils::IsAppBelongCurrentAccount(AppIdentity &identity)
+{
+    std:: vector<int> activeIds;
+    if (!CommonUtils::GetActiveUserIds(activeIds)) {
+        LBSLOGE(COMMON_UTILS, "Fail to GetCurrentUserId.");
+    }
+    return CommonUtils::IsAppBelongActiveAccounts(identity, activeIds);
+}
+
 LocationErrCode CommonUtils::ErrCodeToLocationErrCode(ErrCode errorCode)
 {
     LocationErrCode locationErrCode = ERRCODE_SERVICE_UNAVAILABLE;
@@ -563,12 +576,14 @@ LocationErrCode CommonUtils::ErrCodeToLocationErrCode(ErrCode errorCode)
     return locationErrCode;
 }
 
-bool CommonUtils::IsStrValidForStoi(const std::string &str)
+bool CommonUtils::IsChinaVersion()
 {
-    if (str.length() > STOI_BYTE_LIMIT) {
+    std::string region = "";
+    GetStringParameter("const.global.region", region);
+    if (region != "CN") {
         return false;
     }
-    return !str.empty() && std::all_of(str.begin(), str.end(), ::isdigit);
+    return true;
 }
 
 bool CommonUtils::IsExistFile(const std::string& filename)
@@ -664,6 +679,8 @@ std::map<int, std::string> CommonUtils::GetErrorCodeMap()
         "The positioning result does not meet the precision requirement (maxAccuracy)" \
         " in the positioning request parameters. "},
         {LocationErrCode::ERRCODE_LOCATING_CACHE_FAIL, "The system does not have a cache locaiton."},
+        {LocationErrCode::ERRCODE_TRACK_PARAM_NOT_SUPPORT,
+        "Failed to obtain the post processing track because sports type is not supported. "},
         {LocationErrCode::ERRCODE_SWITCH_OFF, "The location switch is off."},
         {LocationErrCode::ERRCODE_LOCATING_FAIL, "Failed to obtain the geographical location."},
         {LocationErrCode::ERRCODE_REVERSE_GEOCODING_FAIL, "Reverse geocoding query failed."},
@@ -701,7 +718,8 @@ int CommonUtils::ConvertErrorCode(int errorCode)
 {
     if (errorCode == LocationErrCode::ERRCODE_LOCATING_NETWORK_FAIL ||
         errorCode == LocationErrCode::ERRCODE_LOCATING_CACHE_FAIL ||
-        errorCode == LocationErrCode::ERRCODE_LOCATING_ACC_FAIL) {
+        errorCode == LocationErrCode::ERRCODE_LOCATING_ACC_FAIL ||
+        errorCode == LocationErrCode::ERRCODE_TRACK_PARAM_NOT_SUPPORT) {
         LBSLOGI(LOCATOR_STANDARD, "Convert ErrorCode: %{public}d to %{public}d",
             errorCode, LocationErrCode::ERRCODE_LOCATING_FAIL);
         return LocationErrCode::ERRCODE_LOCATING_FAIL;

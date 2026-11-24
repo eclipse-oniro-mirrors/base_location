@@ -44,24 +44,24 @@ namespace Location {
     LOCATION_FUNC_FMT fmt, LOCATION_FUNC_INFO, ##__VA_ARGS__);            \
 } while (0)
 
-#define LBSLOGW(label, fmt, ...) do { \
+#define LBSLOGW(label, ...) do { \
     (void)HILOG_IMPL(LOG_CORE, LOG_WARN, LOCATION_LOG_DOMAIN, label.tag, \
-    LOCATION_FUNC_FMT fmt, LOCATION_FUNC_INFO, ##__VA_ARGS__);           \
+    ##__VA_ARGS__);           \
 } while (0)
 
-#define LBSLOGI(label, fmt, ...) do { \
+#define LBSLOGI(label, ...) do { \
     (void)HILOG_IMPL(LOG_CORE, LOG_INFO, LOCATION_LOG_DOMAIN, label.tag, \
-    LOCATION_FUNC_FMT fmt, LOCATION_FUNC_INFO, ##__VA_ARGS__);           \
+    ##__VA_ARGS__);           \
 } while (0)
 
-#define LBSLOGD(label, fmt, ...) do { \
+#define LBSLOGD(label, ...) do { \
     (void)HILOG_IMPL(LOG_CORE, LOG_DEBUG, LOCATION_LOG_DOMAIN, label.tag, \
-    LOCATION_FUNC_FMT fmt, LOCATION_FUNC_INFO, ##__VA_ARGS__);            \
+    ##__VA_ARGS__);            \
 } while (0)
 
-#define LBSLOGF(label, fmt, ...) do { \
+#define LBSLOGF(label, ...) do { \
     (void)HILOG_IMPL(LOG_CORE, HILOG_FATAL, LOCATION_LOG_DOMAIN, label.tag, \
-    LOCATION_FUNC_FMT fmt, LOCATION_FUNC_INFO, ##__VA_ARGS__);              \
+    ##__VA_ARGS__);              \
 } while (0)
 
 static constexpr OHOS::HiviewDFX::HiLogLabel GEO_CONVERT = {LOG_CORE, LOCATION_LOG_DOMAIN, "GeoConvert"};
@@ -127,6 +127,7 @@ static constexpr OHOS::HiviewDFX::HiLogLabel LOCATION_CAPI = {LOG_CORE, LOCATION
 static constexpr OHOS::HiviewDFX::HiLogLabel FENCE_EXTENSION = {
     LOG_CORE, LOCATION_LOG_DOMAIN, "FenceExtension"
 };
+static constexpr OHOS::HiviewDFX::HiLogLabel LOCATION_CONTEXT = {LOG_CORE, LOCATION_LOG_DOMAIN, "LocationContext"};
 static constexpr OHOS::HiviewDFX::HiLogLabel BLUETOOTH_CALLBACK = {LOG_CORE, LOCATION_LOG_DOMAIN, "BluetoothCallback"};
 static constexpr OHOS::HiviewDFX::HiLogLabel PROXY_FREEZE_MANAGER = {
     LOG_CORE, LOCATION_LOG_DOMAIN, "ProxyFreezeManager"
@@ -146,6 +147,9 @@ static constexpr OHOS::HiviewDFX::HiLogLabel BEACON_FENCE_MANAGER = {
 static constexpr OHOS::HiviewDFX::HiLogLabel LOCATION_HIAPPEVENT = {
     LOG_CORE, LOCATION_LOG_DOMAIN, "LocationHiAppEvent"
 };
+static constexpr OHOS::HiviewDFX::HiLogLabel LOCATION_CLI = {LOG_CORE, LOCATION_LOG_DOMAIN, "LocationCli"};
+static constexpr OHOS::HiviewDFX::HiLogLabel SKIING_SESSION_MANAGER = {
+    LOG_CORE, LOCATION_LOG_DOMAIN, "SkiingModeLocationSessionManager"};
 } // namespace Location
 } // namespace OHOS
 #endif // LOCATION_LOG_H

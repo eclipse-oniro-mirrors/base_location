@@ -95,7 +95,7 @@ LocationErrCode LocationSaLoadManager::UnloadLocationSa(int32_t systemAbilityId)
         return ERRCODE_SERVICE_UNAVAILABLE;
     }
 #ifdef INIT_SUPPORT
-    if (system::GetBoolParameter("persist.location.process_resident", false)) {
+    if (system::GetBoolParameter("const.location.process_resident", false)) {
         LBSLOGE(LOCATOR, "sa does not need to be unloaded");
         return ERRCODE_SERVICE_UNAVAILABLE;
     }

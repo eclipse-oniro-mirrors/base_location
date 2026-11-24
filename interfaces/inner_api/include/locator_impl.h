@@ -37,6 +37,12 @@
 #include "beacon_fence_request.h"
 #include "beacon_fence.h"
 #include "i_poi_info_callback.h"
+
+#include "district_info.h"
+#include "district_info_callback_host.h"
+#include "ipost_processing_track_callback.h"
+#include "location_context_change_event.h"
+
 #include "bluetooth_search_request_params.h"
 
 namespace OHOS {
@@ -588,6 +594,16 @@ public:
     LocationErrCode ResetAllProxy();
 
     /**
+     * @brief Used to set the locating interval threshold for frozen processes.
+     *
+     * @param uid Indicates the uid of the frozen application.
+     * @param pidList Indicates the frozen pid list.
+     * @param interval Indicates the locating interval threshold, in seconds.
+     * @return Returns ERRCODE_SUCCESS if the interval has been set successfully.
+     */
+    LocationErrCode SetFreezeLocatingInterval(int32_t uid, std::set<int> pidList, int32_t interval);
+
+    /**
      * @brief Subscribe to changes in WiFi/BT scanning information.
      *
      * @param dataConfig Indicates the locating required data configuration parameters.
@@ -673,6 +689,14 @@ public:
      */
     LocationErrCode GetDistanceBetweenLocations(const Location& location1,
         const Location& location2, double& distance);
+
+    /**
+     * @brief Get post processing track data asynchronously via callback.
+     *
+     * @param callback Indicates the callback for reporting the post processing track data.
+     * @return Returns ERRCODE_SUCCESS if the request is successful.
+     */
+    LocationErrCode GetPostProcessingTrack(const sptr<IRemoteObject>& callback);
     
     /**
      * Obtaining the location switch status of a specified user.
@@ -750,6 +774,72 @@ public:
      * @return Returns ERRCODE_SUCCESS if Get perform locating app list.
      */
     LocationErrCode GetAppsPerformLocating(std::vector<AppIdentity>& performLocatingAppList);
+   
+    /**
+     * Check whether the location context event of the given type is supported.
+     *
+     * @param contextType Indicates the location context type.
+     * @param isSupported Indicates if the location context event is supported.
+     * @return Returns ERRCODE_SUCCESS if query succeed.
+     */
+    LocationErrCode IsLocationContextEventSupported(int32_t contextType, bool &isSupported);
+
+    /**
+     * Get the location context info of the current state.
+     *
+     * @param contextType Indicates the location context type.
+     * @param event Indicates the current location context event.
+     * @return Returns ERRCODE_SUCCESS if query succeed.
+     */
+    LocationErrCode GetLocationContextInfo(int32_t contextType, LocationContextChangeEvent &event);
+
+    /**
+     * Subscribe location context change callback.
+     *
+     * @param contextType Indicates the location context type.
+     * @param cb Indicates the callback for reporting location context change.
+     * @return Returns ERRCODE_SUCCESS if subscribe succeed.
+     */
+    LocationErrCode RegisterLocationContextCallback(int32_t contextType, const sptr<IRemoteObject> &cb);
+
+    /**
+     * Unsubscribe location context change callback.
+     *
+     * @param contextType Indicates the location context type.
+     * @param cb Indicates the callback to be unsubscribed.
+     * @return Returns ERRCODE_SUCCESS if unsubscribe succeed.
+     */
+    LocationErrCode UnregisterLocationContextCallback(int32_t contextType, const sptr<IRemoteObject> &cb);
+
+    /**
+     * Subscribe location context change with fence extension ability.
+     *
+     * @param contextType Indicates the location context type.
+     * @param fenceExtensionAbilityName Indicates the fence extension ability name.
+     * @return Returns ERRCODE_SUCCESS if subscribe succeed.
+     */
+    LocationErrCode RegisterLocationContextWithExtensionAbility(int32_t contextType,
+        int32_t expirationMs, const std::string &fenceExtensionAbilityName);
+
+    /**
+     * Unsubscribe location context change with fence extension ability.
+     *
+     * @param contextType Indicates the location context type.
+     * @param fenceExtensionAbilityName Indicates the fence extension ability name.
+     * @return Returns ERRCODE_SUCCESS if unsubscribe succeed.
+     */
+    LocationErrCode UnregisterLocationContextWithExtensionAbility(int32_t contextType,
+        const std::string &fenceExtensionAbilityName);
+
+    /**
+     * Get the district information of the current location.
+     *
+     * @param request Indicates the request parameters for district info.
+     * @param callback Indicates the callback host for receiving district info result.
+     * @return Returns ERRCODE_SUCCESS if get current district succeed.
+     */
+    LocationErrCode GetCurrentDistrict(const std::shared_ptr<DistrictInfoRequest>& request,
+        const sptr<DistrictInfoCallbackHost>& callback);
 
     void ResetLocatorProxy(const wptr<IRemoteObject> &remote);
     sptr<ILocatorService> GetProxy();
@@ -792,7 +882,7 @@ private:
     sptr<ILocatorService> client_ { nullptr };
     sptr<IRemoteObject::DeathRecipient> recipient_ { nullptr };
     LocationDataManager* locationDataManager_ { nullptr };
-    std::atomic<bool> isServerExist_ = false;
+    bool isServerExist_ = false;
     bool isCallbackResuming_ = false;
     std::mutex mutex_;
     std::mutex resumeMutex_;

@@ -25,7 +25,10 @@ namespace Location {
 class IRemoteFenceExtension : public IRemoteBroker {
 public:
     DECLARE_INTERFACE_DESCRIPTOR(u"ohos.FenceExtension.IRemoteFenceExtension");
-    enum { ON_FENCE_STATUS_CHANGE = 0 };
+    enum {
+        ON_FENCE_STATUS_CHANGE = 0,
+        ON_LOCATION_CONTEXT_CHANGE = 1,
+    };
 
     /**
      * @brief called back when geofence status is change.
@@ -33,6 +36,13 @@ public:
      * @param extraData other extra data
      */
     virtual FenceExtensionErrCode OnFenceStatusChange(std::map<std::string, std::string> extraData) = 0;
+
+    /**
+     * @brief called back when location context (parking) is change.
+     *
+     * @param additions other extra data
+     */
+    virtual FenceExtensionErrCode OnLocationContextChange(std::map<std::string, std::string> additions) = 0;
 };
 }  // namespace Location
 }  // namespace OHOS

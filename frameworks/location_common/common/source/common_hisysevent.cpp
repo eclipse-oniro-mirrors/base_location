@@ -16,9 +16,10 @@
 #include "common_hisysevent.h"
 
 #include <string>
+#include <unordered_map>
 
 #include <initializer_list>
-#include <unordered_map>
+
 #include "hisysevent.h"
 
 #include "location_log.h"
@@ -26,9 +27,8 @@
 
 namespace OHOS {
 namespace Location {
-static const std::unordered_map<std::string, std::string> typeValues = {{"gps", "100"},
-    {"passive", "101"}, {"network", "102"}};
-
+static const std::unordered_map<std::string, std::string> valuesPair = {{"gps", "100"}, {"passive", "101"},
+    {"network", "102"}};
 template<typename... Types>
 static void WriteEvent(const std::string& eventType, Types... args)
 {
@@ -81,8 +81,8 @@ void WriteLocationRequestEvent(const std::string& packageName, const std::string
         LBSLOGE(COMMON_UTILS, "packageName is empty");
         return;
     }
-    auto it = typeValues.find(abilityName);
-    if (it != typeValues.end()) {
+    auto it = valuesPair.find(abilityName);
+    if (it != valuesPair.end()) {
         WriteEvent("APPLICATION_LOCATION_REASON", "TYPE", it->second, "REASON", packageName);
     }
 }

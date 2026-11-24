@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 Huawei Device Co., Ltd.
+ * Copyright (C) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -101,7 +101,7 @@ Location_ResultCode OH_Location_StopLocating(const Location_RequestConfig* reque
     return LOCATION_SUCCESS;
 }
 
-bool OH_Location_IsFromMock(Location_Info* location)
+bool OH_LocationInfo_IsFromMock(Location_Info* location)
 {
     if (location == nullptr) {
         return false;

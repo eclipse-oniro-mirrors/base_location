@@ -23,9 +23,6 @@
 #include "i_switch_callback.h"
 #include "common_utils.h"
 #include "app_identity.h"
-#include "app_state_data.h"
-#include "common_event_subscriber.h"
-#include "system_ability_status_change_stub.h"
 
 namespace OHOS {
 namespace Location {
@@ -48,13 +45,11 @@ public:
     void SetIsFirstReport(bool isFirstReport);
     void RegisterLocationSwitchObserver();
     static LocationDataManager* GetInstance();
-
 private:
     std::mutex mutex_;
     std::mutex isSwitchObserverRegMutex_;
     bool isSwitchObserverReg_ = false;
-    std::map<sptr<IRemoteObject>, AppSwitchState > switchCallbackMap_;
-
+    std::map<sptr<IRemoteObject>, AppSwitchState> switchCallbackMap_;
     std::mutex isFirstReportMutex_;
     bool isFirstReport_ = true;
 };

@@ -53,6 +53,7 @@ ohos_shared_library("location_ndk") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
 
   deps = [

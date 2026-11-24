@@ -26,7 +26,7 @@ namespace OHOS {
 namespace Location {
 LocationHiAppEvent::LocationHiAppEvent()
 {
-    LBSLOGI(LOCATION_HIAPPEVENT, "ability constructed.");
+    LBSLOGD(LOCATION_HIAPPEVENT, "ability constructed.");
 }
  
 LocationHiAppEvent::~LocationHiAppEvent()
@@ -51,7 +51,7 @@ void LocationHiAppEvent::AddProcessor()
     config.name = "ha_app_event";
     std::string appId = "";
     if (!CommonUtils::GetConfigFromJson(KEY_KIT_REPORT_APPID, appId)) {
-        LBSLOGI(LOCATION_HIAPPEVENT, "GetConfigFromJson error appId:%{public}s.", appId.c_str());
+        LBSLOGD(LOCATION_HIAPPEVENT, "GetConfigFromJson error appId:%{public}s.", appId.c_str());
         return;
     }
     config.appId = appId;

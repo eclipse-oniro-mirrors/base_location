@@ -203,6 +203,12 @@ bool HookUtils::ExecuteHookWhenSimStateChange(const std::string& data)
     return locatorRequestStruct.result;
 }
 
+void HookUtils::ExecuteHookWhenApproximatelyLocation(ApproximatelyLocationStruct &approximateConfig)
+{
+    ExecuteHook(
+        LocationProcessStage::APPROXIMATELY_LOCATION_PROCESS, (void *)&approximateConfig, nullptr);
+}
+
 bool HookUtils::ExecuteHookWhenStartScanBluetoothDevice(const std::string& packageName, const std::string& type)
 {
     ScanStruct scanStruct;
@@ -315,6 +321,97 @@ void HookUtils::ExecuteHookWhenStartCellScan(
     cellScanStruct.OnCellScanInfoReceived = OnCellScanInfoReceived;
     ExecuteHook(
         LocationProcessStage::START_CELL_SCAN_PROCESS, (void *)&cellScanStruct, nullptr);
+}
+
+void HookUtils::ExecuteHookWhenStartSkiingMode()
+{
+    ExecuteHook(
+        LocationProcessStage::ENABLE_SKIING_MODE, nullptr, nullptr);
+}
+
+void HookUtils::ExecuteHookWhenStopSkiingMode()
+{
+    ExecuteHook(
+        LocationProcessStage::DISABLE_SKIING_MODE, nullptr, nullptr);
+}
+
+void HookUtils::ExecuteHookWhenReportSkiSessions(const sptr<IRemoteObject>& callback,
+    std::vector<std::pair<int64_t, int64_t>> sessions, AppIdentity identity,
+    void (*OnLastReportTimeUpdated)(std::string packageName, int32_t uid, int64_t lastTime))
+{
+    PostProcessingTrackStruct postProcessingTrackStruct;
+    postProcessingTrackStruct.callback = callback;
+    postProcessingTrackStruct.sessions = sessions;
+    postProcessingTrackStruct.identity = identity;
+    postProcessingTrackStruct.OnLastReportTimeUpdated = OnLastReportTimeUpdated;
+    ExecuteHook(
+        LocationProcessStage::REPORT_SKIING_SESSIONS, (void *)&postProcessingTrackStruct, nullptr);
+}
+
+bool HookUtils::ExecuteHookIsLocationContextEventSupported(int32_t contextType)
+{
+    LBSLOGD(LOCATION_CONTEXT, "ExecuteHookIsLocationContextEventSupported, type=%{public}d", contextType);
+    LocationContextSupportedStruct supportedStruct;
+    supportedStruct.contextType = contextType;
+    supportedStruct.isSupported = false;
+    ExecuteHook(
+        LocationProcessStage::LOCATION_CONTEXT_EVENT_SUPPORTED_PROCESS, (void *)&supportedStruct, nullptr);
+    LBSLOGD(LOCATION_CONTEXT, "ExecuteHookIsLocationContextEventSupported, supported=%{public}d",
+        supportedStruct.isSupported);
+    return supportedStruct.isSupported;
+}
+
+int32_t HookUtils::ExecuteHookGetLocationContextInfo(int32_t contextType,
+    std::map<std::string, std::string>& additionsMap)
+{
+    LBSLOGD(LOCATION_CONTEXT, "ExecuteHookGetLocationContextInfo, type=%{public}d", contextType);
+    LocationContextInfoStruct infoStruct;
+    infoStruct.contextType = contextType;
+    infoStruct.result = ERRCODE_SUCCESS;
+    ExecuteHook(LocationProcessStage::LOCATION_CONTEXT_INFO_PROCESS, (void *)&infoStruct, nullptr);
+    if (infoStruct.result != ERRCODE_SUCCESS) {
+        return infoStruct.result;
+    }
+    additionsMap = infoStruct.additionsMap;
+    return infoStruct.result;
+}
+
+int32_t HookUtils::ExecuteHookRegisterLocationContextCallback(int32_t contextType,
+    const sptr<IRemoteObject>& callback, bool isRegister)
+{
+    LBSLOGI(LOCATION_CONTEXT, "ExecuteHookRegisterLocationContextCallback, type=%{public}d, isRegister=%{public}d",
+        contextType, isRegister);
+    LocationContextCallbackStruct callbackStruct;
+    callbackStruct.contextType = contextType;
+    callbackStruct.callback = callback;
+    callbackStruct.isRegister = isRegister;
+    callbackStruct.result = ERRCODE_SUCCESS;
+    ExecuteHook(LocationProcessStage::LOCATION_CONTEXT_CALLBACK_PROCESS, (void *)&callbackStruct, nullptr);
+    LBSLOGI(LOCATION_CONTEXT, "ExecuteHookRegisterLocationContextCallback, ret=%{public}d", callbackStruct.result);
+    return callbackStruct.result;
+}
+
+int32_t HookUtils::ExecuteHookRegisterLocationContextExtension(int32_t contextType, uint32_t tokenId,
+    uint64_t tokenIdEx, uint32_t firstTokenId, pid_t uid, pid_t pid,
+    const std::string& bundleName, const std::string& abilityName, int32_t expirationMs, bool isRegister)
+{
+    LBSLOGI(LOCATION_CONTEXT, "ExecuteHookRegisterLocationContextExtension, type=%{public}d, isRegister=%{public}d",
+        contextType, isRegister);
+    LocationContextExtensionStruct extensionStruct;
+    extensionStruct.contextType = contextType;
+    extensionStruct.tokenId = tokenId;
+    extensionStruct.tokenIdEx = tokenIdEx;
+    extensionStruct.firstTokenId = firstTokenId;
+    extensionStruct.uid = uid;
+    extensionStruct.pid = pid;
+    extensionStruct.bundleName = bundleName;
+    extensionStruct.abilityName = abilityName;
+    extensionStruct.expirationMs = expirationMs;
+    extensionStruct.isRegister = isRegister;
+    extensionStruct.result = ERRCODE_SUCCESS;
+    ExecuteHook(LocationProcessStage::LOCATION_CONTEXT_EXTENSION_PROCESS, (void *)&extensionStruct, nullptr);
+    LBSLOGI(LOCATION_CONTEXT, "ExecuteHookRegisterLocationContextExtension, ret=%{public}d", extensionStruct.result);
+    return extensionStruct.result;
 }
 } // namespace Location
 } // namespace OHOS

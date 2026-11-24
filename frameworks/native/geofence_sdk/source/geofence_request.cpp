@@ -511,12 +511,12 @@ void GeofenceRequest::ConvertGeofenceRequestInfo(std::shared_ptr<GeofenceRequest
     if (jsonObject.find("bundleName") != jsonObject.cend() && jsonObject.at("bundleName").is_string()) {
         request->bundleName_ = jsonObject.at("bundleName").get<std::string>();
     }
+    if (jsonObject.find("appAliveStatus") != jsonObject.cend() && jsonObject.at("appAliveStatus").is_boolean()) {
+        request->appAliveStatus_ = jsonObject.at("appAliveStatus").get<bool>();
+    }
     if (jsonObject.find("fenceExtensionAbilityName") != jsonObject.cend() &&
         jsonObject.at("fenceExtensionAbilityName").is_string()) {
         request->fenceExtensionAbilityName_ = jsonObject.at("fenceExtensionAbilityName").get<std::string>();
-    }
-    if (jsonObject.find("appAliveStatus") != jsonObject.cend() && jsonObject.at("appAliveStatus").is_boolean()) {
-        request->appAliveStatus_ = jsonObject.at("appAliveStatus").get<bool>();
     }
     if (jsonObject.find("requestExpirationTimeStamp") != jsonObject.cend() &&
         jsonObject.at("requestExpirationTimeStamp").is_number()) {

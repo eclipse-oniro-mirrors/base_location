@@ -34,6 +34,7 @@ RequestConfig::RequestConfig()
     isNeedPoi_ = false;
     isNeedLocation_ = true;
     locationSourceType_ = 0;
+    sportsType_ = 0;
 }
 
 RequestConfig::RequestConfig(const int scenario) : scenario_(scenario)
@@ -48,6 +49,7 @@ RequestConfig::RequestConfig(const int scenario) : scenario_(scenario)
     isNeedPoi_ = false;
     isNeedLocation_ = true;
     locationSourceType_ = 0;
+    sportsType_ = 0;
 }
 
 void RequestConfig::Set(RequestConfig& requestConfig)
@@ -63,6 +65,7 @@ void RequestConfig::Set(RequestConfig& requestConfig)
     isNeedPoi_ = requestConfig.GetIsNeedPoi();
     isNeedLocation_ = requestConfig.GetIsNeedLocation();
     locationSourceType_ = requestConfig.GetLocationSourceType();
+    sportsType_ = requestConfig.GetSportsType();
 }
 
 bool RequestConfig::IsSame(RequestConfig& requestConfig)
@@ -91,6 +94,7 @@ void RequestConfig::ReadFromParcel(Parcel& parcel)
     isNeedPoi_ = parcel.ReadBool();
     isNeedLocation_ = parcel.ReadBool();
     locationSourceType_ = parcel.ReadInt32();
+    sportsType_ = parcel.ReadInt32();
 }
 
 RequestConfig* RequestConfig::Unmarshalling(Parcel& parcel)
@@ -111,7 +115,8 @@ bool RequestConfig::Marshalling(Parcel& parcel) const
            parcel.WriteInt32(timeOut_) &&
            parcel.WriteBool(isNeedPoi_) &&
            parcel.WriteBool(isNeedLocation_) &&
-           parcel.WriteInt32(locationSourceType_);
+           parcel.WriteInt32(locationSourceType_) &&
+           parcel.WriteInt32(sportsType_);
 }
 
 bool RequestConfig::IsRequestForAccuracy()
@@ -132,6 +137,7 @@ std::string RequestConfig::ToString() const
     std::string str = "scenario : " + std::to_string(scenario_) +
         ", location priority : " + std::to_string(priority_) +
         ", locationSourceType_ : " + std::to_string(locationSourceType_) +
+        ", sportsType_ : " + std::to_string(sportsType_) +
         ", timeInterval : " + std::to_string(timeInterval_) +
         ", distanceInterval : " + std::to_string(distanceInterval_) +
         ", maxAccuracy : " + std::to_string(maxAccuracy_) +

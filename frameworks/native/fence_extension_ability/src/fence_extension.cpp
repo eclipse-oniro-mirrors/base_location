@@ -64,6 +64,11 @@ FenceExtensionErrCode FenceExtension::OnFenceStatusChange(std::map<std::string, 
     return FenceExtensionErrCode::EXTENSION_SUCCESS;
 }
 
+FenceExtensionErrCode FenceExtension::OnLocationContextChange(std::map<std::string, std::string> additions)
+{
+    return FenceExtensionErrCode::EXTENSION_SUCCESS;
+}
+
 void FenceExtension::OnDestroy()
 {
     LBSLOGI(FENCE_EXTENSION, "FenceExtension:OnDestroy");

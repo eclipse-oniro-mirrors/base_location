@@ -30,7 +30,7 @@ namespace Notification {
 
 namespace AbilityRuntime::WantAgent {
     class WantAgent;
-}
+};
 
 namespace Location {
 typedef struct {

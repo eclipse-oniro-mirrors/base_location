@@ -26,11 +26,17 @@
 #include "beacon_fence_request.h"
 #include "beacon_fence_napi.h"
 #include "location_hiappevent.h"
+#include "poi_info_callback_napi.h"
+#include "district_info.h"
+#include "district_info_request.h"
+#include "district_info_callback_host.h"
+
 #include "bluetooth_scan_result_callback_napi.h"
 #include "bluetooth_search_callback_napi.h"
 #include "callback_manager.h"
 #include "location_napi_event.h"
-#include "poi_info_callback_napi.h"
+#include "location_context_change_callback_napi.h"
+#include "location_context_change_event.h"
 
 namespace OHOS {
 namespace Location {
@@ -42,6 +48,7 @@ std::map<std::shared_ptr<BeaconFence>, sptr<LocationGnssGeofenceCallbackNapi>> g
 std::mutex g_gnssGeofenceCallbackHostMutex;
 std::mutex g_beaconFenceRequestMutex;
 CallbackManager<BluetoothScanResultCallbackNapi> g_bluetoothSearchCallbackHosts;
+CallbackManager<LocationContextChangeCallbackNapi> g_parkingAreaContextCallbacks;
 
 napi_value GetLastLocation(napi_env env, napi_callback_info info)
 {
@@ -375,21 +382,22 @@ napi_value IsCachedGnssServiceSupported(napi_env env, napi_callback_info info)
 #ifdef ENABLE_NAPI_MANAGER
 void CreateGetPoiInfoAsyncContext(PoiInfoAsyncContext* asyncContext)
 {
-    asyncContext->executeFunc = [&](void* data) ->void {
+    asyncContext->executeFunc = [&](void* data) -> void {
         if (data == nullptr) {
             LBSLOGE(LOCATOR_STANDARD, "data is nullptr!");
             return;
         }
         auto context = static_cast<PoiInfoAsyncContext*>(data);
-        if (context->callbackHost_ == nullptr) {
-            LBSLOGE(LOCATOR_STANDARD, "callbackHost_ is nullptr!");
+        if (context == nullptr) {
             return;
         }
-        auto callbackPtr = sptr<IPoiInfoCallback>(context->callbackHost_);
-        context->errCode = g_locatorClient->GetPoiInfo(callbackPtr);
-        if (context->errCode == SUCCESS) {
-            context->callbackHost_->Wait();
-            context->errCode = context->callbackHost_->GetErrorCode();
+        if (context->callbackHost_ != nullptr) {
+            auto callbackPtr = sptr<IPoiInfoCallback>(context->callbackHost_);
+            context->errCode = g_locatorClient->GetPoiInfo(callbackPtr);
+            if (context->errCode == SUCCESS) {
+                context->callbackHost_->Wait();
+                context->errCode = context->callbackHost_->GetErrorCode();
+            }
         }
     };
     asyncContext->completeFunc = [&](void* data) -> void {
@@ -398,13 +406,11 @@ void CreateGetPoiInfoAsyncContext(PoiInfoAsyncContext* asyncContext)
             return;
         }
         auto context = static_cast<PoiInfoAsyncContext*>(data);
-        if (context->callbackHost_ == nullptr) {
-            LBSLOGE(LOCATOR_STANDARD, "callbackHost_ is nullptr!");
-            NAPI_CALL_RETURN_VOID(
-                context->env, napi_get_undefined(context->env, &context->result[PARAM1]));
+        if (context == nullptr) {
             return;
         }
-        if (context->errCode == SUCCESS) {
+        NAPI_CALL_RETURN_VOID(context->env, napi_create_object(context->env, &context->result[PARAM1]));
+        if (context->callbackHost_ != nullptr && context->errCode == SUCCESS) {
             auto poiInfo = context->callbackHost_->GetResult();
             if (poiInfo != nullptr) {
                 PoiInfo poi = *poiInfo;
@@ -433,6 +439,7 @@ napi_value GetPoiInfo(napi_env env, napi_callback_info info)
     NAPI_ASSERT(env, asyncContext != nullptr, "asyncContext is null.");
     if (napi_create_string_latin1(env, "getPoiInfo", NAPI_AUTO_LENGTH, &asyncContext->resourceName)
         != napi_ok) {
+        GET_AND_THROW_LAST_ERROR(env);
         delete asyncContext;
         return nullptr;
     }
@@ -1118,6 +1125,11 @@ napi_value SendCommand(napi_env env, napi_callback_info info)
 }
 
 #ifdef ENABLE_NAPI_MANAGER
+static CallbackManager<LocationContextChangeCallbackNapi>& GetLocationContextCallbackManager(int32_t contextType)
+{
+    return g_parkingAreaContextCallbacks;
+}
+
 napi_value GetIsoCountryCode(napi_env env, napi_callback_info info)
 {
     LBSLOGD(LOCATOR_STANDARD, "%{public}s called.", __func__);
@@ -1485,16 +1497,20 @@ std::vector<MatchingWlanInfo> FindMatchingWlanInfo(sptr<LocatingRequiredDataCall
     AsyncContextType* context)
 {
     std::vector<MatchingWlanInfo> matchingWlanInfos;
+    
+    // 从新的回调中获取匹配结果
     if (callbackHost != nullptr) {
         matchingWlanInfos = callbackHost->GetMatchingWlanInfos();
     }
+    
     return matchingWlanInfos;
 }
 
 bool IsMatched(sptr<LocatingRequiredDataCallbackNapi> callbackHost,
     SingleScanAsyncContext* context)
 {
-    std::vector<MatchingWlanInfo> matchingWlanInfos = callbackHost->GetMatchingWlanInfos();;
+    // 从新的回调中获取匹配结果
+    std::vector<MatchingWlanInfo> matchingWlanInfos = callbackHost->GetMatchingWlanInfos();
     return !matchingWlanInfos.empty();
 }
 
@@ -2066,18 +2082,19 @@ void CreateAsyncContextForRemoveBeaconFence(GnssGeofenceAsyncContext* asyncConte
                 context->env, napi_get_undefined(context->env, &context->result[PARAM1]));
         }
         if (callbackHost != nullptr && context->errCode == ERRCODE_SUCCESS &&
-            callbackHost->GetGeofenceOperationType() == GnssGeofenceOperateType::GNSS_GEOFENCE_OPT_TYPE_DELETE) {
-                context->errCode = callbackHost->DealGeofenceOperationResult();
-                if (context->errCode != ERRCODE_SUCCESS) {
-                    return;
-                }
-                if (context->clearBeaconFence_) {
-                    ClearBeaconFenceRequest();
-                } else {
-                    RemoveBeaconFenceRequest(context->beaconFence_);
-                }
-                NAPI_CALL_RETURN_VOID(
-                    context->env, napi_get_undefined(context->env, &context->result[PARAM1]));
+            callbackHost->GetGeofenceOperationType() ==
+            GnssGeofenceOperateType::GNSS_GEOFENCE_OPT_TYPE_DELETE) {
+            context->errCode = callbackHost->DealGeofenceOperationResult();
+            if (context->errCode != ERRCODE_SUCCESS) {
+                return;
+            }
+            if (context->clearBeaconFence_) {
+                ClearBeaconFenceRequest();
+            } else {
+                RemoveBeaconFenceRequest(context->beaconFence_);
+            }
+            NAPI_CALL_RETURN_VOID(
+                context->env, napi_get_undefined(context->env, &context->result[PARAM1]));
         }
         g_hiAppEventClient->WriteEndEvent(
             context->beginTime, context->errCode == ERRCODE_SUCCESS ? 0 : 1, context->errCode, "removeBeaconFence");
@@ -2097,7 +2114,7 @@ napi_value IsBeaconFenceSupported(napi_env env, napi_callback_info info)
     int64_t beginTime = CommonUtils::GetCurrentTimeMilSec();
     bool beaconFenceSupportedState = g_locatorClient->IsBeaconFenceSupported();
     g_hiAppEventClient->WriteEndEvent(
-        beginTime, 0, ERRCODE_SUCCESS, "isBeaconFenceSupported");
+            beginTime, 0, ERRCODE_SUCCESS, "isBeaconFenceSupported");
     NAPI_CALL(env, napi_get_boolean(env, beaconFenceSupportedState, &res));
     return res;
 }
@@ -2235,6 +2252,56 @@ bool CompareBeaconFence(
     return true;
 }
 
+void CreateGeofenceAsyncContext(GeofenceAsyncContext* asyncContext)
+{
+    asyncContext->executeFunc = [&](void* data) -> void {
+        if (data == nullptr) {
+            return;
+        }
+        auto context = static_cast<GeofenceAsyncContext*>(data);
+        context->errCode = g_geofenceClient->GetActiveGeoFences(context->geofenceMap_);
+    };
+
+    asyncContext->completeFunc = [&](void* data) -> void {
+        if (data == nullptr) {
+            return;
+        }
+        auto context = static_cast<GeofenceAsyncContext*>(data);
+        NAPI_CALL_RETURN_VOID(context->env, napi_create_map(context->env, &context->result[PARAM1]));
+        context->result[PARAM1] = CreateFenceMap(context->env, context->geofenceMap_);
+        g_hiAppEventClient->WriteEndEvent(
+            context->beginTime, context->errCode == ERRCODE_SUCCESS ? 0 : 1, context->errCode, "getActiveGeoFences");
+        LBSLOGI(LOCATOR_STANDARD, "Push GetActiveGeoFences result to client");
+    };
+}
+
+napi_value GetActiveGeoFences(napi_env env, napi_callback_info info)
+{
+    LBSLOGI(LOCATOR_STANDARD, "%{public}s called.", __func__);
+    size_t argc = MAXIMUM_JS_PARAMS;
+    napi_value argv[MAXIMUM_JS_PARAMS];
+    napi_value thisVar = nullptr;
+    void* data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
+    NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
+    if (argc >= PARAM1) {
+        HandleSyncErrCode(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    auto asyncContext = new (std::nothrow) GeofenceAsyncContext(env);
+    NAPI_ASSERT(env, asyncContext != nullptr, "asyncContext is null.");
+    if (napi_create_string_latin1(env, "GetActiveGeoFences",
+        NAPI_AUTO_LENGTH, &asyncContext->resourceName) != napi_ok) {
+        GET_AND_THROW_LAST_ERROR(env);
+        delete asyncContext;
+        return nullptr;
+    }
+    asyncContext->beginTime = CommonUtils::GetCurrentTimeMilSec();
+    CreateGeofenceAsyncContext(asyncContext);
+    size_t objectArgsNum = 0;
+    return DoAsyncWork(env, asyncContext, argc, argv, objectArgsNum);
+}
+
 static bool ValidateStartBluetoothSearchParams(napi_env env, napi_value* argv)
 {
     if (!CheckIfParamIsObjectType(env, argv[PARAM0])) {
@@ -2356,7 +2423,7 @@ napi_value AddFusionFence(napi_env env, napi_callback_info info)
     SetCompleteFuncForAddFusionFenceContext(asyncContext);
     return DoAsyncWork(env, asyncContext, argc, argv, 1);
 }
- 
+
 void SetExecuteFuncForAddFusionFenceContext(FusionFenceAsyncContext* asyncContext)
 {
     asyncContext->executeFunc = [&](void* data) -> void {
@@ -2375,7 +2442,7 @@ void SetExecuteFuncForAddFusionFenceContext(FusionFenceAsyncContext* asyncContex
         }
     };
 }
- 
+
 void SetCompleteFuncForAddFusionFenceContext(FusionFenceAsyncContext* asyncContext)
 {
     LBSLOGI(LOCATOR_STANDARD, "%{public}s SetCompleteFuncForAddFusionFenceContext.", __func__);
@@ -2395,7 +2462,7 @@ void SetCompleteFuncForAddFusionFenceContext(FusionFenceAsyncContext* asyncConte
             context->beginTime, context->errCode == ERRCODE_SUCCESS ? 0 : 1, context->errCode, "addFusionFence");
     };
 }
- 
+
 napi_value RemoveFusionFence(napi_env env, napi_callback_info info)
 {
     LBSLOGI(LOCATOR_STANDARD, "%{public}s called.", __func__);
@@ -2435,7 +2502,7 @@ napi_value RemoveFusionFence(napi_env env, napi_callback_info info)
     size_t objectArgsNum = 1;
     return DoAsyncWork(env, asyncContext, argc, argv, objectArgsNum);
 }
- 
+
 void SetExecuteFuncForRemoveFusionFenceContext(FusionFenceAsyncContext* asyncContext)
 {
     asyncContext->executeFunc = [&](void* data) -> void {
@@ -2449,7 +2516,7 @@ void SetExecuteFuncForRemoveFusionFenceContext(FusionFenceAsyncContext* asyncCon
         }
     };
 }
- 
+
 void SetCompleteFuncForRemoveFusionFenceContext(FusionFenceAsyncContext* asyncContext)
 {
     asyncContext->completeFunc = [&](void* data) -> void {
@@ -2468,7 +2535,7 @@ void SetCompleteFuncForRemoveFusionFenceContext(FusionFenceAsyncContext* asyncCo
         LBSLOGD(LOCATOR_STANDARD, "Push RemoveFusionFence result to client");
     };
 }
- 
+
 napi_value IsFusionFenceSupported(napi_env env, napi_callback_info info)
 {
     size_t argc = MAXIMUM_JS_PARAMS;
@@ -2580,29 +2647,238 @@ napi_value StopBluetoothSearch(napi_env env, napi_callback_info info)
     return StopBluetoothSearchWithHandler(env, argv[PARAM0]);
 }
 
-void CreateGeofenceAsyncContext(GeofenceAsyncContext* asyncContext)
+void CreateDistrictInfoAsyncContext(DistrictInfoAsyncContext* asyncContext)
 {
     asyncContext->executeFunc = [&](void* data) -> void {
-        if (data == nullptr) {
+        auto context = static_cast<DistrictInfoAsyncContext*>(data);
+        if (context == nullptr) {
             return;
         }
-        auto context = static_cast<GeofenceAsyncContext*>(data);
-        context->errCode = g_geofenceClient->GetActiveGeoFences(context->geofenceMap_);
+        context->callbackHost_ = sptr<DistrictInfoCallbackHost>(new DistrictInfoCallbackHost());
+        context->errCode = g_locatorClient->GetCurrentDistrict(context->request_, context->callbackHost_);
+        if (context->request_ == nullptr) {
+            return;
+        }
+        if (context->errCode != ERRCODE_SUCCESS) {
+            LBSLOGE(LOCATOR_STANDARD, "GetCurrentDistrict failed! errorCode: %{public}d", context->errCode);
+            return;
+        }
+        bool waitResult = context->callbackHost_->WaitForResult(context->request_->GetTimeoutMs());
+        if (!waitResult) {
+            LBSLOGE(LOCATOR_STANDARD, "GetCurrentDistrict() timeout!");
+            context->errCode = ERRCODE_COUNTRYCODE_FAIL;
+        }
     };
-
     asyncContext->completeFunc = [&](void* data) -> void {
-        if (data == nullptr) {
+        auto context = static_cast<DistrictInfoAsyncContext*>(data);
+        if (context == nullptr) {
             return;
         }
-        auto context = static_cast<GeofenceAsyncContext*>(data);
-        context->result[PARAM1] = CreateFenceMap(context->env, context->geofenceMap_);
+        if (context->errCode == ERRCODE_SUCCESS && context->callbackHost_ != nullptr) {
+            DistrictInfo districtInfo = context->callbackHost_->GetResult();
+            if (districtInfo.IsEmpty()) {
+                context->errCode = ERRCODE_COUNTRYCODE_FAIL;
+                LBSLOGE(LOCATOR_STANDARD, "Empty District!");
+            } else {
+                context->result[PARAM1] = CreateDistrictInfoJsObj(context->env, districtInfo);
+            }
+        }
         g_hiAppEventClient->WriteEndEvent(
-            context->beginTime, context->errCode == ERRCODE_SUCCESS ? 0 : 1, context->errCode, "getActiveGeoFences");
-        LBSLOGI(LOCATOR_STANDARD, "Push GetActiveGeoFences result to client");
+            context->beginTime, context->errCode == ERRCODE_SUCCESS ? 0 : 1, context->errCode, "getCurrentDistrict");
     };
 }
 
-napi_value GetActiveGeoFences(napi_env env, napi_callback_info info)
+napi_value GetCurrentDistrict(napi_env env, napi_callback_info info)
+{
+    size_t argc = MAXIMUM_JS_PARAMS;
+    napi_value argv[MAXIMUM_JS_PARAMS];
+    napi_value thisVar = nullptr;
+    void* data = nullptr;
+
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
+    NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
+
+    auto asyncContext = new DistrictInfoAsyncContext(env);
+    NAPI_ASSERT(env, asyncContext != nullptr, "asyncContext is null.");
+    if (napi_create_string_latin1(env, "getCurrentDistrict",
+        NAPI_AUTO_LENGTH, &asyncContext->resourceName) != napi_ok) {
+        GET_AND_THROW_LAST_ERROR(env);
+        delete asyncContext;
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    asyncContext->beginTime = CommonUtils::GetCurrentTimeMilSec();
+    auto request = std::make_shared<DistrictInfoRequest>();
+    if (argc == PARAM1 &&
+        JsObjToDistrictInfoRequest(env, argv[PARAM0], request) != SUCCESS) {
+        delete asyncContext;
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    asyncContext->request_ = request;
+    CreateDistrictInfoAsyncContext(asyncContext);
+    size_t objectArgsNum = 1;
+    return DoAsyncWork(env, asyncContext, argc, argv, objectArgsNum);
+}
+
+void SetExecuteFuncForGetPostProcessingTrackContext(PostProcessingTrackAsyncContext* asyncContext)
+{
+    asyncContext->executeFunc = [&](void* data) -> void {
+        if (data == nullptr) {
+            LBSLOGE(LOCATOR_STANDARD, "data is nullptr!");
+            return;
+        }
+        auto context = static_cast<PostProcessingTrackAsyncContext*>(data);
+        if (context == nullptr) {
+            LBSLOGE(LOCATOR_STANDARD, "GetPostProcessing context cast failed!");
+            return;
+        }
+        context->callbackHost_ =  
+            sptr<PostProcessingTrackCallbackNapi>(new PostProcessingTrackCallbackNapi());
+        context->errCode = g_locatorClient->GetPostProcessingTrack(context->callbackHost_);
+        if (context->errCode == ERRCODE_SUCCESS) {
+            context->callbackHost_->Wait();
+            context->errCode = context->callbackHost_->GetErrorCode();
+        }
+        LBSLOGI(LOCATOR_STANDARD, "GetPostProcessingTrackContext ErrorCode = %{public}d", context->errCode);
+    };
+}
+ 
+void SetCompleteFuncForGetPostProcessingTrackContext(PostProcessingTrackAsyncContext* asyncContext)
+{
+    asyncContext->completeFunc = [&](void* data) -> void {
+        if (data == nullptr) {
+            LBSLOGE(LOCATOR_STANDARD, "data is nullptr!");
+            return;
+        }
+        auto context = static_cast<PostProcessingTrackAsyncContext*>(data);
+        if (context == nullptr) {
+            LBSLOGE(LOCATOR_STANDARD, "GetPostProcessing context cast failed!");
+            return;
+        }
+        if (context->callbackHost_ == nullptr) {
+            LBSLOGE(LOCATOR_STANDARD, "callbackHost is nullptr!");
+            context->errCode = ERRCODE_SERVICE_UNAVAILABLE;
+        }
+        if (context->callbackHost_ != nullptr && context->errCode == SUCCESS) {
+            auto locationList = context->callbackHost_->GetResult();
+            LBSLOGI(LOCATOR_STANDARD, "GetPostProcessing locationList size %{public}lu", locationList.size());
+            if (!locationList.empty() && locationList.size() < MAX_SKIING_ARRAY_LENGTH) {
+                napi_value locationsResult = nullptr;
+                NAPI_CALL_RETURN_VOID(context->env,
+                    napi_create_array_with_length(context->env, locationList.size(), &locationsResult));
+                LocationsToJs(context->env, locationList, locationsResult);
+                context->result[PARAM1] = locationsResult;
+            } else {
+                context->errCode = ERRCODE_LOCATING_FAIL;
+            }
+        }
+        if (context->callbackHost_) {
+            context->callbackHost_ = nullptr;
+        }
+        
+        g_hiAppEventClient->WriteEndEvent(
+            context->beginTime, context->errCode == ERRCODE_SUCCESS ? 0 : 1,
+            context->errCode, "getPostProcessingTrack");
+    };
+}
+ 
+napi_value GetPostProcessingTrack(napi_env env, napi_callback_info info)
+{
+    LBSLOGI(LOCATOR_STANDARD, "napi %{public}s called.", __func__);
+    size_t argc = MAXIMUM_JS_PARAMS;
+    napi_value argv[MAXIMUM_JS_PARAMS];
+    napi_value thisVar = nullptr;
+    void* data = nullptr;
+ 
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
+    NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
+ 
+    auto asyncContext = new PostProcessingTrackAsyncContext(env);
+    NAPI_ASSERT(env, asyncContext != nullptr, "asyncContext is null.");
+ 
+    if (!JsObjToTrackRequest(env, argc, argv, asyncContext->sportsType_)) {
+        delete asyncContext;
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+
+    if (asyncContext->sportsType_ != SportsType::SKIING) {
+        delete asyncContext;
+        ThrowBusinessError(env, ERRCODE_TRACK_PARAM_NOT_SUPPORT);
+        return UndefinedNapiValue(env);
+    }
+
+    if (napi_create_string_latin1(env, "getPostProcessingTrack",
+        NAPI_AUTO_LENGTH, &asyncContext->resourceName) != napi_ok) {
+        GET_AND_THROW_LAST_ERROR(env);
+        delete asyncContext;
+        return nullptr;
+    }
+ 
+    asyncContext->beginTime = CommonUtils::GetCurrentTimeMilSec();
+    SetExecuteFuncForGetPostProcessingTrackContext(asyncContext);
+    SetCompleteFuncForGetPostProcessingTrackContext(asyncContext);
+    size_t objectArgsNum = 1;
+    return DoAsyncWork(env, asyncContext, argc, argv, objectArgsNum);
+}
+
+LocationErrCode OffAllLocationContextChangeCallbacks(const napi_env& env, int32_t contextType)
+{
+    auto& manager = GetLocationContextCallbackManager(contextType);
+    std::map<napi_env, std::map<napi_ref, sptr<LocationContextChangeCallbackNapi>>> callbackMap =
+        manager.GetCallbackMap();
+    auto iter = callbackMap.find(env);
+    if (iter == callbackMap.end()) {
+        return ERRCODE_SUCCESS;
+    }
+    LocationErrCode firstError = ERRCODE_SUCCESS;
+    for (auto innerIter = iter->second.begin(); innerIter != iter->second.end(); innerIter++) {
+        auto callbackHost = innerIter->second;
+        if (callbackHost == nullptr) {
+            continue;
+        }
+        if (g_locatorClient != nullptr) {
+            int64_t beginTime = CommonUtils::GetCurrentTimeMilSec();
+            LocationErrCode errorCode =
+                g_locatorClient->UnregisterLocationContextCallback(contextType, callbackHost->AsObject());
+            g_hiAppEventClient->WriteEndEvent(
+                beginTime, errorCode == ERRCODE_SUCCESS ? 0 : 1, errorCode, "offLocationContextChange");
+            if (errorCode != ERRCODE_SUCCESS && firstError == ERRCODE_SUCCESS) {
+                firstError = errorCode;
+            }
+        }
+        callbackHost->DeleteHandler();
+    }
+    manager.DeleteCallbackByEnv(env);
+    return firstError;
+}
+
+static bool IsLocationContextTypeValid(int32_t contextType)
+{
+    return contextType == static_cast<int32_t>(LocationContextType::PARKING_AREA);
+}
+
+static bool ParseFenceExtensionAbilityName(napi_env env, napi_value value, std::string& abilityName)
+{
+    napi_valuetype valueType;
+    if (napi_typeof(env, value, &valueType) != napi_ok || valueType != napi_string) {
+        return false;
+    }
+    constexpr size_t MAX_FENCE_ABILITY_NAME_LEN = 256;
+    char nameBuf[MAX_FENCE_ABILITY_NAME_LEN] = { 0 };
+    size_t strLen = 0;
+    if (napi_get_value_string_utf8(env, value, nameBuf, MAX_FENCE_ABILITY_NAME_LEN, &strLen) != napi_ok) {
+        return false;
+    }
+    if (strLen == 0 || strLen >= MAX_FENCE_ABILITY_NAME_LEN - 1) {
+        return false;
+    }
+    abilityName = nameBuf;
+    return true;
+}
+
+napi_value IsLocationContextEventSupported(napi_env env, napi_callback_info info)
 {
     LBSLOGI(LOCATOR_STANDARD, "%{public}s called.", __func__);
     size_t argc = MAXIMUM_JS_PARAMS;
@@ -2611,24 +2887,292 @@ napi_value GetActiveGeoFences(napi_env env, napi_callback_info info)
     void* data = nullptr;
     NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
     NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
-    if (argc >= PARAM1) {
+    if (argc != PARAM1) {
         ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
         return UndefinedNapiValue(env);
     }
-    auto asyncContext = new (std::nothrow) GeofenceAsyncContext(env);
-    NAPI_ASSERT(env, asyncContext != nullptr, "asyncContext is null.");
-    if (napi_create_string_latin1(env, "GetActiveGeoFences",
-        NAPI_AUTO_LENGTH, &asyncContext->resourceName) != napi_ok) {
-        GET_AND_THROW_LAST_ERROR(env);
-        delete asyncContext;
-        return nullptr;
+    int32_t contextType = 0;
+    if (napi_get_value_int32(env, argv[PARAM0], &contextType) != napi_ok) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
     }
-    asyncContext->beginTime = CommonUtils::GetCurrentTimeMilSec();
-    CreateGeofenceAsyncContext(asyncContext);
-    size_t objectArgsNum = 0;
-    return DoAsyncWork(env, asyncContext, argc, argv, objectArgsNum);
+    if (!IsLocationContextTypeValid(contextType)) {
+        napi_value res = nullptr;
+        NAPI_CALL(env, napi_get_boolean(env, false, &res));
+        return res;
+    }
+    bool isSupported = false;
+    int64_t beginTime = CommonUtils::GetCurrentTimeMilSec();
+    LocationErrCode errorCode = g_locatorClient->IsLocationContextEventSupported(contextType, isSupported);
+    g_hiAppEventClient->WriteEndEvent(
+        beginTime, errorCode == ERRCODE_SUCCESS ? 0 : 1, errorCode, "isLocationContextEventSupported");
+    if (errorCode != ERRCODE_SUCCESS) {
+        ThrowBusinessError(env, errorCode);
+        return UndefinedNapiValue(env);
+    }
+    napi_value res = nullptr;
+    NAPI_CALL(env, napi_get_boolean(env, isSupported, &res));
+    return res;
 }
 
+napi_value GetLocationContextInfo(napi_env env, napi_callback_info info)
+{
+    LBSLOGI(LOCATOR_STANDARD, "%{public}s called.", __func__);
+    size_t argc = MAXIMUM_JS_PARAMS;
+    napi_value argv[MAXIMUM_JS_PARAMS];
+    napi_value thisVar = nullptr;
+    void* data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
+    NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
+    if (argc != PARAM1) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    int32_t contextType = 0;
+    if (napi_get_value_int32(env, argv[PARAM0], &contextType) != napi_ok) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    if (!IsLocationContextTypeValid(contextType)) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    LocationContextChangeEvent event;
+    int64_t beginTime = CommonUtils::GetCurrentTimeMilSec();
+    LocationErrCode errorCode = g_locatorClient->GetLocationContextInfo(contextType, event);
+    g_hiAppEventClient->WriteEndEvent(
+        beginTime, errorCode == ERRCODE_SUCCESS ? 0 : 1, errorCode, "getLocationContextInfo");
+    if (errorCode != ERRCODE_SUCCESS) {
+        ThrowBusinessError(env, errorCode);
+        return UndefinedNapiValue(env);
+    }
+    napi_value jsEvent = nullptr;
+    NAPI_CALL(env, napi_create_object(env, &jsEvent));
+    NAPI_CALL(env, SetValueInt32(env, "contextType", event.GetContextType(), jsEvent));
+    napi_value additionsMap = CreateJsMap(env, event.GetAdditionsMap());
+    if (additionsMap == nullptr) {
+        ThrowBusinessError(env, ERRCODE_SERVICE_UNAVAILABLE);
+        return UndefinedNapiValue(env);
+    }
+    NAPI_CALL(env, napi_set_named_property(env, jsEvent, "additionsMap", additionsMap));
+    return jsEvent;
+}
+
+static bool CheckOnLocationContextChangeParams(napi_env env, size_t argc, napi_value* argv,
+    int32_t& contextType)
+{
+    if (argc != PARAM2) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return false;
+    }
+    if (napi_get_value_int32(env, argv[PARAM0], &contextType) != napi_ok) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return false;
+    }
+    if (!IsLocationContextTypeValid(contextType)) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return false;
+    }
+    if (!CheckIfParamIsFunctionType(env, argv[PARAM1])) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return false;
+    }
+    if (GetLocationContextCallbackManager(contextType).IsCallbackInMap(env, argv[PARAM1])) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return false;
+    }
+    return true;
+}
+
+napi_value OnLocationContextChange(napi_env env, napi_callback_info info)
+{
+    LBSLOGI(LOCATOR_STANDARD, "%{public}s called.", __func__);
+    size_t argc = MAXIMUM_JS_PARAMS;
+    napi_value argv[MAXIMUM_JS_PARAMS];
+    napi_value thisVar = nullptr;
+    void* data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
+    NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
+    int32_t contextType = 0;
+    if (!CheckOnLocationContextChangeParams(env, argc, argv, contextType)) {
+        return UndefinedNapiValue(env);
+    }
+    auto callbackHost = sptr<LocationContextChangeCallbackNapi>(new (std::nothrow) LocationContextChangeCallbackNapi());
+    if (callbackHost == nullptr) {
+        ThrowBusinessError(env, ERRCODE_SERVICE_UNAVAILABLE);
+        return UndefinedNapiValue(env);
+    }
+    napi_ref handlerRef = nullptr;
+    NAPI_CALL(env, napi_create_reference(env, argv[PARAM1], 1, &handlerRef));
+    callbackHost->SetEnv(env);
+    callbackHost->SetCallback(handlerRef);
+    int64_t beginTime = CommonUtils::GetCurrentTimeMilSec();
+    LocationErrCode errorCode =
+        g_locatorClient->RegisterLocationContextCallback(contextType, callbackHost->AsObject());
+    g_hiAppEventClient->WriteEndEvent(
+        beginTime, errorCode == ERRCODE_SUCCESS ? 0 : 1, errorCode, "onLocationContextChange");
+    if (errorCode != ERRCODE_SUCCESS) {
+        callbackHost->DeleteHandler();
+        ThrowBusinessError(env, errorCode);
+        return UndefinedNapiValue(env);
+    }
+    GetLocationContextCallbackManager(contextType).AddCallback(env, handlerRef, callbackHost);
+    napi_add_env_cleanup_hook(env, [](void* data) {
+        OffAllLocationContextChangeCallbacks(reinterpret_cast<napi_env>(data),
+            LocationContextType::PARKING_AREA);
+    }, env);
+    return UndefinedNapiValue(env);
+}
+
+static napi_value OffLocationContextChangeByCallback(napi_env env, int32_t contextType,
+    napi_value handler)
+{
+    auto callbackHost = GetLocationContextCallbackManager(contextType).GetCallbackPtr(env, handler);
+    if (callbackHost == nullptr) {
+        LBSLOGE(LOCATOR_STANDARD, "OffLocationContextChange: callback not found");
+        return UndefinedNapiValue(env);
+    }
+    int64_t beginTime = CommonUtils::GetCurrentTimeMilSec();
+    LocationErrCode errorCode =
+        g_locatorClient->UnregisterLocationContextCallback(contextType, callbackHost->AsObject());
+    g_hiAppEventClient->WriteEndEvent(
+        beginTime, errorCode == ERRCODE_SUCCESS ? 0 : 1, errorCode, "offLocationContextChange");
+    if (errorCode != ERRCODE_SUCCESS) {
+        ThrowBusinessError(env, errorCode);
+        return UndefinedNapiValue(env);
+    }
+    GetLocationContextCallbackManager(contextType).DeleteCallback(env, handler);
+    callbackHost->DeleteHandler();
+    return UndefinedNapiValue(env);
+}
+
+napi_value OffLocationContextChange(napi_env env, napi_callback_info info)
+{
+    LBSLOGI(LOCATOR_STANDARD, "%{public}s called.", __func__);
+    size_t argc = MAXIMUM_JS_PARAMS;
+    napi_value argv[MAXIMUM_JS_PARAMS];
+    napi_value thisVar = nullptr;
+    void* data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
+    NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
+    if (argc < PARAM1 || argc > PARAM2) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    int32_t contextType = 0;
+    if (napi_get_value_int32(env, argv[PARAM0], &contextType) != napi_ok) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    if (!IsLocationContextTypeValid(contextType)) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    if (argc == PARAM1) {
+        LocationErrCode errorCode = OffAllLocationContextChangeCallbacks(env, contextType);
+        if (errorCode != ERRCODE_SUCCESS) {
+            HandleSyncErrCode(env, errorCode);
+        }
+        return UndefinedNapiValue(env);
+    }
+    if (!CheckIfParamIsFunctionType(env, argv[PARAM1])) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    return OffLocationContextChangeByCallback(env, contextType, argv[PARAM1]);
+}
+
+napi_value OnLocationContextChangeWithExtensionAbility(napi_env env, napi_callback_info info)
+{
+    LBSLOGI(LOCATOR_STANDARD, "%{public}s called.", __func__);
+    size_t argc = MAXIMUM_JS_PARAMS;
+    napi_value argv[MAXIMUM_JS_PARAMS];
+    napi_value thisVar = nullptr;
+    void* data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
+    NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
+    if (argc != PARAM3) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    int32_t contextType = 0;
+    if (napi_get_value_int32(env, argv[PARAM0], &contextType) != napi_ok) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    if (!IsLocationContextTypeValid(contextType)) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    int32_t expirationMs = 0;
+    if (napi_get_value_int32(env, argv[PARAM1], &expirationMs) != napi_ok) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    std::string fenceExtensionAbilityName;
+    if (!ParseFenceExtensionAbilityName(env, argv[PARAM2], fenceExtensionAbilityName)) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    int64_t beginTime = CommonUtils::GetCurrentTimeMilSec();
+    LocationErrCode errorCode = g_locatorClient->RegisterLocationContextWithExtensionAbility(
+        contextType, expirationMs, fenceExtensionAbilityName);
+    g_hiAppEventClient->WriteEndEvent(
+        beginTime, errorCode == ERRCODE_SUCCESS ? 0 : 1, errorCode, "onLocationContextChangeWithExtensionAbility");
+    if (errorCode != ERRCODE_SUCCESS) {
+        ThrowBusinessError(env, errorCode);
+        return UndefinedNapiValue(env);
+    }
+    return UndefinedNapiValue(env);
+}
+
+static bool GetOptionalFenceExtensionAbilityName(napi_env env, size_t argc, napi_value* argv,
+    std::string& abilityName)
+{
+    if (argc < PARAM2) {
+        return true;
+    }
+    return ParseFenceExtensionAbilityName(env, argv[PARAM1], abilityName);
+}
+
+napi_value OffLocationContextChangeWithExtensionAbility(napi_env env, napi_callback_info info)
+{
+    LBSLOGI(LOCATOR_STANDARD, "%{public}s called.", __func__);
+    size_t argc = MAXIMUM_JS_PARAMS;
+    napi_value argv[MAXIMUM_JS_PARAMS];
+    napi_value thisVar = nullptr;
+    void* data = nullptr;
+    NAPI_CALL(env, napi_get_cb_info(env, info, &argc, argv, &thisVar, &data));
+    NAPI_ASSERT(env, g_locatorClient != nullptr, "get locator SA failed");
+    if (argc < PARAM1 || argc > PARAM2) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    int32_t contextType = 0;
+    if (napi_get_value_int32(env, argv[PARAM0], &contextType) != napi_ok) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    if (!IsLocationContextTypeValid(contextType)) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    std::string fenceExtensionAbilityName;
+    if (!GetOptionalFenceExtensionAbilityName(env, argc, argv, fenceExtensionAbilityName)) {
+        ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
+        return UndefinedNapiValue(env);
+    }
+    int64_t beginTime = CommonUtils::GetCurrentTimeMilSec();
+    LocationErrCode errorCode = g_locatorClient->UnregisterLocationContextWithExtensionAbility(
+        contextType, fenceExtensionAbilityName);
+    g_hiAppEventClient->WriteEndEvent(
+        beginTime, errorCode == ERRCODE_SUCCESS ? 0 : 1, errorCode, "offLocationContextChangeWithExtensionAbility");
+    if (errorCode != ERRCODE_SUCCESS) {
+        ThrowBusinessError(env, errorCode);
+        return UndefinedNapiValue(env);
+    }
+    return UndefinedNapiValue(env);
+}
 #endif
 } // namespace Location
 } // namespace OHOS

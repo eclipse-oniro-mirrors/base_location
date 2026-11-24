@@ -46,7 +46,6 @@ LocationGnssGeofenceCallbackNapi::~LocationGnssGeofenceCallbackNapi()
         delete latch_;
         latch_ = nullptr;
     }
-    LBSLOGW(LOCATION_GNSS_GEOFENCE_CALLBACK, "~LocationGnssGeofenceCallbackNapi()");
 }
 
 void LocationGnssGeofenceCallbackNapi::InitLatch()
@@ -143,8 +142,6 @@ void DeleteGeofenceRegCallback(napi_ref cb)
             break;
         }
     }
-    LBSLOGW(LOCATION_GNSS_GEOFENCE_CALLBACK, "after DeleteGeofenceRegCallback, callback size %{public}s",
-        std::to_string(g_registerCallbacks.size()).c_str());
 }
 
 void LocationGnssGeofenceCallbackNapi::OnTransitionStatusChange(

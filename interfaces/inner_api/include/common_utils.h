@@ -172,11 +172,10 @@ public:
     static double CalDistance(const double lat1, const double lon1, const double lat2, const double lon2);
     static double DoubleRandom(double min, double max);
     static int IntRandom(int min, int max);
-    static bool GetBundleNameByUid(int32_t uid, std::string& bundleName);
-    static bool CheckAppInstalled(const std::string& bundleName);
     static int64_t GetCurrentTime();
     static int64_t GetCurrentTimeMilSec();
     static int64_t GetCurrentTimeStamp();
+    static bool StartWith(const std::string& str, const std::string& prefix);
     static std::vector<std::string> Split(std::string str, std::string pattern);
     static bool isValidInteger(const std::string& str);
     static errno_t GetMacArray(const std::string& strMac, uint8_t mac[MAC_LEN]);
@@ -187,6 +186,7 @@ public:
     static bool CheckAppForUser(int32_t uid, std::string& bundleName);
     static bool CheckAppForUsers(int32_t uid, std::vector<int> activeIds, std::string& bundleName);
     static int64_t GetSinceBootTime();
+    static bool IsValidForStoull(const std::string input, size_t size);
     static bool GetConfigFromJson(const std::string &key, std::string &value);
     static bool GetAllUserId(std::vector<int>& activeIds);
     static bool IsAppBelongCurrentAccount(AppIdentity &identity, int32_t currentUserId);
@@ -195,8 +195,7 @@ public:
     static bool IsExistFile(const std::string& filename);
     static bool CreateFile(const std::string& filename, const std::string& filedata);
     static LocationErrCode ErrCodeToLocationErrCode(ErrCode errorCode);
-    static bool IsValidForStoull(const std::string input, size_t size);
-    static bool IsStrValidForStoi(const std::string &str);
+    static bool IsChinaVersion();
     static bool ConvertStringToDigit(const std::string& str, int32_t &ret);
     static std::string GetErrorMsgByCode(int code);
     static int ConvertErrorCode(int errorCode);

@@ -16,8 +16,13 @@
 #ifndef LOCATION_HOOK_UTILS_H
 #define LOCATION_HOOK_UTILS_H
 
+#include <map>
+#include <string>
+#include <sys/types.h>
+
 #include "hookmgr.h"
 #include "constant_definition.h"
+#include "iremote_object.h"
 #include "request.h"
 #include "location.h"
 #include "locating_required_data.h"
@@ -65,12 +70,19 @@ enum class LocationProcessStage {
     REMOVE_BEACON_FENCE_BY_CALLBACK_PROCESS,
     BEACON_FENCE_TRANSITION_STATUS_CHANGE_PROCESS,
     ENABLE_GNSS_PROCESS,
-    ON_LOCATION_REPORT_PROCESS,
     ON_USER_SWITCH_PROCESS,
     START_CELL_SCAN_PROCESS,
     NOTIFY_GEOFENCE_STATUS_BY_FENCEEXTENSION_PROCESS,
+    ENABLE_SKIING_MODE,
+    DISABLE_SKIING_MODE,
+    REPORT_SKIING_SESSIONS,
     FUSION_FENCE_REQUEST_PROCESS,
     REQUEST_MANAGER_HANDLE_REQUEST_PROCESSS,
+    CHECK_MOCK_LOCATION_VALIDITY_PROCESS,
+    LOCATION_CONTEXT_EVENT_SUPPORTED_PROCESS,
+    LOCATION_CONTEXT_INFO_PROCESS,
+    LOCATION_CONTEXT_CALLBACK_PROCESS,
+    LOCATION_CONTEXT_EXTENSION_PROCESS,
 };
 
 typedef struct {
@@ -98,12 +110,17 @@ typedef struct {
 typedef struct {
     Location location;
     bool result;
-    bool isGnssSpoofed;
 } GnssLocationValidStruct;
 
 typedef struct {
     bool enableMock;
 } MockLocationStruct;
+
+typedef struct {
+    std::string packageName;
+    bool isDebugApp;
+    bool* retPtr;
+} MockLocationValidityStruct;
 
 typedef struct {
     int32_t eventId;
@@ -147,6 +164,14 @@ typedef struct {
 } AgnssStruct;
 
 typedef struct {
+    std::string bundleName;
+    bool needApproximate;
+    double maximumFuzzy;
+    double minimumFuzzy;
+    double fuzzyAcc;
+} ApproximatelyLocationStruct;
+
+typedef struct {
     std::string packageName;
     std::string type;
     bool result;
@@ -165,9 +190,48 @@ typedef struct {
 } BeaconFenceStruct;
 
 typedef struct {
+    sptr<IRemoteObject> callback;
+    std::vector<std::pair<int64_t, int64_t>> sessions;
+    AppIdentity identity;
+    void (*OnLastReportTimeUpdated)(std::string packageName, int32_t uid, int64_t lastTime);
+} PostProcessingTrackStruct;
+
+typedef struct {
     LocatingRequiredDataConfig locatingRequiredDataConfig;
     void (*OnCellScanInfoReceived)(std::vector<std::shared_ptr<LocatingRequiredData>> result);
 } CellScanStruct;
+
+typedef struct {
+    int32_t contextType;
+    bool isSupported;
+} LocationContextSupportedStruct;
+
+typedef struct {
+    int32_t contextType;
+    std::map<std::string, std::string> additionsMap;
+    int32_t result;
+} LocationContextInfoStruct;
+
+typedef struct {
+    int32_t contextType;
+    sptr<IRemoteObject> callback;
+    bool isRegister;
+    int32_t result;
+} LocationContextCallbackStruct;
+
+typedef struct {
+    int32_t contextType;
+    uint32_t tokenId;
+    uint64_t tokenIdEx;
+    uint32_t firstTokenId;
+    pid_t uid;
+    pid_t pid;
+    std::string bundleName;
+    std::string abilityName;
+    int32_t expirationMs;
+    bool isRegister;
+    int32_t result;
+} LocationContextExtensionStruct;
 
 class HookUtils {
 public:
@@ -193,6 +257,7 @@ public:
     static bool ExecuteHookWhenRemoveNetworkRequest(std::string uuid);
     static bool ExecuteHookWhenSetAgnssServer(std::string& addrName, int& port);
     static bool ExecuteHookWhenSimStateChange(const std::string& data);
+    static void ExecuteHookWhenApproximatelyLocation(ApproximatelyLocationStruct &approximateConfig);
     static bool ExecuteHookWhenReportBluetoothScanResult(const std::string& packageName, const std::string& type);
     static bool ExecuteHookWhenStartScanBluetoothDevice(const std::string& packageName, const std::string& type);
     static void ExecuteHookWhenWifiScanStateChanged(
@@ -206,10 +271,23 @@ public:
     static bool ExecuteHookWhenBeaconFenceTransitionStatusChange(const std::string& packageName);
     static void ExecuteHookWhenGnssEnable();
     static void ExecuteHookWhenOnUserSwitch(int32_t userId);
-    static void ExecuteHookWhenHandleRequest();
     static void ExecuteHookWhenStartCellScan(
         std::shared_ptr<LocatingRequiredDataConfig> locatingRequiredDataConfig,
         void (*OnCellScanInfoReceived)(std::vector<std::shared_ptr<LocatingRequiredData>> result));
+    static void ExecuteHookWhenStartSkiingMode();
+    static void ExecuteHookWhenStopSkiingMode();
+    static void ExecuteHookWhenReportSkiSessions(const sptr<IRemoteObject>& callback,
+        std::vector<std::pair<int64_t, int64_t>> sessions, AppIdentity identity,
+        void (*UpdateLastTrajectoryTime)(std::string packageName, int32_t uid, int64_t lastTime));
+    static void ExecuteHookWhenHandleRequest();
+    static bool ExecuteHookIsLocationContextEventSupported(int32_t contextType);
+    static int32_t ExecuteHookGetLocationContextInfo(int32_t contextType,
+        std::map<std::string, std::string>& additionsMap);
+    static int32_t ExecuteHookRegisterLocationContextCallback(int32_t contextType,
+        const sptr<IRemoteObject>& callback, bool isRegister);
+    static int32_t ExecuteHookRegisterLocationContextExtension(int32_t contextType, uint32_t tokenId,
+        uint64_t tokenIdEx, uint32_t firstTokenId, pid_t uid, pid_t pid,
+        const std::string& bundleName, const std::string& abilityName, int32_t expirationMs, bool isRegister);
 };
 } // namespace Location
 } // namespace OHOS

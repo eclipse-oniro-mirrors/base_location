@@ -14,7 +14,6 @@
  */
 #include <cJSON.h>
 #include <sys/time.h>
-
 #include "poi_info_callback_napi.h"
 #include "common_utils.h"
 #include "location_log.h"
@@ -40,7 +39,6 @@ int PoiInfoCallbackNapi::OnRemoteRequest(
         LBSLOGE(POI, "invalid token.");
         return -1;
     }
-
     switch (code) {
         case RECEIVE_POI_INFO_EVENT: {
             auto transid = Str16ToStr8(data.ReadString16());
@@ -121,6 +119,7 @@ std::shared_ptr<PoiInfo> PoiInfoCallbackNapi::GetResult()
 
 ErrCode PoiInfoCallbackNapi::GetErrorCode()
 {
+    std::unique_lock<std::mutex> lock(mutex_);
     return errorCode_;
 }
 
