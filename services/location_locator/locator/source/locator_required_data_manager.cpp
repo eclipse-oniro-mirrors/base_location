@@ -869,7 +869,7 @@ bool LocatorRequiredDataManager::IsSimilarWifi()
     }
 #endif
     if (lastMacs_.empty() || currentMacs.empty()) {
-        LBSLOGE(REPORT_MANAGER, "IsSimilarWifi: lastMacs %{public}lu|| currentMacs %{public}lu",
+        LBSLOGE(REPORT_MANAGER, "IsSimilarWifi: lastMacs %{public}u|| currentMacs %{public}u",
             lastMacs_.size(), currentMacs.size());
         return false;
     }
