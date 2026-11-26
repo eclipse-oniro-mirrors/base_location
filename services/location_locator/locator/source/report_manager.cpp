@@ -332,7 +332,7 @@ void ReportManager::LocationReportDelayTimeCheck(const std::unique_ptr<Location>
         if (recordDeltaMs < MIN_RESET_TIME_THRESHOLD) {
             return;
         }
-        LBSLOGE(REPORT_MANAGER, "%{public}s: %{public}d check fail, current deltaMs = %{public}lld", __func__,
+        LBSLOGE(REPORT_MANAGER, "%{public}s: %{public}d check fail, current deltaMs = %{public}ld", __func__,
             request->GetTokenId(), deltaMs);
         lastResetRecordTime_ = currentTime;
         _exit(0);
@@ -476,7 +476,7 @@ bool ReportManager::ResultCheck(const std::unique_ptr<Location>& location,
     long deltaMs = (location->GetTimeSinceBoot() - request->GetLastLocation()->GetTimeSinceBoot()) / NANOS_PER_MILLI;
     if (deltaMs < (minTime * MILLI_PER_SEC - MAX_SA_SCHEDULING_JITTER_MS)) {
         LBSLOGE(REPORT_MANAGER,
-            "%{public}d timeInterval check fail, deltaMs = %{public}lld",
+            "%{public}d timeInterval check fail, deltaMs = %{public}ld",
             request->GetTokenId(), deltaMs);
         return false;
     }

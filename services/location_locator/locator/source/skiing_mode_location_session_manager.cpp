@@ -209,7 +209,7 @@ void SkiingModeLocationSessionManager::UpdateLastTrajectoryTime(
     }
     std::lock_guard<std::mutex> lock(mutex_);
     auto key = std::make_pair(packageName, uid);
-    LBSLOGI(SKIING_SESSION_MANAGER, "%{public}s UpdateLastTrajectoryTime:%{public}u",
+    LBSLOGI(SKIING_SESSION_MANAGER, "%{public}s UpdateLastTrajectoryTime:%{public}lld",
         packageName.c_str(), lastTime);
     lastReportedTime_[key] = lastTime;
 }
