@@ -788,7 +788,7 @@ static bool ParseTimingFields(napi_env env, napi_value object, std::shared_ptr<F
         return false;
     }
     if (loiterTimeMs < 0) {
-        LBSLOGE(FUSION_FENCE, "invalid loiterTimeMs: %{public}ld", loiterTimeMs);
+        LBSLOGE(FUSION_FENCE, "invalid loiterTimeMs: %{public}lld", loiterTimeMs);
         return false;
     }
     int64_t expirationMs = 0;
@@ -797,7 +797,7 @@ static bool ParseTimingFields(napi_env env, napi_value object, std::shared_ptr<F
         return false;
     }
     if (expirationMs <= 0) {
-        LBSLOGE(FUSION_FENCE, "invalid expirationMs: %{public}ld", expirationMs);
+        LBSLOGE(FUSION_FENCE, "invalid expirationMs: %{public}lld", expirationMs);
         return false;
     }
     int32_t nativeTransitionEvents = ConvertJsTransitionEventsToNative(monitorTransitionEvents);

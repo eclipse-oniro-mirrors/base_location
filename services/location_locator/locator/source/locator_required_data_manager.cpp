@@ -636,7 +636,7 @@ __attribute__((no_sanitize("cfi"))) void LocatorRequiredDataManager::StartWifiSc
             "\"locationhub_api_name\":\"LocationHubCommonEvent\","
             "\"locationhub_sub_type\":\"LocationWifiScanError\","
             "\"ErrorCode\":%{public}d,"
-            "\"ReportTime\":%{public}ld}", ret, CommonUtils::GetCurrentTimeStamp());
+            "\"ReportTime\":%{public}lld}", ret, CommonUtils::GetCurrentTimeStamp());
         SendGetWifiListEvent(0, false);
     }
 #endif

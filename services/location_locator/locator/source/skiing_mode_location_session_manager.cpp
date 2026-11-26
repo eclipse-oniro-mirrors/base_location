@@ -136,7 +136,7 @@ bool SkiingModeLocationSessionManager::GetSkiingRunningMode()
     std::lock_guard<std::mutex> lock(lastLocationMutex_);
     int64_t lastSkiTime = lastSkiLocation_.GetTimeStamp();
     if (fabs(currentTime - lastSkiTime) > SKIING_VALID_TIME) {
-        LBSLOGI(SKIING_SESSION_MANAGER, "SkiingRunningMode false, currentTime:%{public}ld, lastSkiTime:%{public}ld",
+        LBSLOGI(SKIING_SESSION_MANAGER, "SkiingRunningMode false, currentTime:%{public}lld, lastSkiTime:%{public}lld",
             currentTime, lastSkiTime);
         return false;
     }
@@ -159,11 +159,11 @@ std::vector<std::pair<int64_t, int64_t>> SkiingModeLocationSessionManager::GetAv
     if (itLast != lastReportedTime_.end()) {
         lastReportedTime = itLast->second;
     }
-    LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges lastReportedTime=%{public}ld", lastReportedTime);
+    LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges lastReportedTime=%{public}lld", lastReportedTime);
 
     for (const auto& session : completedSessions_) {
         LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges checking session: pkg=%{public}s, "
-            "startTime=%{public}ld, endTime=%{public}ld",
+            "startTime=%{public}lld, endTime=%{public}lld",
             session.callbackInfo.packageName.c_str(), session.startTime, session.endTime);
         
         if (session.callbackInfo.packageName == packageName) {
@@ -173,7 +173,7 @@ std::vector<std::pair<int64_t, int64_t>> SkiingModeLocationSessionManager::GetAv
             }
             int64_t start = (lastReportedTime > session.startTime) ? (lastReportedTime + 1) : session.startTime;
             int64_t end = session.endTime;
-            LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges added range: [%{public}ld, %{public}ld]",
+            LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges added range: [%{public}lld, %{public}lld]",
                 start, end);
             ranges.emplace_back(start, end);
         }
@@ -181,14 +181,14 @@ std::vector<std::pair<int64_t, int64_t>> SkiingModeLocationSessionManager::GetAv
 
     for (const auto& [key, session] : activeSessions_) {
         LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges checking active session: pkg=%{public}s, "
-            "startTime=%{public}ld",
+            "startTime=%{public}lld",
             session.callbackInfo.packageName.c_str(), session.startTime);
         
         if (session.callbackInfo.packageName == packageName) {
             int64_t start = (lastReportedTime > session.startTime) ? (lastReportedTime) : session.startTime;
             int64_t end = CommonUtils::GetCurrentTimeMilSec();
             LBSLOGI(SKIING_SESSION_MANAGER,
-                "GetAvailableTrajectoryRanges added active range: [%{public}ld, %{public}ld]",
+                "GetAvailableTrajectoryRanges added active range: [%{public}lld, %{public}lld]",
                 start, end);
             ranges.emplace_back(start, end);
         }
@@ -252,7 +252,7 @@ void SkiingModeLocationSessionManager::ClearInactiveSessions()
     for (auto it = completedSessions_.begin(); it != completedSessions_.end();) {
         if (currentTime - it->endTime > INACTIVE_THRESHOLD_MS) {
             LBSLOGI(SKIING_SESSION_MANAGER, "ClearInactiveSessions remove inactive session: pkg=%{public}s, "
-                "startTime=%{public}ld, endTime=%{public}ld",
+                "startTime=%{public}lld, endTime=%{public}lld",
                 it->callbackInfo.packageName.c_str(), it->startTime, it->endTime);
             it = completedSessions_.erase(it);
         } else {

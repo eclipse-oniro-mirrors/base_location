@@ -332,7 +332,7 @@ void ReportManager::LocationReportDelayTimeCheck(const std::unique_ptr<Location>
         if (recordDeltaMs < MIN_RESET_TIME_THRESHOLD) {
             return;
         }
-        LBSLOGE(REPORT_MANAGER, "%{public}s: %{public}d check fail, current deltaMs = %{public}ld", __func__,
+        LBSLOGE(REPORT_MANAGER, "%{public}s: %{public}d check fail, current deltaMs = %{public}lld", __func__,
             request->GetTokenId(), deltaMs);
         lastResetRecordTime_ = currentTime;
         _exit(0);
@@ -390,7 +390,7 @@ std::unique_ptr<Location> ReportManager::GetPermittedLocation(const std::shared_
         LBSLOGI(REPORT_MANAGER,
             "locationhub_desc = {\"locationhub_api_name\":\"LocationHubCommonEvent\",\"locationhub_sub_type\":"
             "\"LocationBackGroundPermissionError\",\"BundleName\":%{public}s,\"uid\":%{public}d,"
-            "\"ReportTime\":%{public}ld}", bundleName.c_str(), request->GetUid(), CommonUtils::GetCurrentTimeStamp());
+            "\"ReportTime\":%{public}lld}", bundleName.c_str(), request->GetUid(), CommonUtils::GetCurrentTimeStamp());
         return nullptr;
     }
     AppIdentity identity;
@@ -476,7 +476,7 @@ bool ReportManager::ResultCheck(const std::unique_ptr<Location>& location,
     long deltaMs = (location->GetTimeSinceBoot() - request->GetLastLocation()->GetTimeSinceBoot()) / NANOS_PER_MILLI;
     if (deltaMs < (minTime * MILLI_PER_SEC - MAX_SA_SCHEDULING_JITTER_MS)) {
         LBSLOGE(REPORT_MANAGER,
-            "%{public}d timeInterval check fail, deltaMs = %{public}ld",
+            "%{public}d timeInterval check fail, deltaMs = %{public}lld",
             request->GetTokenId(), deltaMs);
         return false;
     }

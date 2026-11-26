@@ -699,7 +699,7 @@ void RequestManager::ProxySendLocationRequest(std::string abilityName, WorkRecor
         passiveProxy->SendLocationRequest(workRecord);
 #endif
     }
-    LBSLOGI(LOCATOR, "Send %{public}s LocationReqeust ComleteTime: %{public}ld",
+    LBSLOGI(LOCATOR, "Send %{public}s LocationReqeust ComleteTime: %{public}lld",
         abilityName.c_str(), CommonUtils::GetSinceBootTime() - preSendWorkRecordTime);
 }
 
