@@ -51,6 +51,7 @@ ohos_fuzztest("LocationConfigManagerFuzzTest") {
     "libuv:uv",
     "napi:ace_napi",
     "samgr:samgr_proxy",
+    "cJSON:cjson",
   ]
 }
 

@@ -25,6 +25,7 @@ ohos_fuzztest("GnssAbilityFuzzTest") {
     "$LOCATION_GNSS_ROOT/include",
     "$LOCATION_LOCATOR_ROOT/include",
     "$LOCATION_ROOT_DIR/interfaces/inner_api/include",
+    "$LOCATION_LOCATOR_CALLBACK_ROOT/include",
   ]
   cflags = [
     "-g",
@@ -60,6 +61,7 @@ ohos_fuzztest("GnssAbilityFuzzTest") {
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
     "selinux_adapter:librestorecon",
+    "cJSON:cjson",
   ]
 
   defines = []

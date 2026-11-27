@@ -55,6 +55,7 @@ if (location_feature_with_geocode) {
       "napi:ace_napi",
       "safwk:system_ability_fwk",
       "samgr:samgr_proxy",
+      "cJSON:cjson",
     ]
 
     defines = []
