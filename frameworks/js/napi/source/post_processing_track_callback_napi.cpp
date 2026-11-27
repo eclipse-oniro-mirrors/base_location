@@ -71,7 +71,7 @@ int PostProcessingTrackCallbackNapi::OnRemoteRequest(
 void PostProcessingTrackCallbackNapi::OnTrackReport(
     const std::vector<std::shared_ptr<Location>> &results)
 {
-    LBSLOGI(SKIING_SESSION_MANAGER, "PostProcessingTrackCallbackNapi::locations size: %{public}u", results.size());
+    LBSLOGI(SKIING_SESSION_MANAGER, "PostProcessingTrackCallbackNapi::locations size: %{public}zu", results.size());
     std::unique_lock<std::mutex> uniqueLock(mutex_);
     result_ = results;
     errorCode_ = ERRCODE_SUCCESS;

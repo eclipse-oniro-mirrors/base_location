@@ -2762,7 +2762,7 @@ void SetCompleteFuncForGetPostProcessingTrackContext(PostProcessingTrackAsyncCon
         }
         if (context->callbackHost_ != nullptr && context->errCode == SUCCESS) {
             auto locationList = context->callbackHost_->GetResult();
-            LBSLOGI(LOCATOR_STANDARD, "GetPostProcessing locationList size %{public}u", locationList.size());
+            LBSLOGI(LOCATOR_STANDARD, "GetPostProcessing locationList size %{public}zu", locationList.size());
             if (!locationList.empty() && locationList.size() < MAX_SKIING_ARRAY_LENGTH) {
                 napi_value locationsResult = nullptr;
                 NAPI_CALL_RETURN_VOID(context->env,
