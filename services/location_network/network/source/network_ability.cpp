@@ -179,8 +179,8 @@ bool NetworkAbility::ConnectNlpService()
         std::unique_lock<ffrt::mutex> uniqueLock(nlpServiceMutex_);
         auto waitStatus = connectCondition_.wait_for(
             uniqueLock, std::chrono::seconds(CONNECT_TIME_OUT), [this]() { return !nlpServiceProxyList_.empty(); });
-        LBSLOGI(LOCATOR, "connect NlpServoce costTime: %{public}lld",
-            CommonUtils::GetSinceBootTime() - preConnectNlpTime);
+        LBSLOGI(LOCATOR, "connect NlpServoce costTime: %{public}s",
+            std::to_string(CommonUtils::GetSinceBootTime() - preConnectNlpTime).c_str());
         if (!waitStatus) {
             WriteLocationInnerEvent(NLP_SERVICE_TIMEOUT, {});
             LBSLOGE(NETWORK, "Connect cloudService timeout!");

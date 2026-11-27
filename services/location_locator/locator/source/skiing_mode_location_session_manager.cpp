@@ -136,8 +136,8 @@ bool SkiingModeLocationSessionManager::GetSkiingRunningMode()
     std::lock_guard<std::mutex> lock(lastLocationMutex_);
     int64_t lastSkiTime = lastSkiLocation_.GetTimeStamp();
     if (fabs(currentTime - lastSkiTime) > SKIING_VALID_TIME) {
-        LBSLOGI(SKIING_SESSION_MANAGER, "SkiingRunningMode false, currentTime:%{public}lld, lastSkiTime:%{public}lld",
-            currentTime, lastSkiTime);
+        LBSLOGI(SKIING_SESSION_MANAGER, "SkiingRunningMode false, currentTime:%{public}s, lastSkiTime:%{public}s",
+            std::to_string(currentTime).c_str(), std::to_string(lastSkiTime).c_str());
         return false;
     }
     return true;
@@ -159,12 +159,13 @@ std::vector<std::pair<int64_t, int64_t>> SkiingModeLocationSessionManager::GetAv
     if (itLast != lastReportedTime_.end()) {
         lastReportedTime = itLast->second;
     }
-    LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges lastReportedTime=%{public}lld", lastReportedTime);
+    LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges lastReportedTime=%{public}s",
+        std::to_string(lastReportedTime).c_str());
 
     for (const auto& session : completedSessions_) {
         LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges checking session: pkg=%{public}s, "
-            "startTime=%{public}lld, endTime=%{public}lld",
-            session.callbackInfo.packageName.c_str(), session.startTime, session.endTime);
+            "startTime=%{public}s, endTime=%{public}s", session.callbackInfo.packageName.c_str(),
+            std::to_string(session.startTime).c_str(), std::to_string(session.endTime).c_str());
         
         if (session.callbackInfo.packageName == packageName) {
             if (lastReportedTime >= session.endTime) {
@@ -173,23 +174,23 @@ std::vector<std::pair<int64_t, int64_t>> SkiingModeLocationSessionManager::GetAv
             }
             int64_t start = (lastReportedTime > session.startTime) ? (lastReportedTime + 1) : session.startTime;
             int64_t end = session.endTime;
-            LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges added range: [%{public}lld, %{public}lld]",
-                start, end);
+            LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges added range: [%{public}s, %{public}s]",
+                std::to_string(start).c_str(), std::to_string(end).c_str());
             ranges.emplace_back(start, end);
         }
     }
 
     for (const auto& [key, session] : activeSessions_) {
         LBSLOGI(SKIING_SESSION_MANAGER, "GetAvailableTrajectoryRanges checking active session: pkg=%{public}s, "
-            "startTime=%{public}lld",
-            session.callbackInfo.packageName.c_str(), session.startTime);
+            "startTime=%{public}s",
+            session.callbackInfo.packageName.c_str(), std::to_string(session.startTime).c_str());
         
         if (session.callbackInfo.packageName == packageName) {
             int64_t start = (lastReportedTime > session.startTime) ? (lastReportedTime) : session.startTime;
             int64_t end = CommonUtils::GetCurrentTimeMilSec();
             LBSLOGI(SKIING_SESSION_MANAGER,
-                "GetAvailableTrajectoryRanges added active range: [%{public}lld, %{public}lld]",
-                start, end);
+                "GetAvailableTrajectoryRanges added active range: [%{public}s, %{public}s]",
+                std::to_string(start).c_str(), std::to_string(end).c_str());
             ranges.emplace_back(start, end);
         }
     }
@@ -209,8 +210,8 @@ void SkiingModeLocationSessionManager::UpdateLastTrajectoryTime(
     }
     std::lock_guard<std::mutex> lock(mutex_);
     auto key = std::make_pair(packageName, uid);
-    LBSLOGI(SKIING_SESSION_MANAGER, "%{public}s UpdateLastTrajectoryTime:%{public}lld",
-        packageName.c_str(), lastTime);
+    LBSLOGI(SKIING_SESSION_MANAGER, "%{public}s UpdateLastTrajectoryTime:%{public}s",
+        packageName.c_str(), std::to_string(lastTime).c_str());
     lastReportedTime_[key] = lastTime;
 }
 
@@ -252,8 +253,9 @@ void SkiingModeLocationSessionManager::ClearInactiveSessions()
     for (auto it = completedSessions_.begin(); it != completedSessions_.end();) {
         if (currentTime - it->endTime > INACTIVE_THRESHOLD_MS) {
             LBSLOGI(SKIING_SESSION_MANAGER, "ClearInactiveSessions remove inactive session: pkg=%{public}s, "
-                "startTime=%{public}lld, endTime=%{public}lld",
-                it->callbackInfo.packageName.c_str(), it->startTime, it->endTime);
+                "startTime=%{public}s, endTime=%{public}s",
+                it->callbackInfo.packageName.c_str(),
+                std::to_string(it->startTime).c_str(), std::to_string(it->endTime).c_str());
             it = completedSessions_.erase(it);
         } else {
             ++it;

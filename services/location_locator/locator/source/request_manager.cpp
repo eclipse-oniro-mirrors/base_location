@@ -699,8 +699,8 @@ void RequestManager::ProxySendLocationRequest(std::string abilityName, WorkRecor
         passiveProxy->SendLocationRequest(workRecord);
 #endif
     }
-    LBSLOGI(LOCATOR, "Send %{public}s LocationReqeust ComleteTime: %{public}lld",
-        abilityName.c_str(), CommonUtils::GetSinceBootTime() - preSendWorkRecordTime);
+    LBSLOGI(LOCATOR, "Send %{public}s LocationReqeust ComleteTime: %{public}s",
+        abilityName.c_str(), std::to_string(CommonUtils::GetSinceBootTime() - preSendWorkRecordTime).c_str());
 }
 
 void RequestManager::HandlePowerSuspendChanged(int32_t pid, int32_t uid, int32_t state)

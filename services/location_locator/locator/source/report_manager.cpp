@@ -387,10 +387,10 @@ std::unique_ptr<Location> ReportManager::GetPermittedLocation(const std::shared_
         !PermissionManager::CheckBackgroundPermission(tokenId, firstTokenId)) {
         //app background, no background permission, not ContinuousTasks
         RequestManager::GetInstance()->ReportLocationError(LOCATING_FAILED_BACKGROUND_PERMISSION_DENIED, request);
-        LBSLOGI(REPORT_MANAGER,
-            "locationhub_desc = {\"locationhub_api_name\":\"LocationHubCommonEvent\",\"locationhub_sub_type\":"
-            "\"LocationBackGroundPermissionError\",\"BundleName\":%{public}s,\"uid\":%{public}d,"
-            "\"ReportTime\":%{public}lld}", bundleName.c_str(), request->GetUid(), CommonUtils::GetCurrentTimeStamp());
+        LBSLOGI(REPORT_MANAGER, "locationhub_desc = {\"locationhub_api_name\":\"LocationHubCommonEvent\","
+            "\"locationhub_sub_type\":\"LocationBackGroundPermissionError\",\"BundleName\":%{public}s,"
+            "\"uid\":%{public}d,\"ReportTime\":%{public}s}",
+            bundleName.c_str(), request->GetUid(), std::to_string(CommonUtils::GetCurrentTimeStamp()).c_str());
         return nullptr;
     }
     AppIdentity identity;

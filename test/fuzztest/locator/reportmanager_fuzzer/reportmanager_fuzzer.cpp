@@ -56,15 +56,22 @@ namespace OHOS {
         reportManager->UpdateLocationByRequest(0, 0, location);
         reportManager->IsAppBackground("1021", 0, 0, 0, 0);
         reportManager->IsCacheGnssLocationValid();
-        reportManager->ApproximatelyLocation(location, request);
-        std::unique_ptr<std::list<std::shared_ptr<Request>>> deadRequests;
-        reportManager->ProcessRequestForReport(request, deadRequests, location, "gps");
+        reportManager->ApproximatelyLocation(location, "1021");
+        std::list<std::shared_ptr<Request>> deadRequests;
+        std::list<ReportRequestInfo> needReportRequests;
+        reportManager->ProcessRequestForReport(request, deadRequests, location, "gps", needReportRequests);
         reportManager->ReportLocationByCallback(request, location);
         reportManager->WriteNetWorkReportEvent("gps", request, location);
         reportManager->ExecuteReportProcess(request, location, "gps");
         reportManager->ExecuteLocationProcess(request, location);
         reportManager->UpdateLastLocation(location);
         reportManager->LocationReportDelayTimeCheck(location, request);
+        reportManager->GetLastLocation();
+        reportManager->UpdateCacheNlpLocation(*location);
+        reportManager->UpdateCacheGnssLocation(*location);
+        reportManager->SkiReportCheck(SKIING, SKIING_TYPE);
+        reportManager->SkiReportCheck(RUNNING, SKIING_TYPE);
+        reportManager->SkiReportCheck(SKIING, 0);
         return true;
     }
 }
