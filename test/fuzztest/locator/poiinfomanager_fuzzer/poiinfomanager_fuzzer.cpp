@@ -31,10 +31,10 @@ namespace OHOS {
         AppIdentity identity;
         identity.SetPid(static_cast<pid_t>(data[0]));
         identity.SetUid(static_cast<pid_t>(data[1]));
-        identity.SetTokenId(static_cast<uint32_t>(data[2]));
+        identity.SetTokenId(static_cast<uint32_t>(data[1]));
         std::string testPoiInfo = R"({"pois":[{"id":"4234",
-            "confidence":1,"name":"静安嘉里","lon":31.111,"lat":124.111,"address":"南京西路街道",
-            "formatAddress":"上海市静安区"}],"semanticDescription":"Wagas沃歌斯","time":1700})";
+            "confidence":1, "name":"静安嘉里", "lon":31.111, "lat":124.111, "address":"南京西路街道",
+            "formatAddress":"上海市静安区"}], "semanticDescription":"Wagas沃歌斯", "time":1700})";
         auto manager = PoiInfoManager::GetInstance();
         manager->ConnectPoiService();
         manager->PreDisconnectAbilityConnect();
