@@ -191,7 +191,6 @@ void AGnssNiManager::CheckSmsSuplInit(const EventFwk::Want &want)
 #endif
 }
 
-// LCOV_EXCL_START
 #ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
 void AGnssNiManager::OnRequestSuplDns(std::string fqdn)
 {
@@ -281,7 +280,6 @@ void AGnssNiManager::ReleaseDataConnection(int agpsDataConnStatus)
     }
 }
 #endif
-// LCOV_EXCL_STOP
 
 bool AGnssNiManager::IsInEmergency()
 {
@@ -313,7 +311,6 @@ void AGnssNiManager::OnCallStateChanged(const EventFwk::Want &want)
 #endif
 }
 
-// LCOV_EXCL_START
 std::string AGnssNiManager::BuildStartCommand(const GnssNiNotificationRequest &notif)
 {
     nlohmann::json param;
@@ -429,7 +426,6 @@ void AGnssNiManager::SendNiNotification(const GnssNiNotificationRequest &notif)
     LBSLOGI(GNSS, "GNSS service publish notification not support");
 #endif
 }
-// LCOV_EXCL_STOP
 
 void AGnssNiManager::SendUserResponse(GnssNiResponseCmd responseCmd)
 {

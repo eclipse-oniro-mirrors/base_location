@@ -284,7 +284,6 @@ void PoiServiceDeathRecipient::OnRemoteDied(const wptr<IRemoteObject> &remote)
     PoiInfoManager::GetInstance()->PreResetServiceProxy();
 }
 
-// LCOV_EXCL_START
 PoiInfoHandler::PoiInfoHandler(const std::shared_ptr<AppExecFwk::EventRunner>& runner) : EventHandler(runner)
 {
     InitPoiInfoEventProcessMap();
@@ -462,7 +461,6 @@ void PoiInfoCallback::OnPoiInfoChange(std::shared_ptr<PoiInfo> &results)
 
 void PoiInfoCallback::OnErrorReport(const std::string errorCode)
 {}
-// LCOV_EXCL_STOP
 
 void PoiInfoManager::UpdateCachedPoiInfo(const std::unique_ptr<Location>& location)
 {
