@@ -81,7 +81,7 @@ namespace OHOS {
         AppIdentity identity;
         identity.SetPid(static_cast<pid_t>(data[0]));
         identity.SetUid(static_cast<pid_t>(data[1]));
-        identity.SetTokenId(static_cast<uint32_t>(data[2]));
+        identity.SetTokenId(static_cast<uint32_t>(data[1]));
         auto manager = PoiInfoManager::GetInstance();
         cJSON *root = cJSON_CreateObject();
         cJSON_AddNumberToObject(root, "id", 1);
