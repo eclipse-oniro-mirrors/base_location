@@ -1,4 +1,4 @@
- /*
+/*
  * Copyright (C) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,6 +28,9 @@
 #include "xcollie/xcollie.h"
 #include "xcollie/xcollie_define.h"
 #endif
+#include "geo_convert_proxy.h"
+#include "geo_convert_request.h"
+#include "district_geocode_callback.h"
 
 namespace OHOS {
 namespace Location {
@@ -111,7 +114,28 @@ void SelfRequestManager::StartSelfRequest(const std::shared_ptr<Request>& reques
 void SelfRequestManager::mLocatorCallback::OnLocationReport(const std::unique_ptr<Location>& location)
 {
     LBSLOGD(LOCATOR, "locator background OnLocationReport");
-    SelfRequestManager::GetInstance()->StopSelfRequest();
+    auto instance = SelfRequestManager::GetInstance();
+    if (instance->districtCallback_ == nullptr) {
+        instance->StopSelfRequest();
+        return;
+    }
+    instance->StopSelfRequest();
+    if (location != nullptr && instance->geocodeDistrictRequest_ != nullptr) {
+        DistrictInfo info;
+        DistrictInfoRequest request = *instance->geocodeDistrictRequest_;
+        LocationErrCode ret = instance->ReverseGeocodeForDistrict(
+            *location, request, info);
+        sptr<IDistrictInfoCallback> callback = iface_cast<IDistrictInfoCallback>(instance->districtCallback_);
+        if (callback != nullptr) {
+            callback->OnDistrictInfoResult(info);
+        }
+    } else {
+        DistrictInfo emptyInfo;
+        sptr<IDistrictInfoCallback> callback = iface_cast<IDistrictInfoCallback>(instance->districtCallback_);
+        if (callback != nullptr) {
+            callback->OnDistrictInfoResult(emptyInfo);
+        }
+    }
 }
 
 void SelfRequestManager::mLocatorCallback::OnLocatingStatusChange(const int status)
@@ -120,6 +144,64 @@ void SelfRequestManager::mLocatorCallback::OnLocatingStatusChange(const int stat
 
 void SelfRequestManager::mLocatorCallback::OnErrorReport(const int errorCode)
 {
+}
+
+void SelfRequestManager::SetGeocodeRequest(std::shared_ptr<Request> request, const AppIdentity& identity,
+    std::shared_ptr<DistrictInfoRequest> districtRequest, const sptr<IRemoteObject>& callback)
+{
+    geocodeRequest_ = request;
+    geocodeIdentity_ = identity;
+    geocodeDistrictRequest_ = districtRequest;
+    districtCallback_ = callback;
+}
+
+LocationErrCode SelfRequestManager::ReverseGeocodeForDistrict(const Location& location,
+    const DistrictInfoRequest& request, DistrictInfo& info)
+{
+    std::string callingIdentity = IPCSkeleton::ResetCallingIdentity();
+    sptr<DistrictGeocodeCallback> geoCallback = new DistrictGeocodeCallback();
+    std::shared_ptr<GeoConvertRequest> geoConvertRequest = std::make_shared<GeoConvertRequest>();
+    geoConvertRequest->SetRequestType(GeoCodeType::REQUEST_REVERSE_GEOCODE);
+    geoConvertRequest->SetLatitude(location.GetLatitude());
+    geoConvertRequest->SetLongitude(location.GetLongitude());
+    geoConvertRequest->SetMaxItems(1);
+    geoConvertRequest->SetLocale(request.GetLocale());
+    geoConvertRequest->SetCallback(geoCallback->AsObject());
+
+    MessageParcel dataParcel;
+    MessageParcel replyParcel;
+    if (!dataParcel.WriteInterfaceToken(GeoConvertProxy::GetDescriptor())) {
+        return ERRCODE_COUNTRYCODE_FAIL;
+    }
+    geoConvertRequest->Marshalling(dataParcel);
+    LocatorAbility::GetInstance()->SendGeoRequest(
+        geoConvertRequest->GetRequestType() == GeoCodeType::REQUEST_GEOCODE ?
+        static_cast<int>(LocatorInterfaceCode::GET_FROM_LOCATION_NAME) :
+        static_cast<int>(LocatorInterfaceCode::GET_FROM_COORDINATE),
+        dataParcel, replyParcel);
+    bool geoWaitResult = geoCallback->WaitForResult(request.GetTimeoutMs());
+    if (!geoWaitResult) {
+        LBSLOGI(LOCATOR, "%{public}s: ReverseGeocodeForDistrict timeout", __func__);
+        return ERRCODE_COUNTRYCODE_FAIL;
+    }
+    auto geoResults = geoCallback->GetResult();
+    if (geoResults.empty()) {
+        LBSLOGI(LOCATOR, "%{public}s: ReverseGeocodeForDistrict empty", __func__);
+        return ERRCODE_COUNTRYCODE_FAIL;
+    }
+    auto geoAddress = geoResults.front();
+    if (geoAddress != nullptr) {
+        info.SetLocale(request.GetLocale());
+        info.SetCountryCode(geoAddress->countryCode_);
+        info.SetCountryName(geoAddress->countryName_);
+        info.SetAdministrativeArea(geoAddress->administrativeArea_);
+        info.SetSubAdministrativeArea(geoAddress->subAdministrativeArea_);
+        info.SetLocality(geoAddress->locality_);
+        info.SetSubLocality(geoAddress->subLocality_);
+    } else {
+        LBSLOGI(LOCATOR, "%{public}s: ReverseGeocodeForDistrict empty", __func__);
+    }
+    return ERRCODE_SUCCESS;
 }
 
 SelfRequestManagerHandler::SelfRequestManagerHandler(

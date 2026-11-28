@@ -31,7 +31,6 @@ LocationSwitchCallbackNapi::LocationSwitchCallbackNapi()
 
 LocationSwitchCallbackNapi::~LocationSwitchCallbackNapi()
 {
-    LBSLOGW(SWITCH_CALLBACK, "~LocationSwitchCallbackNapi()");
 }
 
 int LocationSwitchCallbackNapi::OnRemoteRequest(
@@ -107,8 +106,6 @@ void DeleteSwitchCallback(napi_ref cb)
             break;
         }
     }
-    LBSLOGW(SWITCH_CALLBACK, "after DeleteSwitchCallback, callback size %{public}s",
-        std::to_string(g_registerCallbacks.size()).c_str());
 }
 
 bool LocationSwitchCallbackNapi::IsRemoteDied()
@@ -162,8 +159,7 @@ bool LocationSwitchCallbackNapi::Send(int switchState)
 void LocationSwitchCallbackNapi::UvQueueWork(uv_loop_s* loop, uv_work_t* work)
 {
     uv_queue_work_internal(
-        loop,
-        work,
+        loop, work,
         [](uv_work_t *work) {},
         [](uv_work_t *work, int status) {
             SwitchAsyncContext *context = nullptr;
@@ -175,6 +171,12 @@ void LocationSwitchCallbackNapi::UvQueueWork(uv_loop_s* loop, uv_work_t* work)
             context = static_cast<SwitchAsyncContext *>(work->data);
             if (context == nullptr || context->env == nullptr) {
                 LBSLOGE(SWITCH_CALLBACK, "context is nullptr!");
+                delete work;
+                return;
+            }
+            if (!FindSwitchCallback(context->callback[0])) {
+                LBSLOGE(SWITCH_CALLBACK, "no valid callback");
+                delete context;
                 delete work;
                 return;
             }
@@ -191,17 +193,12 @@ void LocationSwitchCallbackNapi::UvQueueWork(uv_loop_s* loop, uv_work_t* work)
             if (context->callback[0] != nullptr) {
                 napi_value undefine;
                 napi_value handler = nullptr;
-                napi_status ret = napi_ok;
                 CHK_NAPI_ERR_CLOSE_SCOPE(context->env, napi_get_undefined(context->env, &undefine),
                     scope, context, work);
-                if (FindSwitchCallback(context->callback[0])) {
-                    CHK_NAPI_ERR_CLOSE_SCOPE(context->env,
-                        napi_get_reference_value(context->env, context->callback[0], &handler), scope, context, work);
-                    ret = napi_call_function(context->env, nullptr, handler, 1, &jsEvent, &undefine);
-                } else {
-                    LBSLOGE(SWITCH_CALLBACK, "no valid callback");
-                }
-                if (ret != napi_ok) {
+                CHK_NAPI_ERR_CLOSE_SCOPE(context->env,
+                    napi_get_reference_value(context->env, context->callback[0], &handler), scope, context, work);
+                if (napi_call_function(context->env, nullptr, handler, 1,
+                    &jsEvent, &undefine) != napi_ok) {
                     LBSLOGE(SWITCH_CALLBACK, "Report event failed");
                 }
             }

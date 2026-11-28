@@ -37,6 +37,8 @@
 #include "satellite_status.h"
 #include "bluetooth_scan_result.h"
 #include "geofence.h"
+#include "district_info.h"
+#include "district_info_request.h"
 
 namespace OHOS {
 namespace Location {
@@ -47,11 +49,13 @@ struct NativeContext {
 
 napi_value UndefinedNapiValue(const napi_env& env);
 void LocationToJs(const napi_env& env, const std::unique_ptr<Location>& locationInfo, napi_value& result);
+void LocationToJs(const napi_env& env, const std::shared_ptr<Location>& locationInfo, napi_value& result);
 void PoiToJs(const napi_env& env, const std::unique_ptr<Location>& locationInfo, napi_value& result);
 void SetUndefinedResult(const napi_env& env, napi_value& result);
 void BluetoothScanResultToJs(const napi_env& env, const std::unique_ptr<BluetoothScanResult>& bluetoothScanResult,
     napi_value& result);
 void LocationsToJs(const napi_env& env, const std::vector<std::unique_ptr<Location>>& locations, napi_value& result);
+void LocationsToJs(const napi_env& env, const std::vector<std::shared_ptr<Location>>& locations, napi_value& result);
 void SatelliteStatusToJs(const napi_env& env, const std::shared_ptr<SatelliteStatus>& statusInfo, napi_value& result);
 void SystemLocationToJs(const napi_env& env, const std::unique_ptr<Location>& locationInfo, napi_value& result);
 bool GeoAddressesToJsObj(const napi_env& env,
@@ -109,6 +113,11 @@ napi_value CreatePoiInfoJsObj(const napi_env& env, const PoiInfo& poiInfo);
 napi_status SetValuePoi(const napi_env& env, const char* fieldStr, napi_value& value, napi_value& result);
 napi_value CreateFenceMap(const napi_env& env, const std::map<int, Geofence>& fenceMap);
 void GeofenceResultToJs(const napi_env& env, const Geofence& fence, napi_value& result);
+int JsObjToDistrictInfoRequest(
+    const napi_env& env, const napi_value& object, std::shared_ptr<DistrictInfoRequest>& request);
+bool JsObjToTrackRequest(const napi_env& env, const size_t argc,
+    const napi_value* argv, int32_t& sportsType);
+napi_value CreateDistrictInfoJsObj(const napi_env& env, const DistrictInfo& info);
 bool GetIntArrayFromJsObj(
     napi_env env, napi_value jsObject, const std::string& key, std::vector<int32_t>& outArray);
 

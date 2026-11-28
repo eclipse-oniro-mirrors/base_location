@@ -21,6 +21,9 @@
 #include <mutex>
 #include <singleton.h>
 #include <v2_0/ignss_interface.h>
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+#include <v2_0/ia_gnss_callback.h>
+#endif
 
 #include "common_utils.h"
 #include "constant_definition.h"
@@ -34,21 +37,6 @@
 
 namespace OHOS {
 namespace Location {
-
-enum AGPS_STATUS {
-    AGPS_DATA_CONNECTION_CLOSED = 0,
-    AGPS_DATA_CONNECTION_OPENING,
-    AGPS_DATA_CONNECTION_OPEN
-};
-
-enum AGPS_DATA_STATUS {
-    GPS_REQUEST_AGPS_DATA_CONN = 0,
-    GPS_RELEASE_AGPS_DATA_CONN,
-    GPS_AGPS_DATA_CONNECTED,
-    GPS_AGPS_DATA_CONN_DONE,
-    GPS_AGPS_DATA_CONN_FAILED
-};
-
 using HDI::Location::Gnss::V2_0::IGnssInterface;
 using HDI::Location::Gnss::V2_0::GnssNiNotificationRequest;
 using HDI::Location::Gnss::V2_0::GnssNiRequestCategory;
@@ -63,25 +51,45 @@ using HDI::Location::Gnss::V2_0::GNSS_NI_ENCODING_FORMAT_NULL;
 using HDI::Location::Gnss::V2_0::GNSS_NI_ENCODING_FORMAT_SUPL_GSM_DEFAULT;
 using HDI::Location::Gnss::V2_0::GNSS_NI_ENCODING_FORMAT_SUPL_UCS2;
 using HDI::Location::Gnss::V2_0::GNSS_NI_ENCODING_FORMAT_SUPL_UTF8;
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+using HDI::Location::Agnss::V2_0::AGnssDataLinkRequest;
+using HDI::Location::Agnss::V2_0::AGnssUserPlaneProtocol;
+using HDI::Location::Agnss::V2_0::DataLinkSetUpType;
+using HDI::Location::Agnss::V2_0::NetworkState;
+#endif
 
+enum AGPS_STATUS {
+    AGPS_DATA_CONNECTION_CLOSED = 0,
+    AGPS_DATA_CONNECTION_OPENING,
+    AGPS_DATA_CONNECTION_OPEN
+};
+ 
+enum AGPS_DATA_STATUS {
+    GPS_REQUEST_AGPS_DATA_CONN = 0,
+    GPS_RELEASE_AGPS_DATA_CONN,
+    GPS_AGPS_DATA_CONNECTED,
+    GPS_AGPS_DATA_CONN_DONE,
+    GPS_AGPS_DATA_CONN_FAILED
+};
+
+class AGnssNiHandler : public AppExecFwk::EventHandler {
+public:
+    explicit AGnssNiHandler(const std::shared_ptr<AppExecFwk::EventRunner> &runner);
+    ~AGnssNiHandler() override;
+};
+
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
 #ifdef NET_MANAGER_ENABLE
 class AGnssNiNetworkCallbackEs : public NetManagerStandard::NetConnCallbackStub {
 public:
+ 
     int32_t NetConnectionPropertiesChange(
         sptr<NetManagerStandard::NetHandle> &netHandle, const sptr<NetManagerStandard::NetLinkInfo> &info) override;
     int32_t NetLost(sptr<NetManagerStandard::NetHandle> &netHandle) override;
     int32_t NetUnavailable() override;
     std::string host_;
 };
-
-class AGnssNiNetworkCallback : public NetManagerStandard::NetConnCallbackStub {
-public:
-    int32_t NetConnectionPropertiesChange(
-        sptr<NetManagerStandard::NetHandle> &netHandle, const sptr<NetManagerStandard::NetLinkInfo> &info) override;
-    int32_t NetLost(sptr<NetManagerStandard::NetHandle> &netHandle) override;
-    int32_t NetUnavailable() override;
-    std::string host_;
-};
+#endif
 #endif
 
 class AGnssNiManager {
@@ -94,6 +102,13 @@ public:
     void OnCallStateChanged(const EventFwk::Want &want);
     void HandleNiNotification(const GnssNiNotificationRequest &notif);
     void SendUserResponse(GnssNiResponseCmd responseCmd);
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+    bool QuerySuplEsPdnSwitch();
+    bool QueryCustSuplSwitch();
+    void OnRequestSuplDns(std::string fqdn);
+    void ReleaseDataConnection(int agpsDataConnStatus);
+    bool isSuplEsConnected_ = false;
+#endif
     static AGnssNiManager* GetInstance();
 
 private:
@@ -103,7 +118,19 @@ private:
     void OpenNiDialog(const GnssNiNotificationRequest &notif);
     void SendNiNotification(const GnssNiNotificationRequest &notif);
     std::string DecodeNiString(std::string original, int coding);
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+    void CheckIfNeedEmergencyApn(std::string serverName);
+    void HandleRequestSuplConnectionEs(std::string host);
+#endif
 
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+#ifdef NET_MANAGER_ENABLE
+    sptr<AGnssNiNetworkCallbackEs> aGnssNiNetworkcallbackEs_;
+#endif
+    AGPS_STATUS aGpsDataConnectionState_ = AGPS_STATUS::AGPS_DATA_CONNECTION_CLOSED;
+    bool needEmergencyApn_ = false;
+#endif
+    std::shared_ptr<AGnssNiHandler> aGnssNiHandler_;
     bool isInEmergencyCall_ = false;
     std::atomic<short> niNotificationId_;
     int64_t emergencyCallEndTime_ = 0;

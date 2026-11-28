@@ -33,6 +33,7 @@
 #include "napi_remote_object.h"
 #include "location_log.h"
 #include "geofence_definition.h"
+#include "location_context_types.h"
 #include <thread>
 #include "napi/native_api.h"
 #include "uv.h"
@@ -283,6 +284,27 @@ FenceExtensionErrCode JsFenceExtension::OnFenceStatusChange(std::map<std::string
     return FenceExtensionErrCode::EXTENSION_SUCCESS;
 }
 
+FenceExtensionErrCode JsFenceExtension::OnLocationContextChange(std::map<std::string, std::string> additions)
+{
+    if (jsObj_ == nullptr) {
+        LBSLOGE(FENCE_EXTENSION, "js fence extension obj is null");
+        return FenceExtensionErrCode::EXTENSION_JS_OBJ_IS_NULL;
+    }
+
+    if (handler_ == nullptr) {
+        LBSLOGE(FENCE_EXTENSION, "handler_ is null, PostTask failed");
+        return FenceExtensionErrCode::EXTENSION_JS_CALL_FAILED;
+    }
+    std::shared_ptr<JsFenceExtension> self = std::static_pointer_cast<JsFenceExtension>(shared_from_this());
+    auto task = [self, additions]() {
+        if (self != nullptr) {
+            self->CallToUiThreadForLocationContext(additions);
+        }
+    };
+    handler_->PostTask(task, "FenceExtension OnLocationContextChange Task");
+    return FenceExtensionErrCode::EXTENSION_SUCCESS;
+}
+
 void JsFenceExtension::GetSrcPath(std::string &srcPath)
 {
     if (!Extension::abilityInfo_->srcEntrance.empty()) {
@@ -324,6 +346,73 @@ FenceExtensionErrCode JsFenceExtension::CallToUiThread(std::map<std::string, std
     ::napi_status callStatus = ::napi_call_function(env, abilityObj, method, ARGC_TWO, argv, &undefined);
     if (callStatus != napi_ok) {
         return FenceExtensionErrCode::EXTENSION_JS_CALL_FAILED;
+    }
+    return FenceExtensionErrCode::EXTENSION_SUCCESS;
+}
+
+FenceExtensionErrCode JsFenceExtension::CallToUiThreadForLocationContext(std::map<std::string, std::string> additions)
+{
+    if (jsObj_ == nullptr) {
+        return FenceExtensionErrCode::EXTENSION_JS_OBJ_IS_NULL;
+    }
+    AbilityRuntime::HandleScope handleScope(jsRuntime_);
+    ::napi_value method = GetMethod(jsRuntime_, jsObj_, "onLocationContextChange");
+    if (method == nullptr) {
+        return FenceExtensionErrCode::EXTENSION_JS_NOT_FOUND_METHOD;
+    }
+    int32_t contextType = std::atoi(GetAndDeleteFromMap(additions, LOCATION_CONTEXT_TYPE_KEY).c_str());
+    ::napi_env env = jsRuntime_.GetNapiEnv();
+    ::napi_value eventObj = nullptr;
+    if (::napi_create_object(env, &eventObj) != napi_ok) {
+        return FenceExtensionErrCode::EXTENSION_JS_CREATE_PARAM_ERROR;
+    }
+    if (SetValueInt32(env, "contextType", contextType, eventObj) != napi_ok) {
+        return FenceExtensionErrCode::EXTENSION_JS_CREATE_PARAM_ERROR;
+    }
+    ::napi_value additionsMap = nullptr;
+    auto errCode = CreateAdditionsMap(env, additions, additionsMap);
+    if (errCode != FenceExtensionErrCode::EXTENSION_SUCCESS) {
+        return errCode;
+    }
+    if (::napi_set_named_property(env, eventObj, "additionsMap", additionsMap) != napi_ok) {
+        return FenceExtensionErrCode::EXTENSION_JS_CREATE_PARAM_ERROR;
+    }
+    ::napi_value argv[PARAM1] = { eventObj };
+    ::napi_value abilityObj = jsObj_->GetNapiValue();
+    ::napi_value undefined;
+    ::napi_status callStatus = ::napi_call_function(env, abilityObj, method, PARAM1, argv, &undefined);
+    if (callStatus != napi_ok) {
+        return FenceExtensionErrCode::EXTENSION_JS_CALL_FAILED;
+    }
+    return FenceExtensionErrCode::EXTENSION_SUCCESS;
+}
+
+FenceExtensionErrCode JsFenceExtension::CreateAdditionsMap(
+    ::napi_env env, const std::map<std::string, std::string> &additions, ::napi_value &additionsMap)
+{
+    ::napi_value global = nullptr;
+    ::napi_value mapFunc = nullptr;
+    if (::napi_get_global(env, &global) != napi_ok ||
+        ::napi_get_named_property(env, global, "Map", &mapFunc) != napi_ok ||
+        ::napi_new_instance(env, mapFunc, 0, nullptr, &additionsMap) != napi_ok) {
+        return FenceExtensionErrCode::EXTENSION_JS_CREATE_PARAM_ERROR;
+    }
+    ::napi_value setFunc = nullptr;
+    if (::napi_get_named_property(env, additionsMap, "set", &setFunc) != napi_ok) {
+        return FenceExtensionErrCode::EXTENSION_JS_CREATE_PARAM_ERROR;
+    }
+    for (const auto &pair : additions) {
+        ::napi_value key = nullptr;
+        ::napi_value value = nullptr;
+        if (::napi_create_string_utf8(env, pair.first.c_str(), NAPI_AUTO_LENGTH, &key) != napi_ok ||
+            ::napi_create_string_utf8(env, pair.second.c_str(), NAPI_AUTO_LENGTH, &value) != napi_ok) {
+            return FenceExtensionErrCode::EXTENSION_JS_CREATE_PARAM_ERROR;
+        }
+        ::napi_value setArgs[] = { key, value };
+        if (::napi_call_function(env, additionsMap, setFunc,
+            sizeof(setArgs) / sizeof(setArgs[0]), setArgs, nullptr) != napi_ok) {
+            return FenceExtensionErrCode::EXTENSION_JS_CREATE_PARAM_ERROR;
+        }
     }
     return FenceExtensionErrCode::EXTENSION_SUCCESS;
 }

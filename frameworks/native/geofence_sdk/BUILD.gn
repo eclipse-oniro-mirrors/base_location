@@ -39,6 +39,7 @@ ohos_shared_library("geofence_sdk") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
 
@@ -104,6 +105,7 @@ ohos_static_library("geofence_sdk_static") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
 

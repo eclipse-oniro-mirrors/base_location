@@ -967,7 +967,7 @@ HWTEST_F(BeaconFenceManagerTest, GetBeaconManufactureDataForFilterTest002, TestS
     BeaconManufactureData manufactureData;
     manufactureData.manufactureId = 76;
     manufactureData.manufactureData =
-        {0x4C, 0x00, 0x12, 0xFB, 0x5B, 0xBF, 0x8D, 0x9E, 0x4E, 0x14, 0x9F, 0xBB, 0x62, 0x00, 0x00, 0x00, 0x00, 0xC5};
+    {0x4C, 0x00, 0x12, 0xFB, 0x5B, 0xBF, 0x8D, 0x9E, 0x4E, 0x14, 0x9F, 0xBB, 0x62, 0x00, 0x00, 0x00, 0x00, 0xC5};
     beaconFence->SetIdentifier("GetBeaconManufactureDataForFilterTest002");
     beaconFence->SetBeaconFenceInfoType(BeaconFenceInfoType::BEACON_MANUFACTURE_DATA);
     beaconFence->SetBeaconManufactureData(manufactureData);
@@ -1014,6 +1014,35 @@ HWTEST_F(BeaconFenceManagerTest, GetBeaconFenceRequestByScanResultTest001, TestS
     auto matchedRequests = beaconFenceManager_->GetBeaconFenceRequestByScanResult(result);
     EXPECT_EQ(0, matchedRequests.size());
     LBSLOGI(BEACON_FENCE_MANAGER, "[BeaconFenceManagerTest] GetBeaconFenceRequestByScanResultTest001 end");
+}
+
+HWTEST_F(BeaconFenceManagerTest, BeaconFenceManagerExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "BeaconFenceManagerTest, BeaconFenceManagerExtTest001, TestSize.Level1";
+    BeaconFenceRequestMessage message;
+    std::shared_ptr<BeaconFenceRequest> request = std::make_shared<BeaconFenceRequest>();
+    message.SetBeaconFenceRequest(request);
+    EXPECT_EQ(message.GetBeaconFenceRequest(), request);
+    AppIdentity identity;
+    message.SetAppIdentity(identity);
+    message.GetAppIdentity();
+
+    BeaconFenceCallbackDeathRecipient recipient;
+    recipient.OnRemoteDied(nullptr);
+
+#ifdef BLUETOOTH_ENABLE
+    BeaconBleCallbackWapper wapper;
+    Bluetooth::BleScanResult result;
+    wapper.OnScanCallback(result);
+    wapper.OnFoundOrLostCallback(result, 0);
+    std::vector<Bluetooth::BleScanResult> results;
+    wapper.OnBleBatchScanResultsEvent(results);
+    wapper.OnStartOrStopScanEvent(0, true);
+    Bluetooth::UUID uuid;
+    std::vector<uint8_t> value;
+    wapper.OnNotifyMsgReportFromLpDevice(uuid, 0, value);
+#endif
+    EXPECT_TRUE(true);
 }
 } // namespace Location
 } // namespace OHOS

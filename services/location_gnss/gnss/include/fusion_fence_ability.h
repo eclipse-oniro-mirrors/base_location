@@ -1,17 +1,17 @@
 /*
-* Copyright (C) 2026 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (C) 2026 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #ifndef FUSION_FENCE_ABILITY_H
 #define FUSION_FENCE_ABILITY_H
@@ -49,7 +49,7 @@ class FusionFenceAbility {
 public:
     static FusionFenceAbility* GetInstance();
     ~FusionFenceAbility();
- 
+
     LocationErrCode AddFusionFence(std::shared_ptr<FusionFenceRequest>& request);
     LocationErrCode RemoveFusionFence(std::shared_ptr<FusionFenceRequest>& request);
     bool ExecuteFusionFenceProcess(std::shared_ptr<FusionFenceRequest>& request, int code);
@@ -72,7 +72,7 @@ private:
     FusionFenceAbility();
     void SubscribeSwingEvent();
     void UnSubscribeSwingEvent();
- 
+
     std::vector<std::shared_ptr<FusionFenceRequest>> fusionFenceRequestList_;
     ffrt::mutex fusionFenceMutex_;
     sptr<FusionFenceEventCallback> fusionFenceEventCallback_;
@@ -90,7 +90,7 @@ public:
 private:
     void InitFusionFenceEventProcessMap();
     void HandleRemoveFusionFence(const AppExecFwk::InnerEvent::Pointer& event);
- 
+
     using FusionFenceEventProcessHandle = std::function<void(const AppExecFwk::InnerEvent::Pointer &)>;
     using FusionFenceEventProcessMap = std::map<uint32_t, FusionFenceEventProcessHandle>;
     FusionFenceEventProcessMap fusionFenceEventProcessMap_;

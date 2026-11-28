@@ -54,6 +54,7 @@ if (location_feature_with_gnss) {
       cfi = true
       cfi_cross_dso = true
       debug = false
+      cfi_vcall_icall_only = true
     }
     branch_protector_ret = "pac_ret"
 
@@ -75,7 +76,6 @@ if (location_feature_with_gnss) {
       "hdf_core:libhdi",
       "hilog:libhilog",
       "ipc:ipc_single",
-      "json:nlohmann_json_static",
       "relational_store:native_rdb",
       "safwk:system_ability_fwk",
       "samgr:samgr_proxy",
@@ -108,7 +108,8 @@ if (location_feature_with_gnss) {
 
     if (hdf_drivers_interface_location_agnss_enable) {
       external_deps +=
-          [ "drivers_interface_location_agnss:liblocation_agnss_proxy_2.0" ]
+          [ "drivers_interface_location_agnss:liblocation_agnss_proxy_2.0",
+           "drivers_interface_location_agnss:liblocation_agnss_proxy_2.1" ]
       defines += [ "HDF_DRIVERS_INTERFACE_AGNSS_ENABLE" ]
     }
 
@@ -154,7 +155,7 @@ if (location_feature_with_gnss) {
     if (hdf_drivers_interface_location_geofence_enable) {
       external_deps += [
         "drivers_interface_location_geofence:liblocation_geofence_proxy_2.0",
-        "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0",
+        "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0"
       ]
       defines += [ "HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE" ]
     }
@@ -195,6 +196,7 @@ if (location_feature_with_gnss) {
       cfi = true
       cfi_cross_dso = true
       debug = false
+      cfi_vcall_icall_only = true
     }
     branch_protector_ret = "pac_ret"
 
@@ -213,7 +215,6 @@ if (location_feature_with_gnss) {
       "hdf_core:libhdi",
       "hilog:libhilog",
       "ipc:ipc_single",
-      "json:nlohmann_json_static",
       "relational_store:native_rdb",
       "safwk:system_ability_fwk",
       "samgr:samgr_proxy",
@@ -234,7 +235,8 @@ if (location_feature_with_gnss) {
 
     if (hdf_drivers_interface_location_agnss_enable) {
       external_deps +=
-          [ "drivers_interface_location_agnss:liblocation_agnss_proxy_2.0" ]
+          [ "drivers_interface_location_agnss:liblocation_agnss_proxy_2.0",
+           "drivers_interface_location_agnss:liblocation_agnss_proxy_2.1"]
       defines += [ "HDF_DRIVERS_INTERFACE_AGNSS_ENABLE" ]
     }
 
@@ -280,7 +282,7 @@ if (location_feature_with_gnss) {
     if (hdf_drivers_interface_location_geofence_enable) {
       external_deps += [
         "drivers_interface_location_geofence:liblocation_geofence_proxy_2.0",
-        "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0",
+        "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0"
       ]
       defines += [ "HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE" ]
     }

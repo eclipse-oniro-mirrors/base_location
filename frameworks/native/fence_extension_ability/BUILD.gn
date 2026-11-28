@@ -82,6 +82,7 @@ ohos_shared_library("fence_extension_ability") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
 
   cflags_cc = [
@@ -114,6 +115,7 @@ ohos_static_library("fence_extension_ability_static") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   cflags_cc = [
     "-std=c++17",

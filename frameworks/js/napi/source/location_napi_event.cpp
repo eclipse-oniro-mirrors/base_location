@@ -363,7 +363,7 @@ LocationErrCode SubscribeCacheLocationChangeV9(const napi_env& env, const napi_v
 void SubscribeFenceStatusChange(const napi_env& env, const napi_value& object, const napi_value& handler)
 {
     AbilityRuntime::WantAgent::WantAgent *wantAgent = nullptr;
-    napi_unwrap(env, handler, (void **)&wantAgent);
+    napi_unwrap(env, handler, reinterpret_cast<void**>(&wantAgent));
     if (wantAgent == nullptr) {
         LBSLOGE(LOCATION_NAPI, "wantAgent is nullptr");
         return;
@@ -383,7 +383,7 @@ LocationErrCode SubscribeFenceStatusChangeV9(const napi_env& env, const napi_val
         return errorCode;
     }
     AbilityRuntime::WantAgent::WantAgent *wantAgent = nullptr;
-    napi_unwrap(env, handler, (void **)&wantAgent);
+    napi_unwrap(env, handler, reinterpret_cast<void**>(&wantAgent));
     if (wantAgent == nullptr) {
         LBSLOGE(LOCATION_NAPI, "wantAgent is nullptr");
         return ERRCODE_INVALID_PARAM;
@@ -400,7 +400,7 @@ LocationErrCode SubscribeFenceStatusChangeV9(const napi_env& env, const napi_val
 void UnSubscribeFenceStatusChange(const napi_env& env, const napi_value& object, const napi_value& handler)
 {
     AbilityRuntime::WantAgent::WantAgent *wantAgent = nullptr;
-    napi_unwrap(env, handler, (void **)&wantAgent);
+    napi_unwrap(env, handler, reinterpret_cast<void**>(&wantAgent));
     if (wantAgent == nullptr) {
         LBSLOGE(LOCATION_NAPI, "wantAgent is nullptr");
         return;
@@ -416,7 +416,7 @@ void UnSubscribeFenceStatusChange(const napi_env& env, const napi_value& object,
 LocationErrCode UnSubscribeFenceStatusChangeV9(const napi_env& env, const napi_value& object, const napi_value& handler)
 {
     AbilityRuntime::WantAgent::WantAgent *wantAgent = nullptr;
-    napi_unwrap(env, handler, (void **)&wantAgent);
+    napi_unwrap(env, handler, reinterpret_cast<void**>(&wantAgent));
     if (wantAgent == nullptr) {
         LBSLOGE(LOCATION_NAPI, "wantAgent is nullptr");
         return ERRCODE_INVALID_PARAM;
@@ -444,7 +444,7 @@ void GenerateExecuteContext(SingleLocationAsyncContext* context)
         return;
     }
     auto callbackHost = context->callbackHost_;
-    bool isNeedLocation = GetIsNeedLocation(context);
+    bool isNeedLocation = GetIsNeedLocationFromContext(context);
     if (callbackHost != nullptr) {
         auto callbackPtr = sptr<ILocatorCallback>(callbackHost);
 #ifdef ENABLE_NAPI_MANAGER
@@ -479,7 +479,6 @@ void GenerateExecuteContext(SingleLocationAsyncContext* context)
                 UpdateErrorCodeOfContext(context);
             }
         }
-        UpdatePoiErrorCode(isNeedLocation, context);
         callbackHost->SetCount(1);
 #ifndef ENABLE_NAPI_MANAGER
     } else {
@@ -506,7 +505,7 @@ void UpdateErrorCodeOfContext(SingleLocationAsyncContext* context)
     }
 }
 
-bool GetIsNeedLocation(SingleLocationAsyncContext* context)
+bool GetIsNeedLocationFromContext(SingleLocationAsyncContext* context)
 {
     bool isNeedLocation = true;
     if (context->request_ != nullptr) {
@@ -515,37 +514,14 @@ bool GetIsNeedLocation(SingleLocationAsyncContext* context)
     return isNeedLocation;
 }
 
-void UpdatePoiErrorCode(bool isNeedLocation, SingleLocationAsyncContext* context)
-{
-    if (isNeedLocation) {
-        return;
-    }
-    if (context == nullptr) {
-        LBSLOGE(LOCATOR_STANDARD, "null context");
-        return;
-    }
-    auto callbackHost = context->callbackHost_;
-    if (callbackHost == nullptr) {
-        LBSLOGE(LOCATOR_STANDARD, "null callbackHost");
-        return;
-    }
-    int errorType = callbackHost->GetErrorType();
-    if (errorType == LocationErrCode::ERRCODE_PERMISSION_DENIED) {
-        context->errCode = errorType;
-    }
-}
-
 void GenerateCompleteContext(SingleLocationAsyncContext* context)
 {
     if (context == nullptr) {
         return;
     }
-    bool isNeedLocation = true;
-    if (context->request_ != nullptr) {
-        isNeedLocation = context->request_->GetIsNeedLocation();
-    }
     NAPI_CALL_RETURN_VOID(context->env, napi_create_object(context->env, &context->result[PARAM1]));
     auto callbackHost = context->callbackHost_;
+    bool isNeedLocation = GetIsNeedLocationFromContext(context);
     if (callbackHost != nullptr && callbackHost->GetSingleLocation() != nullptr) {
         std::unique_ptr<Location> location = std::make_unique<Location>(*callbackHost->GetSingleLocation());
         if (isNeedLocation) {
@@ -1523,11 +1499,11 @@ bool VerifyOffFuncParam(napi_env env, napi_callback_info cbinfo, size_t& argc)
     NAPI_ASSERT_BASE(env, g_locatorProxy != nullptr, "locator instance is null.", false);
     argc = (argc > PARAM3) ? PARAM3 : argc;
     if (argc > 0) {
-        for (int i = (int)(argc - 1); i >= 0; i--) {
+        for (int i = static_cast<int>(argc) - 1; i >= 0; i--) {
             NAPI_CALL_BASE(env, napi_typeof(env, argv[i], &valueType[i]), false);
             /* If the type of the last input parameter is incorrect, ignore it. */
             if (valueType[i] != napi_function && valueType[i] != napi_object && valueType[i] != napi_string &&
-                i == (int)(argc - 1)) {
+                i == static_cast<int>(argc) - 1) {
                 argc--;
             }
         }
@@ -1618,11 +1594,11 @@ napi_value GetCurrentLocation(napi_env env, napi_callback_info cbinfo)
 #endif
     argc = (argc > PARAM2) ? PARAM2 : argc;
     if (argc > 0) {
-        for (int i = (int)(argc - 1); i >= 0; i--) {
+        for (int i = static_cast<int>(argc) - 1; i >= 0; i--) {
             NAPI_CALL(env, napi_typeof(env, argv[i], &valueType[i]));
             /* If the type of the last input parameter is incorrect, ignore it. */
             if (valueType[i] != napi_function && valueType[i] != napi_object &&
-                i == (int)(argc - 1)) {
+                i == static_cast<int>(argc) - 1) {
                 argc--;
             }
         }
@@ -1752,6 +1728,7 @@ bool OffBluetoothScanResultChangeCallback(const napi_env& env, const napi_value&
             return false;
         }
         g_bluetoothScanResultCallbackHosts.DeleteCallback(env, handler);
+        bluetoothScanResultCallbackHost->DeleteHandler();
         bluetoothScanResultCallbackHost = nullptr;
         return true;
     }
@@ -1852,9 +1829,7 @@ napi_value OnLocationChange(napi_env env, napi_callback_info cbinfo)
         return UndefinedNapiValue(env);
     }
     napi_valuetype valueType0;
-    napi_valuetype valueType1;
     NAPI_CALL(env, napi_typeof(env, argv[PARAM0], &valueType0));
-    NAPI_CALL(env, napi_typeof(env, argv[PARAM1], &valueType1));
     if (valueType0 != napi_object || !CheckIfParamIsFunctionType(env, argv[PARAM1])) {
         ThrowBusinessError(env, ERRCODE_INVALID_PARAM);
         return UndefinedNapiValue(env);

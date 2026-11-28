@@ -29,6 +29,8 @@
 #include "location.h"
 #include "locator_impl.h"
 #include "request_config.h"
+#include "district_info.h"
+#include "location_context_change_event.h"
 
 namespace OHOS {
 namespace Location {
@@ -111,9 +113,23 @@ public:
         const int timeInterval, const std::vector<std::shared_ptr<Location>> &location) = 0;
     virtual LocationErrCode ProxyForFreeze(std::set<int> pidList, bool isProxy) = 0;
     virtual LocationErrCode ResetAllProxy() = 0;
+    virtual LocationErrCode SetFreezeLocatingInterval(int32_t uid, std::set<int> pidList,
+        int32_t interval) = 0;
     virtual LocationErrCode IsGnssServiceSupported(bool &isSupported) = 0;
     virtual LocationErrCode IsGnssFenceServiceSupported(bool &isSupported) = 0;
     virtual LocationErrCode IsCachedGnssServiceSupported(bool &isSupported) = 0;
+    virtual LocationErrCode GetCurrentDistrict(
+        const std::shared_ptr<DistrictInfoRequest>& request, DistrictInfo& info) = 0;
+    virtual LocationErrCode GetPostProcessingTrack(
+        const sptr<IRemoteObject>& callback) = 0;
+    virtual LocationErrCode IsLocationContextEventSupported(int32_t contextType, bool &isSupported) = 0;
+    virtual LocationErrCode GetLocationContextInfo(int32_t contextType, LocationContextChangeEvent &event) = 0;
+    virtual LocationErrCode RegisterLocationContextCallback(int32_t contextType, const sptr<IRemoteObject> &cb) = 0;
+    virtual LocationErrCode UnregisterLocationContextCallback(int32_t contextType, const sptr<IRemoteObject> &cb) = 0;
+    virtual LocationErrCode RegisterLocationContextWithExtensionAbility(int32_t contextType,
+        int32_t expirationMs, const std::string &fenceExtensionAbilityName) = 0;
+    virtual LocationErrCode UnregisterLocationContextWithExtensionAbility(int32_t contextType,
+        const std::string &fenceExtensionAbilityName) = 0;
 private:
     static std::shared_ptr<LocatorImpl> instance_;
     static std::mutex mutex_;

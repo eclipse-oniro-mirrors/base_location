@@ -50,6 +50,7 @@ ohos_fuzztest("FusionControllerFuzzTest") {
     "libuv:uv",
     "napi:ace_napi",
     "samgr:samgr_proxy",
+    "cJSON:cjson",
   ]
 }
 

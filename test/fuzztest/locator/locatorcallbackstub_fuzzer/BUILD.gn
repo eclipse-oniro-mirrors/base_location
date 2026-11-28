@@ -68,6 +68,7 @@ ohos_fuzztest("LocatorCallbackStubFuzzTest") {
     "napi:ace_napi",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
+    "cJSON:cjson",
   ]
 
   defines = []

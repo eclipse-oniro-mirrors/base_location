@@ -27,6 +27,7 @@
     "*ExecuteHookEnableAbility*";
     "*ExecuteHookWhenSetAgnssServer*";
     "*ExecuteHookWhenSimStateChange*";
+    "*ExecuteHookWhenApproximatelyLocation*";
     "*BluetoothScanResult*";
     "*ExecuteHookWhenStartScanBluetoothDevice*";
     "*ExecuteHookWhenReportBluetoothScanResult*";
@@ -37,6 +38,11 @@
     "*BeaconFence*";
     "*ExecuteHookWhenOnUserSwitch*";
     "*ExecuteHookWhenStartCellScan*";
+    "*DistrictInfoRequest*";
+    "*DistrictInfo*";
+    "*ExecuteHookWhenStartSkiingMode*";
+    "*ExecuteHookWhenStopSkiingMode*";
+    "*ExecuteHookWhenReportSkiSessions*";
     "*ExecuteHookWhenHandleRequest*";
   local:
     *;

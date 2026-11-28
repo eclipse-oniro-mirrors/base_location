@@ -19,6 +19,7 @@
 #include "location_napi_adapter.h"
 #include "location_napi_event.h"
 #include "location_napi_system.h"
+#include "location_context_types.h"
 #include "geofence_definition.h"
 #include "beacon_fence.h"
 #include "fusion_fence_request.h"
@@ -178,6 +179,27 @@ napi_value CountryCodeTypeConstructor(napi_env env)
     return countryCodeType;
 }
 
+napi_value LocationContextTypeConstructor(napi_env env)
+{
+    napi_value locationContextType = nullptr;
+    NAPI_CALL(env, napi_create_object(env, &locationContextType));
+    SetEnumPropertyByInteger(env, locationContextType, LocationContextType::PARKING_AREA, "PARKING_AREA");
+    return locationContextType;
+}
+
+napi_value ContextChangeEventConstructor(napi_env env)
+{
+    napi_value contextChangeEvent = nullptr;
+    NAPI_CALL(env, napi_create_object(env, &contextChangeEvent));
+    SetEnumPropertyByInteger(env, contextChangeEvent,
+        ContextChangeEvent::CONTEXT_CHANGE_EVENT_UNKNOWN, "UNKNOWN");
+    SetEnumPropertyByInteger(env, contextChangeEvent,
+        ContextChangeEvent::CONTEXT_CHANGE_EVENT_PARKED, "PARKED");
+    SetEnumPropertyByInteger(env, contextChangeEvent,
+        ContextChangeEvent::CONTEXT_CHANGE_EVENT_DROVE_OFF, "DROVE_OFF");
+    return contextChangeEvent;
+}
+
 napi_value GeoLocationErrorCodeTypeConstructor(napi_env env)
 {
     napi_value geoLocationErrorCode = nullptr;
@@ -237,6 +259,7 @@ napi_value SportsTypeConstructor(napi_env env)
     SetEnumPropertyByInteger(env, sportsType, SportsType::RUNNING, "RUNNING");
     SetEnumPropertyByInteger(env, sportsType, SportsType::WALKING, "WALKING");
     SetEnumPropertyByInteger(env, sportsType, SportsType::CYCLING, "CYCLING");
+    SetEnumPropertyByInteger(env, sportsType, SportsType::SKIING, "SKIING");
     return sportsType;
 }
 
@@ -259,7 +282,7 @@ napi_value FusionFenceSceneConstructor(napi_env env)
     SetEnumPropertyByInteger(env, fusionFenceScene, FusionFenceScene::SHOP, "SHOP");
     return fusionFenceScene;
 }
- 
+
 napi_value FusionFenceTypeConstructor(napi_env env)
 {
     napi_value fusionFenceType = nullptr;
@@ -270,7 +293,7 @@ napi_value FusionFenceTypeConstructor(napi_env env)
     SetEnumPropertyByInteger(env, fusionFenceType, FusionFenceType::FUSION_FENCE_BLUETOOTH, "BLUETOOTH");
     return fusionFenceType;
 }
- 
+
 napi_value GnssFenceTypeConstructor(napi_env env)
 {
     napi_value gnssFenceType = nullptr;
@@ -279,7 +302,7 @@ napi_value GnssFenceTypeConstructor(napi_env env)
     SetEnumPropertyByInteger(env, gnssFenceType, GnssFenceType::GNSS_FENCE_CIRCULAR, "CIRCULAR");
     return gnssFenceType;
 }
- 
+
 napi_value WifiFingerprintTypeConstructor(napi_env env)
 {
     napi_value wifiFingerprintType = nullptr;
@@ -318,6 +341,7 @@ static napi_value Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("subscribe", Subscribe),
         DECLARE_NAPI_FUNCTION("unsubscribe", Unsubscribe),
         DECLARE_NAPI_FUNCTION("getSupportedCoordTypes", GetSupportedCoordTypes),
+
         DECLARE_NAPI_PROPERTY("LocationRequestPriority", LocationRequestPriorityTypeConstructor(env)),
         DECLARE_NAPI_PROPERTY("LocationRequestScenario", LocationRequestScenarioTypeConstructor(env)),
         DECLARE_NAPI_PROPERTY("LocationPrivacyType", LocationPrivacyTypeConstructor(env)),
@@ -334,7 +358,7 @@ static napi_module g_locationModule = {
     .nm_filename = nullptr,
     .nm_register_func = Init,
     .nm_modname = "geolocation",
-    .nm_priv = ((void *)0),
+    .nm_priv = nullptr,
     .reserved = { 0 }
 };
 
@@ -383,20 +407,35 @@ static napi_value InitManager(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("isLocationEnabledByUserId", IsLocationEnabledByUserId),
         DECLARE_NAPI_FUNCTION("enableLocationByUserId", EnableLocationByUserId),
         DECLARE_NAPI_FUNCTION("disableLocationByUserId", DisableLocationByUserId),
-        DECLARE_NAPI_FUNCTION("getPoiInfo", GetPoiInfo),
         DECLARE_NAPI_FUNCTION("isPoiServiceSupported", IsPoiServiceSupported),
         DECLARE_NAPI_FUNCTION("isGnssServiceSupported", IsGnssServiceSupported),
         DECLARE_NAPI_FUNCTION("isGnssFenceServiceSupported", IsGnssFenceServiceSupported),
         DECLARE_NAPI_FUNCTION("isCachedGnssServiceSupported", IsCachedGnssServiceSupported),
         DECLARE_NAPI_FUNCTION("setLocationSwitchIgnored", SetLocationSwitchIgnored),
+        DECLARE_NAPI_FUNCTION("getPoiInfo", GetPoiInfo),
         DECLARE_NAPI_FUNCTION("getDistanceBetweenLocations", GetDistanceBetweenLocations),
         DECLARE_NAPI_FUNCTION("addBeaconFence", AddBeaconFence),
         DECLARE_NAPI_FUNCTION("removeBeaconFence", RemoveBeaconFence),
         DECLARE_NAPI_FUNCTION("isBeaconFenceSupported", IsBeaconFenceSupported),
+        DECLARE_NAPI_FUNCTION("addFusionFence", AddFusionFence),
+        DECLARE_NAPI_FUNCTION("removeFusionFence", RemoveFusionFence),
+        DECLARE_NAPI_FUNCTION("isFusionFenceSupported", IsFusionFenceSupported),
         DECLARE_NAPI_FUNCTION("getActiveGeoFences", GetActiveGeoFences),
+        DECLARE_NAPI_FUNCTION("getCurrentDistrict", GetCurrentDistrict),
+        DECLARE_WRITABLE_NAPI_FUNCTION("getPostProcessingTrack", GetPostProcessingTrack),
         DECLARE_NAPI_FUNCTION("startBluetoothSearch", StartBluetoothSearch),
         DECLARE_NAPI_FUNCTION("stopBluetoothSearch", StopBluetoothSearch),
+        DECLARE_WRITABLE_NAPI_FUNCTION("onLocationContextChange", OnLocationContextChange),
+        DECLARE_WRITABLE_NAPI_FUNCTION("offLocationContextChange", OffLocationContextChange),
+        DECLARE_WRITABLE_NAPI_FUNCTION("onLocationContextChangeWithExtensionAbility",
+            OnLocationContextChangeWithExtensionAbility),
+        DECLARE_WRITABLE_NAPI_FUNCTION("offLocationContextChangeWithExtensionAbility",
+            OffLocationContextChangeWithExtensionAbility),
+        DECLARE_NAPI_FUNCTION("isLocationContextEventSupported", IsLocationContextEventSupported),
+        DECLARE_NAPI_FUNCTION("getLocationContextInfo", GetLocationContextInfo),
 
+        DECLARE_NAPI_PROPERTY("LocationContextType", LocationContextTypeConstructor(env)),
+        DECLARE_NAPI_PROPERTY("ContextChangeEvent", ContextChangeEventConstructor(env)),
         DECLARE_NAPI_PROPERTY("LocationRequestPriority", LocationRequestPriorityTypeConstructor(env)),
         DECLARE_NAPI_PROPERTY("LocationRequestScenario", LocationRequestScenarioTypeConstructor(env)),
         DECLARE_NAPI_PROPERTY("LocationPrivacyType", LocationPrivacyTypeConstructor(env)),

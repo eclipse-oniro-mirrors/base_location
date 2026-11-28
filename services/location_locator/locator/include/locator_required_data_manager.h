@@ -20,6 +20,7 @@
 #include <mutex>
 #include <singleton.h>
 #include <string>
+#include <atomic>
 
 #ifdef BLUETOOTH_ENABLE
 #include "bluetooth_ble_central_manager.h"
@@ -42,12 +43,22 @@
 #include "kits/c/wifi_device.h"
 #endif
 
+#ifdef TEL_CELLULAR_DATA_ENABLE
+#include "cellular_data_client.h"
+#endif
+#ifdef TEL_CORE_SERVICE_ENABLE
+#include "cell_information.h"
+#include "core_service_client.h"
+#endif
+
 namespace OHOS {
 namespace Location {
+
 struct WifiScanResultStruct {
     std::string ssid;
     int rssi;
 };
+
 #ifdef WIFI_ENABLE
 class LocatorWifiScanEventCallback {
 public:
@@ -271,8 +282,17 @@ public:
     int TriggerWifiScan();
     LocationErrCode AddScanCallback(AppIdentity &identity,
         std::shared_ptr<LocatingRequiredDataConfig>& config, const sptr<IRemoteObject>& callback);
+    bool IsSimilarWifi();
+    bool IsCellIdChanged();
+#if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
+    void GetCellIdFromCellInformation(sptr<OHOS::Telephony::CellInformation> cellInfo, int64_t& cellId);
+#endif
+    std::vector<std::string> GetCurrentMacs();
+    void UpdateLastMacs();
+    void UpdateCellInfo();
 
 private:
+    std::atomic<int64_t> lastCellId_ = -1;
     int timeInterval_ = 0;
 #ifdef WIFI_ENABLE
 public:
@@ -289,6 +309,7 @@ private:
     void SetIsWifiCallbackRegistered(bool isWifiCallbackRegistered);
     void ReportMatchData(const std::vector<std::shared_ptr<LocatingRequiredData>>& result,
         sptr<ILocatingRequiredDataCallback> locatingRequiredDataCallback, LocatorRequiredInfo locatorRequiredInfo);
+    std::shared_ptr<Wifi::WifiScan> wifiScanPtr_;
     std::shared_ptr<Bluetooth::BleCentralManager> bleCentralManager_;
     bool isWifiCallbackRegistered_ = false;
     std::mutex wifiRegisteredMutex_;
@@ -307,6 +328,8 @@ private:
     std::mutex lastStillTimeMutex_;
     int64_t lastStillTime_ = 0;
     bool bluetoothScanStatus_ = false;
+    std::mutex lastMacsMutex_;
+    std::vector<std::string> lastMacs_;
 };
 
 class BluetoothScanCallbackDeathRecipient : public IRemoteObject::DeathRecipient {

@@ -244,6 +244,16 @@ public:
         locationSourceType_ = locationSourceType;
     }
 
+    inline int32_t GetSportsType() const
+    {
+        return sportsType_;
+    }
+ 
+    inline void SetSportsType(int32_t sportsType)
+    {
+        sportsType_ = sportsType;
+    }
+
     inline std::string GetUuid() const
     {
         return uuid_;
@@ -295,8 +305,6 @@ public:
     std::vector<std::u16string> VectorString8ToVectorString16() const;
     static bool WritePoiInfoToParcel(const PoiInfo& data, Parcel& parcel);
     static PoiInfo ReadPoiInfoFromParcel(Parcel& parcel);
-    void AddNlpStatusFromParcel(Parcel& parcel);
-    void RemoveNlpStatus();
     bool DoubleEqual(double a, double b);
 private:
     double latitude_;
@@ -322,6 +330,7 @@ private:
     std::string uuid_;
     int32_t fieldValidity_;
     PoiInfo poiInfo_;
+    int32_t sportsType_ = 0;
 };
 } // namespace Location
 } // namespace OHOS

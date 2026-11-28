@@ -34,7 +34,6 @@ CachedLocationsCallbackNapi::CachedLocationsCallbackNapi()
 
 CachedLocationsCallbackNapi::~CachedLocationsCallbackNapi()
 {
-    LBSLOGW(CACHED_LOCATIONS_CALLBACK, "~CachedLocationsCallbackNapi()");
 }
 
 int CachedLocationsCallbackNapi::OnRemoteRequest(
@@ -117,8 +116,6 @@ void DeleteCachedLocationsCallback(napi_ref cb)
             break;
         }
     }
-    LBSLOGW(CACHED_LOCATIONS_CALLBACK, "after DeleteCachedLocationsCallback, callback size %{public}s",
-        std::to_string(g_registerCallbacks.size()).c_str());
 }
 
 bool CachedLocationsCallbackNapi::IsRemoteDied()
@@ -167,8 +164,7 @@ bool CachedLocationsCallbackNapi::Send(std::vector<std::unique_ptr<Location>>& l
 void CachedLocationsCallbackNapi::UvQueueWork(uv_loop_s* loop, uv_work_t* work)
 {
     uv_queue_work_internal(
-        loop,
-        work,
+        loop, work,
         [](uv_work_t *work) {},
         [](uv_work_t *work, int status) {
             CachedLocationAsyncContext *context = nullptr;
@@ -180,6 +176,12 @@ void CachedLocationsCallbackNapi::UvQueueWork(uv_loop_s* loop, uv_work_t* work)
             context = static_cast<CachedLocationAsyncContext *>(work->data);
             if (context == nullptr || context->env == nullptr) {
                 LBSLOGE(CACHED_LOCATIONS_CALLBACK, "context is nullptr");
+                delete work;
+                return;
+            }
+            if (!FindCachedLocationsCallback(context->callback[0])) {
+                LBSLOGE(CACHED_LOCATIONS_CALLBACK, "no valid callback");
+                delete context;
                 delete work;
                 return;
             }
@@ -198,17 +200,12 @@ void CachedLocationsCallbackNapi::UvQueueWork(uv_loop_s* loop, uv_work_t* work)
             if (context->callback[0] != nullptr) {
                 napi_value undefine;
                 napi_value handler = nullptr;
-                napi_status ret = napi_ok;
                 CHK_NAPI_ERR_CLOSE_SCOPE(context->env, napi_get_undefined(context->env, &undefine),
                     scope, context, work);
-                if (FindCachedLocationsCallback(context->callback[0])) {
-                    CHK_NAPI_ERR_CLOSE_SCOPE(context->env,
-                        napi_get_reference_value(context->env, context->callback[0], &handler), scope, context, work);
-                    ret = napi_call_function(context->env, nullptr, handler, 1, &jsEvent, &undefine);
-                } else {
-                    LBSLOGE(CACHED_LOCATIONS_CALLBACK, "no valid callback");
-                }
-                if (ret != napi_ok) {
+                CHK_NAPI_ERR_CLOSE_SCOPE(context->env,
+                    napi_get_reference_value(context->env, context->callback[0], &handler), scope, context, work);
+                if (napi_call_function(context->env, nullptr, handler, 1,
+                    &jsEvent, &undefine) != napi_ok) {
                     LBSLOGE(CACHED_LOCATIONS_CALLBACK, "Report event failed");
                 }
             }

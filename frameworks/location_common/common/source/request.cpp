@@ -264,6 +264,11 @@ void Request::GetProxyNameByScenario(std::shared_ptr<std::list<std::string>> pro
 #ifdef EMULATOR_ENABLED
     proxys->push_back(GNSS_ABILITY);
 #else
+    if (requestConfig_->GetSportsType() == SKIING) {
+        proxys->push_back(GNSS_ABILITY);
+        proxys->push_back(NETWORK_ABILITY);
+        return;
+    }
     switch (requestConfig_->GetScenario()) {
         case LOCATION_SCENE_NAVIGATION:
         case LOCATION_SCENE_SPORT:
@@ -279,8 +284,6 @@ void Request::GetProxyNameByScenario(std::shared_ptr<std::list<std::string>> pro
             proxys->push_back(NETWORK_ABILITY);
             break;
         }
-        case LOCATION_SCENE_GNSS_NORMAL:
-        case LOCATION_SCENE_GNSS_ABNORMAL:
         case LOCATION_SCENE_LOW_POWER_CONSUMPTION:
         case LOCATION_SCENE_DAILY_LIFE_SERVICE:
         case SCENE_DAILY_LIFE_SERVICE: {
@@ -392,16 +395,6 @@ void Request::SetNlpRequestType()
     if (requestConfig_->GetScenario() == LOCATION_SCENE_INDOOR_POI || requestConfig_->GetIsNeedPoi()) {
         requestConfig_->SetIsNeedPoi(true);
         nlpRequestType_ = NlpRequestType::PRIORITY_TYPE_INDOOR_POI;
-    }
-    GnssAbnormalScenarioCheck();
-}
-
-void Request::GnssAbnormalScenarioCheck()
-{
-    if (requestConfig_->GetScenario() == LOCATION_SCENE_GNSS_NORMAL) {
-        nlpRequestType_ = NlpRequestType::PRIORITY_TYPE_GNSS_NORMAL;
-    } else if (requestConfig_->GetScenario() == LOCATION_SCENE_GNSS_ABNORMAL) {
-        nlpRequestType_ = NlpRequestType::PRIORITY_TYPE_GNSS_ABNORMAL;
     }
 }
 

@@ -19,7 +19,8 @@
 
 namespace OHOS {
 namespace Location {
-bool PoiInfoManagerFuzzerTest(const uint8_t* data, size_t size);
+bool PoiInfoManagerFuzzerTest01(const uint8_t* data, size_t size);
+bool PoiInfoManagerFuzzerTest02(const uint8_t* data, size_t size);
 } // namespace Location
 } // namespace OHOS
 #endif // POI_INFO_MANAGER_FUZZER_H

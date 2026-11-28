@@ -21,6 +21,7 @@
 #include "common_utils.h"
 #include "location_log.h"
 #include "locationhub_ipc_interface_code.h"
+#include "skiing_mode_location_session_manager.h"
 
 namespace OHOS {
 namespace Location {
@@ -64,6 +65,9 @@ LocationErrCode GnssAbilityProxy::SetEnable(bool state)
     int error = Remote()->SendRequest(static_cast<uint32_t>(GnssInterfaceCode::SET_ENABLE), data, reply, option);
     if (error != ERR_OK) {
         LBSLOGI(GNSS, "%{public}s Transact Error = %{public}d", __func__, error);
+    }
+    if (error == ERR_OK) {
+        SkiingModeLocationSessionManager::GetInstance()->OnGnssStateChanged(state);
     }
     return LocationErrCode(reply.ReadInt32());
 }

@@ -68,6 +68,17 @@
 #include "xcollie/xcollie_define.h"
 #endif
 
+#ifdef WIFI_ENABLE
+#include "wifi_scan.h"
+#endif
+ 
+#ifdef TEL_CELLULAR_DATA_ENABLE
+#include "cellular_data_client.h"
+#endif
+#ifdef TEL_CORE_SERVICE_ENABLE
+#include "core_service_client.h"
+#endif
+
 #include "parameters.h"
 #include "cJSON.h"
 #include "res_type.h"
@@ -85,8 +96,8 @@ const int MAX_GNSS_GEOFENCE_REQUEST_NUM_FOR_ONE_APP = 100;
 const int REMOVE_FENCE_DELAY_TIME = 1000; // 1s
 const int64_t MAX_BATCH_LENGTH_MS = 24 * 60 * 60 * 1000;
 const int64_t MIN_BATCH_LENGTH_MS = 1000;
-const int WANT_CODE_ELEVEN = 11;
 const int MAX_CACHE_CALLBACK_NUM = 1000;
+const int WANT_CODE_ELEVEN = 11;
 #ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
 constexpr const char *AGNSS_SERVICE_NAME = "agnss_interface_service";
 #endif
@@ -126,9 +137,15 @@ GnssAbility::GnssAbility() : SystemAbility(LOCATION_GNSS_SA_ID, true)
 #ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
     agnssCallback_ = nullptr;
 #endif
+#ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
+    geofenceCallback_ = nullptr;
+    geofenceCallbackV3_ = nullptr;
+    isGeofenceHdiV3_ = false;
+#endif
     gnssWorkingStatus_.store(GNSS_WORKING_STATUS_NONE);
     gnssBatchingWorkingStatus_.store(GNSS_BATCHING_WORKING_STATUS_NONE);
     SetAbility(GNSS_ABILITY);
+
 #ifndef TDD_CASES_ENABLED
     gnssHandler_ = std::make_shared<GnssHandler>(AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT));
     if (gnssHandler_ != nullptr) {
@@ -738,6 +755,9 @@ void GnssAbility::RestoreGeofenceRequest()
     std::vector<std::shared_ptr<GeofenceRequest>> requestList = ReadGeoFenceRequestFromFile();
     int32_t fenceId = 0;
     for (auto iter : requestList) {
+        if (iter == nullptr) {
+            continue;
+        }
         // 是否超期，超期不恢复
         if (CommonUtils::GetCurrentTimeMilSec() > iter->GetRequestExpirationTimeStamp() ||
             !BundleMgrHelper::CheckAppInstalled(iter->GetBundleName())) {
@@ -894,7 +914,7 @@ LocationErrCode GnssAbility::ValidateGeofenceRequest(std::shared_ptr<GeofenceReq
     
     return ERRCODE_SUCCESS;
 }
- 
+
 int GnssAbility::ProcessFenceId(std::shared_ptr<GeofenceRequest>& request)
 {
     if (request->GetFenceId() > 0) {
@@ -905,7 +925,7 @@ int GnssAbility::ProcessFenceId(std::shared_ptr<GeofenceRequest>& request)
     request->SetFenceId(fenceId);
     return fenceId;
 }
- 
+
 LocationErrCode GnssAbility::AddGnssGeofenceToHdi(
     std::shared_ptr<GeofenceRequest>& request, int fenceId, uint32_t monitorEvent)
 {
@@ -926,7 +946,7 @@ LocationErrCode GnssAbility::AddGnssGeofenceToHdi(
     return ERRCODE_SUCCESS;
 #endif
 }
- 
+
 LocationErrCode GnssAbility::AddGeofenceV3(
     std::shared_ptr<GeofenceRequest>& request, int fenceId, uint32_t monitorEvent)
 {
@@ -957,7 +977,7 @@ LocationErrCode GnssAbility::AddGeofenceV3(
     return ERRCODE_SUCCESS;
 #endif
 }
- 
+
 LocationErrCode GnssAbility::AddGeofenceV2(
     std::shared_ptr<GeofenceRequest>& request, int fenceId, uint32_t monitorEvent)
 {
@@ -1414,7 +1434,7 @@ size_t GnssAbility::GetTotalGnssFenceCount()
     std::unique_lock<ffrt::mutex> lock(gnssGeofenceRequestListMutex_);
     return gnssGeofenceRequestList_.size() + FusionFenceAbility::GetInstance()->GetGnssFenceCount();
 }
- 
+
 int GnssAbility::GetGnssFenceCountForOneApp(const std::string& bundleName)
 {
     std::unique_lock<ffrt::mutex> lock(gnssGeofenceRequestListMutex_);
@@ -1423,7 +1443,7 @@ int GnssAbility::GetGnssFenceCountForOneApp(const std::string& bundleName)
     int fusionGnssCount = FusionFenceAbility::GetInstance()->GetGnssFenceCountForOneApp(bundleName);
     return gnssCount + fusionGnssCount;
 }
- 
+
 int GnssAbility::GetGnssGeofenceCountForOneAppOnly(const std::string& bundleName)
 {
     std::unique_lock<ffrt::mutex> lock(gnssGeofenceRequestListMutex_);
@@ -1482,6 +1502,7 @@ void GnssAbility::ReportGeofenceOperationResult(int fenceId, int type, int resul
     if (needSaveToFile) {
         SaveGeoFenceRequestToFile();
     }
+    SaveGeoFenceRequestToFile();
     auto callback = geofenceRequest->GetGeofenceTransitionCallback();
     if (callback == nullptr) {
         LBSLOGE(GNSS, "callback is nullptr");
@@ -1836,7 +1857,7 @@ bool GnssAbility::IsGeofenceHdiV3Supported()
     LBSLOGI(GNSS, "Geofence HDI V3.0 is not supported, fallback to V2.0");
     return false;
 }
- 
+
 void GnssAbility::SetGeofenceHdiVersion(bool isV3)
 {
     isGeofenceHdiV3_ = isV3;
@@ -2150,7 +2171,7 @@ void GnssAbility::SetGnssHandlerQos()
     int qosLevel = 7;
     SetHandlerQos(tid, qosLevel);
 }
- 
+
 void GnssAbility::ResetGnssHandlerQos()
 {
     std::lock_guard<std::mutex> lock(gnssQosSetMapMutex_);
@@ -2162,7 +2183,7 @@ void GnssAbility::ResetGnssHandlerQos()
         }
     }
 }
- 
+
 void GnssAbility::SetHandlerQos(pid_t tid, int qosLevel)
 {
     std::string strBundleName = "gnssability";
@@ -2419,11 +2440,6 @@ bool GnssAbility::RemoveHdi()
     agnssCallback_ = nullptr;
 #endif
 #ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
-    geofenceCallback_ = nullptr;
-    geofenceCallbackV3_ = nullptr;
-    isGeofenceHdiV3_ = false;
-#endif
-#ifdef HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE
     if (devmgr->UnloadDevice(GEOFENCE_SERVICE_NAME) != 0) {
         LBSLOGE(GNSS, "Unload geofence service failed!");
         return false;
@@ -2461,6 +2477,9 @@ void GnssAbility::SetAgnssServer()
     LBSLOGD(GNSS, "SetAgnssServer addrName: %{public}s port: %{public}d", addrName.c_str(), port);
     agnssInterface->SetAgnssServer(info);
 }
+
+void GnssAbility::SetSuplDnsResult(std::string ipAddr)
+{}
 
 void GnssAbility::SetAgnssCallback()
 {
@@ -2515,7 +2534,289 @@ void GnssAbility::SetRefInfo(const AGnssRefInfo& refInfo)
     }
 }
 
-void GnssAbility::SetRefInfoImpl(const AGnssRefInfo &refInfo)
+__attribute__((no_sanitize("cfi"))) void GnssAbility::GetWiFiRefInfo(AGnssRefInfo& refInfo)
+{
+#ifdef WIFI_ENABLE
+    std::vector<Wifi::WifiScanInfo> wifiScanInfo;
+    std::shared_ptr<Wifi::WifiScan> ptrWifiScan = Wifi::WifiScan::GetInstance(WIFI_SCAN_ABILITY_ID);
+    if (ptrWifiScan == nullptr) {
+        LBSLOGE(GNSS, "%{public}s WifiScan get instance failed", __func__);
+        return;
+    }
+    int ret = ptrWifiScan->GetScanInfoList(wifiScanInfo);
+    if (ret != Wifi::WIFI_OPT_SUCCESS) {
+        LBSLOGE(GNSS, "GetScanInfoList failed");
+        return;
+    }
+    if (wifiScanInfo.size() == 0) {
+        LBSLOGE(GNSS, "empty mac.");
+        return;
+    }
+    uint8_t macArray[MAC_LEN];
+    if (CommonUtils::GetMacArray(wifiScanInfo[0].bssid, macArray) != EOK) {
+        LBSLOGE(GNSS, "GetMacArray failed.");
+        return;
+    }
+    for (size_t i = 0; i < MAC_LEN; i++) {
+        refInfo.mac.mac.push_back(macArray[i]);
+    }
+#endif
+}
+ 
+void GnssAbility::GetCellRefInfo(AGnssRefInfo& refInfo)
+{
+#if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
+    int slotId = Telephony::CellularDataClient::GetInstance().GetDefaultCellularDataSlotId();
+    std::vector<sptr<CellInformation>> cellInformations;
+    DelayedRefSingleton<Telephony::CoreServiceClient>::GetInstance().GetCellInfoList(slotId, cellInformations);
+    if (cellInformations.size() == 0) {
+        LBSLOGE(GNSS, "empty cell info list.");
+        return;
+    }
+    for (sptr<CellInformation> infoItem : cellInformations) {
+        if (!infoItem->GetIsCamped()) {
+            LBSLOGE(GNSS, "GetIsCamped return false");
+            continue;
+        }
+        CellInformation::CellType cellType = infoItem->GetNetworkType();
+        switch (cellType) {
+            case CellInformation::CellType::CELL_TYPE_GSM: {
+                JudgmentDataGsm(refInfo, infoItem);
+                break;
+            }
+            case CellInformation::CellType::CELL_TYPE_LTE: {
+                JudgmentDataLte(refInfo, infoItem);
+                break;
+            }
+            case CellInformation::CellType::CELL_TYPE_CDMA:
+            case CellInformation::CellType::CELL_TYPE_WCDMA:
+            case CellInformation::CellType::CELL_TYPE_TDSCDMA: {
+                JudgmentDataUmts(refInfo, infoItem);
+                break;
+            }
+            case CellInformation::CellType::CELL_TYPE_NR: {
+                JudgmentDataNr(refInfo, infoItem);
+                break;
+            }
+            default:
+                break;
+        }
+        break;
+    }
+#endif
+}
+ 
+#ifdef TEL_CORE_SERVICE_ENABLE
+void GnssAbility::JudgmentDataGsm(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem)
+{
+    auto gsmCellInfo = static_cast<Telephony::GsmCellInformation *>(infoItem.GetRefPtr());
+    if (gsmCellInfo != nullptr) {
+        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_GSM;
+        if (CommonUtils::isValidInteger(gsmCellInfo->GetMcc())) {
+            refInfo.cellId.mcc = static_cast<unsigned short>(std::stoi(gsmCellInfo->GetMcc()));
+        }
+        if (CommonUtils::isValidInteger(gsmCellInfo->GetMnc())) {
+            refInfo.cellId.mnc = static_cast<unsigned short>(std::stoi(gsmCellInfo->GetMnc()));
+        }
+        refInfo.cellId.lac = static_cast<unsigned short>(gsmCellInfo->GetLac());
+        refInfo.cellId.cid = static_cast<unsigned int>(gsmCellInfo->GetCellId());
+    }
+}
+ 
+void GnssAbility::JudgmentDataLte(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem)
+{
+    auto lteCellInfo = static_cast<Telephony::LteCellInformation *>(infoItem.GetRefPtr());
+    if (lteCellInfo != nullptr) {
+        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_LTE;
+        if (CommonUtils::isValidInteger(lteCellInfo->GetMcc())) {
+            refInfo.cellId.mcc = static_cast<unsigned short>(std::stoi(lteCellInfo->GetMcc()));
+        }
+        if (CommonUtils::isValidInteger(lteCellInfo->GetMnc())) {
+            refInfo.cellId.mnc = static_cast<unsigned short>(std::stoi(lteCellInfo->GetMnc()));
+        }
+        refInfo.cellId.tac = static_cast<unsigned short>(lteCellInfo->GetTac());
+        refInfo.cellId.cid = static_cast<unsigned int>(lteCellInfo->GetCellId());
+        refInfo.cellId.pcid = static_cast<unsigned short>(lteCellInfo->GetPci());
+    }
+}
+ 
+void GnssAbility::JudgmentDataNr(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem)
+{
+    auto nrCellInfo = static_cast<Telephony::NrCellInformation *>(infoItem.GetRefPtr());
+    if (nrCellInfo != nullptr) {
+        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_NR;
+        if (CommonUtils::isValidInteger(nrCellInfo->GetMcc())) {
+            refInfo.cellId.mcc = static_cast<unsigned short>(std::stoi(nrCellInfo->GetMcc()));
+        }
+        if (CommonUtils::isValidInteger(nrCellInfo->GetMnc())) {
+            refInfo.cellId.mnc = static_cast<unsigned short>(std::stoi(nrCellInfo->GetMnc()));
+        }
+        refInfo.cellId.tac = static_cast<unsigned short>(nrCellInfo->GetTac());
+        refInfo.cellId.cid = static_cast<unsigned int>(nrCellInfo->GetCellId());
+        refInfo.cellId.pcid = static_cast<unsigned short>(nrCellInfo->GetPci());
+        refInfo.cellId.nci = static_cast<unsigned int>(nrCellInfo->GetNci());
+    }
+}
+ 
+void GnssAbility::JudgmentDataUmts(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem)
+{
+    auto wcdmaCellInfo = static_cast<Telephony::WcdmaCellInformation *>(infoItem.GetRefPtr());
+    if (wcdmaCellInfo != nullptr) {
+        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_UMTS;
+        if (CommonUtils::isValidInteger(wcdmaCellInfo->GetMcc())) {
+            refInfo.cellId.mcc = static_cast<unsigned short>(std::stoi(wcdmaCellInfo->GetMcc()));
+        }
+        if (CommonUtils::isValidInteger(wcdmaCellInfo->GetMnc())) {
+            refInfo.cellId.mnc = static_cast<unsigned short>(std::stoi(wcdmaCellInfo->GetMnc()));
+        }
+        refInfo.cellId.lac = static_cast<unsigned short>(wcdmaCellInfo->GetLac());
+        refInfo.cellId.cid = static_cast<unsigned int>(wcdmaCellInfo->GetCellId());
+    }
+}
+#endif
+ 
+__attribute__((no_sanitize("cfi"))) void GnssAbility::GetWiFiRefInfo(AGnssReferenceInfo& refInfo)
+{
+#ifdef WIFI_ENABLE
+    std::vector<Wifi::WifiScanInfo> wifiScanInfo;
+    std::shared_ptr<Wifi::WifiScan> ptrWifiScan = Wifi::WifiScan::GetInstance(WIFI_SCAN_ABILITY_ID);
+    if (ptrWifiScan == nullptr) {
+        LBSLOGE(GNSS, "%{public}s WifiScan get instance failed", __func__);
+        return;
+    }
+    int ret = ptrWifiScan->GetScanInfoList(wifiScanInfo);
+    if (ret != Wifi::WIFI_OPT_SUCCESS) {
+        LBSLOGE(GNSS, "GetScanInfoList failed");
+        return;
+    }
+    if (wifiScanInfo.size() == 0) {
+        LBSLOGE(GNSS, "empty mac.");
+        return;
+    }
+    uint8_t macArray[MAC_LEN];
+    if (CommonUtils::GetMacArray(wifiScanInfo[0].bssid, macArray) != EOK) {
+        LBSLOGE(GNSS, "GetMacArray failed.");
+        return;
+    }
+    for (size_t i = 0; i < MAC_LEN; i++) {
+        refInfo.mac.mac.push_back(macArray[i]);
+    }
+#endif
+}
+ 
+void GnssAbility::GetCellRefInfo(AGnssReferenceInfo& refInfo)
+{
+#if defined(TEL_CORE_SERVICE_ENABLE) && defined(TEL_CELLULAR_DATA_ENABLE)
+    int slotId = Telephony::CellularDataClient::GetInstance().GetDefaultCellularDataSlotId();
+    std::vector<sptr<CellInformation>> cellInformations;
+    DelayedRefSingleton<Telephony::CoreServiceClient>::GetInstance().GetCellInfoList(slotId, cellInformations);
+    if (cellInformations.size() == 0) {
+        LBSLOGE(GNSS, "empty cell info list.");
+        return;
+    }
+    for (sptr<CellInformation> infoItem : cellInformations) {
+        if (!infoItem->GetIsCamped()) {
+            LBSLOGE(GNSS, "GetIsCamped return false");
+            continue;
+        }
+        CellInformation::CellType cellType = infoItem->GetNetworkType();
+        switch (cellType) {
+            case CellInformation::CellType::CELL_TYPE_GSM: {
+                JudgmentDataGsm(refInfo, infoItem);
+                break;
+            }
+            case CellInformation::CellType::CELL_TYPE_LTE: {
+                JudgmentDataLte(refInfo, infoItem);
+                break;
+            }
+            case CellInformation::CellType::CELL_TYPE_CDMA:
+            case CellInformation::CellType::CELL_TYPE_WCDMA:
+            case CellInformation::CellType::CELL_TYPE_TDSCDMA: {
+                JudgmentDataUmts(refInfo, infoItem);
+                break;
+            }
+            case CellInformation::CellType::CELL_TYPE_NR: {
+                JudgmentDataNr(refInfo, infoItem);
+                break;
+            }
+            default:
+                break;
+        }
+        break;
+    }
+#endif
+}
+ 
+#ifdef TEL_CORE_SERVICE_ENABLE
+void GnssAbility::JudgmentDataGsm(AGnssReferenceInfo& refInfo, sptr<CellInformation> infoItem)
+{
+    auto gsmCellInfo = static_cast<Telephony::GsmCellInformation *>(infoItem.GetRefPtr());
+    if (gsmCellInfo != nullptr) {
+        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_GSM;
+        if (CommonUtils::isValidInteger(gsmCellInfo->GetMcc())) {
+            refInfo.cellId.mcc = static_cast<int>(std::stoi(gsmCellInfo->GetMcc()));
+        }
+        if (CommonUtils::isValidInteger(gsmCellInfo->GetMnc())) {
+            refInfo.cellId.mnc = static_cast<int>(std::stoi(gsmCellInfo->GetMnc()));
+        }
+        refInfo.cellId.lac = static_cast<int>(gsmCellInfo->GetLac());
+        refInfo.cellId.cid = static_cast<int>(gsmCellInfo->GetCellId());
+    }
+}
+ 
+void GnssAbility::JudgmentDataLte(AGnssReferenceInfo& refInfo, sptr<CellInformation> infoItem)
+{
+    auto lteCellInfo = static_cast<Telephony::LteCellInformation *>(infoItem.GetRefPtr());
+    if (lteCellInfo != nullptr) {
+        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_LTE;
+        if (CommonUtils::isValidInteger(lteCellInfo->GetMcc())) {
+            refInfo.cellId.mcc = static_cast<int>(std::stoi(lteCellInfo->GetMcc()));
+        }
+        if (CommonUtils::isValidInteger(lteCellInfo->GetMnc())) {
+            refInfo.cellId.mnc = static_cast<int>(std::stoi(lteCellInfo->GetMnc()));
+        }
+        refInfo.cellId.tac = static_cast<int>(lteCellInfo->GetTac());
+        refInfo.cellId.cid = static_cast<int>(lteCellInfo->GetCellId());
+        refInfo.cellId.pcid = static_cast<int>(lteCellInfo->GetPci());
+    }
+}
+ 
+void GnssAbility::JudgmentDataNr(AGnssReferenceInfo& refInfo, sptr<CellInformation> infoItem)
+{
+    auto nrCellInfo = static_cast<Telephony::NrCellInformation *>(infoItem.GetRefPtr());
+    if (nrCellInfo != nullptr) {
+        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_NR;
+        if (CommonUtils::isValidInteger(nrCellInfo->GetMcc())) {
+            refInfo.cellId.mcc = static_cast<int>(std::stoi(nrCellInfo->GetMcc()));
+        }
+        if (CommonUtils::isValidInteger(nrCellInfo->GetMnc())) {
+            refInfo.cellId.mnc = static_cast<int>(std::stoi(nrCellInfo->GetMnc()));
+        }
+        refInfo.cellId.tac = static_cast<int>(nrCellInfo->GetTac());
+        refInfo.cellId.cid = static_cast<int>(nrCellInfo->GetCellId());
+        refInfo.cellId.pcid = static_cast<int>(nrCellInfo->GetPci());
+        refInfo.cellId.nci = static_cast<long>(nrCellInfo->GetNci());
+    }
+}
+ 
+void GnssAbility::JudgmentDataUmts(AGnssReferenceInfo& refInfo, sptr<CellInformation> infoItem)
+{
+    auto wcdmaCellInfo = static_cast<Telephony::WcdmaCellInformation *>(infoItem.GetRefPtr());
+    if (wcdmaCellInfo != nullptr) {
+        refInfo.cellId.type = HDI::Location::Agnss::V2_0::CELLID_TYPE_UMTS;
+        if (CommonUtils::isValidInteger(wcdmaCellInfo->GetMcc())) {
+            refInfo.cellId.mcc = static_cast<int>(std::stoi(wcdmaCellInfo->GetMcc()));
+        }
+        if (CommonUtils::isValidInteger(wcdmaCellInfo->GetMnc())) {
+            refInfo.cellId.mnc = static_cast<int>(std::stoi(wcdmaCellInfo->GetMnc()));
+        }
+        refInfo.cellId.lac = static_cast<int>(wcdmaCellInfo->GetLac());
+        refInfo.cellId.cid = static_cast<int>(wcdmaCellInfo->GetCellId());
+    }
+}
+#endif
+
+void GnssAbility::SetRefInfoImpl(AGnssRefInfo &refInfo)
 {
     sptr<IAGnssInterface> agnssInterface = IAGnssInterface::Get();
     if (agnssInterface == nullptr) {
@@ -2526,7 +2827,19 @@ void GnssAbility::SetRefInfoImpl(const AGnssRefInfo &refInfo)
         LBSLOGE(GNSS, "%{public}s gnss has been disabled", __func__);
         return;
     }
-    agnssInterface->SetAgnssRefInfo(refInfo);
+    auto agnssInterface_2_1 =
+        OHOS::HDI::Location::Agnss::V2_1::IAGnssInterface::CastFrom(agnssInterface);
+    if (agnssInterface_2_1 != nullptr) {
+        AGnssReferenceInfo referenceInfo;
+        referenceInfo.type = refInfo.type;
+        GetWiFiRefInfo(referenceInfo);
+        GetCellRefInfo(referenceInfo);
+        agnssInterface_2_1->SetAgnssReferenceInfo(referenceInfo);
+    } else {
+        GetWiFiRefInfo(refInfo);
+        GetCellRefInfo(refInfo);
+        agnssInterface->SetAgnssRefInfo(refInfo);
+    }
 }
 
 AGnssRefInfo AgnssRefInfoMessage::GetAgnssRefInfo()
@@ -3085,7 +3398,7 @@ void GnssHandler::HandleAddFusionFence(const AppExecFwk::InnerEvent::Pointer& ev
             request, GnssGeofenceOperateType::GNSS_GEOFENCE_OPT_TYPE_ADD, errCode);
     }
 }
- 
+
 void GnssHandler::HandleRemoveFusionFence(const AppExecFwk::InnerEvent::Pointer& event)
 {
     auto gnssAbility = GnssAbility::GetInstance();
@@ -3096,12 +3409,12 @@ void GnssHandler::HandleRemoveFusionFence(const AppExecFwk::InnerEvent::Pointer&
             request, GnssGeofenceOperateType::GNSS_GEOFENCE_OPT_TYPE_DELETE, errCode);
     }
 }
- 
+
 LocationErrCode GnssAbility::AddFusionFence(std::shared_ptr<FusionFenceRequest>& request)
 {
     return FusionFenceAbility::GetInstance()->AddFusionFence(request);
 }
- 
+
 LocationErrCode GnssAbility::RemoveFusionFence(std::shared_ptr<FusionFenceRequest>& request)
 {
     return FusionFenceAbility::GetInstance()->RemoveFusionFence(request);

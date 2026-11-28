@@ -97,6 +97,7 @@ public:
      * @param extraData other extra data
      */
     FenceExtensionErrCode OnFenceStatusChange(std::map<std::string, std::string> extraData);
+    FenceExtensionErrCode OnLocationContextChange(std::map<std::string, std::string> additions);
 
     void OnDestroy();
 
@@ -123,7 +124,10 @@ private:
     FenceExtensionErrCode CreateTransitionObj(::napi_env env, int fenceId, int fenceEvent, ::napi_value &transitionObj);
     FenceExtensionErrCode CreateAdditionsRecord(::napi_env env, std::map<std::string, std::string> &extraData,
         ::napi_value &additionsRecord);
+    FenceExtensionErrCode CreateAdditionsMap(::napi_env env,
+        const std::map<std::string, std::string> &additions, ::napi_value &additionsMap);
     FenceExtensionErrCode CallToUiThread(std::map<std::string, std::string> extraData);
+    FenceExtensionErrCode CallToUiThreadForLocationContext(std::map<std::string, std::string> additions);
 };
 }  // namespace Location
 }  // namespace OHOS

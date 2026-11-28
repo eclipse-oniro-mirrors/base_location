@@ -17,6 +17,7 @@
 #include "locator_msdp_state_change_cb.h"
 #include "locator_msdp_monitor_manager.h"
 #include "location_log.h"
+#include "common_utils.h"
 
 namespace OHOS {
 namespace Location {
@@ -24,12 +25,19 @@ void DeviceMovementCallback::OnMovementChanged(const Msdp::MovementDataUtils::Mo
 {
     LBSLOGI(LOCATOR, "OnMovementChanged type=%{public}d, value=%{public}d, time=%{public}s",
         movementData.type, movementData.value, std::to_string(CommonUtils::GetCurrentTimeMilSec()).c_str());
+    auto locatorMsdpMonitorManager = LocatorMsdpMonitorManager::GetInstance();
     if (movementData.type == Msdp::MovementDataUtils::MovementType::TYPE_STILL) {
-        auto locatorMsdpMonitorManager = LocatorMsdpMonitorManager::GetInstance();
         if (movementData.value == Msdp::MovementDataUtils::MovementValue::VALUE_ENTER) {
             locatorMsdpMonitorManager->UpdateStillMovementState(true);
         } else {
             locatorMsdpMonitorManager->UpdateStillMovementState(false);
+        }
+    }
+    if (movementData.type == Msdp::MovementDataUtils::MovementType::TYPE_IN_VEHICLE) {
+        if (movementData.value == Msdp::MovementDataUtils::MovementValue::VALUE_ENTER) {
+            locatorMsdpMonitorManager->SetInVehicleStatus(true);
+        } else {
+            locatorMsdpMonitorManager->SetInVehicleStatus(false);
         }
     }
 }

@@ -21,6 +21,7 @@ ohos_unittest("LocatorManagerAbilityTest") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
     blocklist = "./../../cfi_blocklist.txt"
   }
   branch_protector_ret = "pac_ret"
@@ -53,7 +54,6 @@ ohos_unittest("LocatorManagerAbilityTest") {
 
   external_deps = [
     "ability_base:want",
-    "ability_runtime:ability_connect_callback_stub",
     "ability_runtime:app_manager",
     "access_token:libaccesstoken_sdk",
     "access_token:libnativetoken",
@@ -61,7 +61,6 @@ ohos_unittest("LocatorManagerAbilityTest") {
     "bundle_framework:appexecfwk_core",
     "c_utils:utils",
     "common_event_service:cesfwk_innerkits",
-    "config_policy:configpolicy_util",
     "distributed_notification_service:ans_innerkits",
     "eventhandler:libeventhandler",
     "ffrt:libffrt",
@@ -76,6 +75,7 @@ ohos_unittest("LocatorManagerAbilityTest") {
     "samgr:dynamic_cache",
     "samgr:samgr_proxy",
     "selinux_adapter:librestorecon",
+    "cJSON:cjson",
   ]
 
   defines = []
@@ -100,7 +100,7 @@ ohos_unittest("LocatorManagerAbilityTest") {
   if (hdf_drivers_interface_location_geofence_enable) {
     external_deps += [
       "drivers_interface_location_geofence:liblocation_geofence_proxy_2.0",
-      "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0",
+      "drivers_interface_location_geofence:liblocation_geofence_proxy_3.0"
     ]
     defines += [ "HDF_DRIVERS_INTERFACE_GEOFENCE_ENABLE" ]
   }

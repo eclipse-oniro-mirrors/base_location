@@ -30,11 +30,14 @@
 #include "geocoding_mock_info.h"
 #include "i_switch_callback.h"
 #include "i_cached_locations_callback.h"
+#include "i_poi_info_callback.h"
 #include "ibluetooth_scan_result_callback.h"
 #include "locator_event_subscriber.h"
 #include "locator_service_stub.h"
 #include "permission_status_change_cb.h"
 #include "request.h"
+#include "district_info.h"
+#include "district_locator_callback.h"
 #include "request_manager.h"
 #include "report_manager.h"
 #include "want_agent_helper.h"
@@ -53,6 +56,9 @@
 #include "locationhub_ipc_interface_code.h"
 #include "i_poi_info_callback.h"
 #include "parameters.h"
+#include "ipost_processing_track_callback.h"
+#include "location_context_change_callback_host.h"
+#include "location_context_change_event.h"
 
 namespace OHOS {
 namespace Location {
@@ -61,6 +67,13 @@ public:
     void OnRemoteDied(const wptr<IRemoteObject> &remote) override;
     ScanCallbackDeathRecipient();
     ~ScanCallbackDeathRecipient() override;
+};
+
+class LocationContextCallbackDeathRecipient : public IRemoteObject::DeathRecipient {
+public:
+    void OnRemoteDied(const wptr<IRemoteObject> &remote) override;
+    LocationContextCallbackDeathRecipient() = default;
+    ~LocationContextCallbackDeathRecipient() override = default;
 };
 
 class USBStatusEventClass : public EventFwk::CommonEventSubscriber {
@@ -113,6 +126,7 @@ private:
     void SetSwitchStateToDbEvent(const AppExecFwk::InnerEvent::Pointer& event);
     void SetSwitchStateToDbForUserEvent(const AppExecFwk::InnerEvent::Pointer& event);
     void WatchSwitchParameter(const AppExecFwk::InnerEvent::Pointer& event);
+    void ProcessWifiScanStateChangeEvent(const AppExecFwk::InnerEvent::Pointer& event);
     LocatorEventHandleMap locatorHandlerEventMap_;
 
     bool IsSwitchObserverReg();
@@ -211,21 +225,20 @@ public:
     ErrCode RemoveBeaconFence(const BeaconFence& beaconFence) override;
     ErrCode GetAppsPerformLocating(std::vector<AppIdentity>& performLocatingAppList) override;
 
-    std::shared_ptr<std::map<std::string, std::list<std::shared_ptr<Request>>>> GetRequests();
-    std::shared_ptr<std::map<sptr<IRemoteObject>, std::list<std::shared_ptr<Request>>>> GetReceivers();
     void UpdateSaAbilityHandler();
     void ApplyRequests(int delay);
     void RegisterAction();
     void RegisterLocationPrivacyAction();
     ErrCode ProxyForFreeze(const std::vector<int32_t>& pidList, bool isProxy) override;
     ErrCode ResetAllProxy() override;
+    ErrCode SetFreezeLocatingInterval(int32_t uid, const std::vector<int32_t>& pidList,
+        int32_t interval) override;
     int GetActiveRequestNum();
     void RegisterPermissionCallback(const uint32_t callingTokenId, const std::vector<std::string>& permissionNameList);
     void UnregisterPermissionCallback(const uint32_t callingTokenId);
     int UpdatePermissionUsedRecord(uint32_t tokenId, std::string permissionName,
         int permUsedType, int succCnt, int failCnt);
     LocationErrCode RemoveInvalidRequests();
-    bool IsInvalidRequest(std::shared_ptr<Request>& request);
     ErrCode QuerySupportCoordinateSystemType(std::vector<CoordinateType>& coordinateTypes) override;
     LocationErrCode SendNetworkLocation(const std::unique_ptr<Location>& location);
     void SyncStillMovementState(bool stillState);
@@ -254,13 +267,38 @@ public:
     ErrCode IsGnssFenceServiceSupported(bool& isGnssFenceSupported) override;
     ErrCode IsCachedGnssServiceSupported(bool& isCachedGnssSupported) override;
     LocationErrCode SetSwitchStateForUser(bool isEnabled, int32_t userId, const std::string& bundleName);
+    ErrCode GetCurrentDistrict(
+        const DistrictInfoRequest& request, const sptr<IRemoteObject>& cb) override;
+    void DispatchLocationContextChange(int32_t contextType,
+        const std::map<std::string, std::string>& additionsMap);
+    std::unique_ptr<Location> GetCurrentLocationForDistrict(const AppIdentity& identity,
+        int32_t totalTimeoutMs, int32_t& remainTimeoutMs);
+    ErrCode ReverseGeocodeForDistrict(const Location& location,
+        const DistrictInfoRequest& request, DistrictInfo& info, int32_t remainingTimeoutMs);
+    bool NeedReportCacheLocation(std::shared_ptr<Request>& request, const sptr<ILocatorCallback>& callback);
+    void SendWifiScanStateChangeEvent();
+    ErrCode GetPostProcessingTrack(const sptr<IRemoteObject>& callback) override;
+    ErrCode CheckLocationContextPermission(
+        LocatorInterfaceCode code, AppIdentity& identity, bool checkBackground);
+    bool IsLocationContextCallbackPermitted(const AppIdentity& identity);
+    ErrCode IsLocationContextEventSupported(int32_t contextType, bool& isSupported) override;
+    ErrCode GetLocationContextInfo(int32_t contextType, LocationContextChangeEvent& event) override;
+    ErrCode RegisterLocationContextCallback(int32_t contextType, const sptr<IRemoteObject>& cb) override;
+    ErrCode UnregisterLocationContextCallback(int32_t contextType, const sptr<IRemoteObject>& cb) override;
+    ErrCode RegisterLocationContextWithExtensionAbility(int32_t contextType,
+        int32_t expirationMs, const std::string& fenceExtensionAbilityName) override;
+    ErrCode UnregisterLocationContextWithExtensionAbility(int32_t contextType,
+        const std::string& fenceExtensionAbilityName) override;
     void SetUSBState(bool status);
     bool GetUSBState();
     bool IsDeveloperMode();
+    bool CheckMockLocationValidity(const std::shared_ptr<Request>& request);
+    bool IsDeveloperObserverReg();
+    void SetIsDeveloperObserverReg(bool isDeveloperObserverReg);
+    void RegisterDeveloperModeObserver();
     void SetLocatorHandlerQos();
     void ResetLocatorHandlerQos();
     void SetHandlerQos(pid_t tid, int qosLevel);
-
 private:
     bool Init();
     bool CheckSaValid();
@@ -268,9 +306,9 @@ private:
     LocationErrCode SendGnssRequest(int type, MessageParcel &data, MessageParcel &reply);
 #endif
     void UpdateProxyMap();
+    void EraseLocationContextCallback(int32_t contextType, const sptr<IRemoteObject>& cb);
     bool CheckIfLocatorConnecting();
     void UpdateLoadedSaMap();
-    bool NeedReportCacheLocation(const std::shared_ptr<Request>& request, const sptr<ILocatorCallback>& callback);
     bool ReportSingleCacheLocation(const std::shared_ptr<Request>& request, const sptr<ILocatorCallback>& callback,
         std::unique_ptr<Location>& cacheLocation);
     bool ReportCacheLocation(const std::shared_ptr<Request>& request, const sptr<ILocatorCallback>& callback,
@@ -288,6 +326,8 @@ private:
     ErrCode StartLocatingProcess(const RequestConfig& requestConfig, const sptr<ILocatorCallback>& cb,
         AppIdentity& identity);
     bool CheckRequestAvailable(LocatorInterfaceCode code, AppIdentity &identity);
+    int32_t SendTrackDataViaAshmem(const std::vector<Location>& locationList, const sptr<IRemoteObject>& callback);
+    void WriteLocationToAshmem(sptr<Ashmem>& ashmem, const Location& location, size_t& currentSize);
 
     bool registerToAbility_ = false;
     bool isActionRegistered = false;
@@ -295,16 +335,22 @@ private:
     std::atomic<bool> isUSBConnected_ = false;
     std::atomic<int32_t> retryRegisterCallbackCount_ = 0;
     std::string deviceId_;
+    std::map<uint32_t, std::map<int32_t, std::set<std::string>>> fenceExtensionAbilities_;
+    std::mutex fenceExtensionMutex_;
     ServiceRunningState state_ = ServiceRunningState::STATE_NOT_START;
     std::shared_ptr<LocatorEventSubscriber> locatorEventSubscriber_;
     std::shared_ptr<LocatorEventSubscriber> locationPrivacyEventSubscriber_;
     std::mutex switchMutex_;
-    ffrt::mutex requestsMutex_;
-    ffrt::mutex receiversMutex_;
     std::mutex proxyMapMutex_;
     ffrt::mutex permissionMapMutex_;
     ffrt::mutex loadedSaMapMutex_;
     std::unique_ptr<std::map<pid_t, sptr<ISwitchCallback>>> switchCallbacks_;
+
+    std::map<int32_t, std::map<sptr<IRemoteObject>, AppIdentity>> locationContextChangeCallbacks_;
+    std::mutex locationContextChangeMutex_;
+    sptr<LocationContextChangeCallbackHost> locCtxCbHost_;
+    sptr<IRemoteObject::DeathRecipient> contextCbDeathRecipient_ =
+        new (std::nothrow) LocationContextCallbackDeathRecipient();
     std::shared_ptr<std::map<std::string, std::list<std::shared_ptr<Request>>>> requests_;
     std::shared_ptr<std::map<sptr<IRemoteObject>, std::list<std::shared_ptr<Request>>>> receivers_;
     std::shared_ptr<std::map<std::string, sptr<IRemoteObject>>> proxyMap_;
@@ -322,6 +368,8 @@ private:
     std::shared_ptr<USBStatusEventClass> eventSubscriber_ = nullptr;
     void SendLocationMockNotification();
     void CancelNotification();
+    std::mutex isDeveloperObserverRegMutex_;
+    bool isDeveloperObserverReg_ = false;
     std::mutex locatorQosSetMapMutex_;
     std::map<pid_t, bool> locatorQosSetMap_;
 };
@@ -380,14 +428,11 @@ public:
     std::string GetUuid();
     void SetErrCode(int32_t errCode);
     int32_t GetErrCode();
-    void SetNetErrCode(int32_t netErrCode);
-    int32_t GetNetErrCode();
     void SetErrMsg(std::string errMsg);
     std::string GetErrMsg();
 private:
     std::string uuid_;
     int32_t errCode_;
-    int32_t netErrCode_;
 	std::string errMsg_;
 };
 

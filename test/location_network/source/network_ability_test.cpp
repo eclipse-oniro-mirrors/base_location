@@ -85,7 +85,9 @@ void NetworkAbilityTest::TearDown()
     /*
      * @tc.teardown: release memory.
      */
-    ability_->networkHandler_->RemoveTask(UNLOAD_NETWORK_TASK);
+    if (ability_->networkHandler_ != nullptr) {
+        ability_->networkHandler_->RemoveTask(UNLOAD_NETWORK_TASK);
+    }
     sleep(WAIT_EVENT_TIME);
     proxy_ = nullptr;
     ability_ = nullptr;
@@ -330,12 +332,12 @@ HWTEST_F(NetworkAbilityTest, NotifyConnected001, TestSize.Level1)
         << "NetworkAbilityTest, NotifyConnected001, TestSize.Level1";
     LBSLOGI(NETWORK, "[NetworkAbilityTest] NotifyConnected001 begin");
     auto ability = sptr<NetworkAbility>(new (std::nothrow) NetworkAbility());
-    sptr<IRemoteObject> obj = nullptr;
+    sptr<MockIRemoteObject> obj = sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
     ability->NotifyConnected(obj);
-    EXPECT_EQ(nullptr, ability->nlpServiceProxy_);
+    EXPECT_EQ(1, ability->nlpServiceProxyList_.size());
 
     ability->NotifyDisConnected();
-    EXPECT_EQ(nullptr, ability->nlpServiceProxy_);
+    EXPECT_EQ(0, ability->nlpServiceProxyList_.size());
     LBSLOGI(NETWORK, "[NetworkAbilityTest] NotifyConnected001 end");
 }
 
@@ -362,7 +364,8 @@ HWTEST_F(NetworkAbilityTest, RequestRecord001, TestSize.Level1)
     sptr<MockIRemoteObject> nlpServiceProxy =
         sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
     EXPECT_NE(nullptr, nlpServiceProxy);
-    ability->nlpServiceProxy_ = nlpServiceProxy;
+    ability->nlpServiceProxyList_.clear();
+    ability->nlpServiceProxyList_.push_back(nlpServiceProxy);
     ability->RequestRecord(workRecord, true);
     ability->RequestRecord(workRecord, false);
     LBSLOGI(NETWORK, "[NetworkAbilityTest] RequestRecord001 end");
@@ -569,7 +572,8 @@ HWTEST_F(NetworkAbilityTest, RequestNetworkLocation001, TestSize.Level1)
     sptr<MockIRemoteObject> nlpServiceProxy =
         sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
     EXPECT_NE(nullptr, nlpServiceProxy);
-    ability_->nlpServiceProxy_ = nlpServiceProxy;
+    ability_->nlpServiceProxyList_.clear();
+    ability_->nlpServiceProxyList_.push_back(nlpServiceProxy);
     std::shared_ptr<Request> request = std::make_shared<Request>();
     std::unique_ptr<RequestConfig> requestConfig = std::make_unique<RequestConfig>();
     requestConfig->SetTimeInterval(0);
@@ -593,7 +597,8 @@ HWTEST_F(NetworkAbilityTest, RemoveNetworkLocation001, TestSize.Level1)
     sptr<MockIRemoteObject> nlpServiceProxy =
         sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
     EXPECT_NE(nullptr, nlpServiceProxy);
-    ability_->nlpServiceProxy_ = nlpServiceProxy;
+    ability_->nlpServiceProxyList_.clear();
+    ability_->nlpServiceProxyList_.push_back(nlpServiceProxy);
     std::shared_ptr<Request> request = std::make_shared<Request>();
     std::unique_ptr<RequestConfig> requestConfig = std::make_unique<RequestConfig>();
     requestConfig->SetTimeInterval(0);
@@ -690,7 +695,8 @@ HWTEST_F(NetworkAbilityTest, NetworkConnectNlpService002, TestSize.Level1)
     sptr<MockIRemoteObject> nlpServiceProxy =
         sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
     EXPECT_NE(nullptr, nlpServiceProxy);
-    ability_->nlpServiceProxy_ = nlpServiceProxy;
+    ability_->nlpServiceProxyList_.clear();
+    ability_->nlpServiceProxyList_.push_back(nlpServiceProxy);
     ability_->ConnectNlpService();
     LBSLOGI(NETWORK_TEST, "[NetworkAbilityTest] NetworkConnectNlpService002 end");
 }
@@ -703,7 +709,8 @@ HWTEST_F(NetworkAbilityTest, ReConnectNlpService002, TestSize.Level1)
     sptr<MockIRemoteObject> nlpServiceProxy =
         sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
     EXPECT_NE(nullptr, nlpServiceProxy);
-    ability_->nlpServiceProxy_ = nlpServiceProxy;
+    ability_->nlpServiceProxyList_.clear();
+    ability_->nlpServiceProxyList_.push_back(nlpServiceProxy);
     ability_->ReConnectNlpService(); // Connect success
     LBSLOGI(NETWORK, "[NetworkAbilityTest] ReConnectNlpService002 end");
 }
@@ -742,7 +749,7 @@ HWTEST_F(NetworkAbilityTest, RequestNetworkLocation002, TestSize.Level1)
     GTEST_LOG_(INFO)
         << "NetworkAbilityTest, RequestNetworkLocation002, TestSize.Level1";
     LBSLOGI(NETWORK, "[NetworkAbilityTest] RequestNetworkLocation002 begin");
-    ability_->nlpServiceProxy_ = nullptr;
+    ability_->nlpServiceProxyList_.clear();
     WorkRecord workRecord;
     EXPECT_EQ(false, ability_->RequestNetworkLocation(workRecord));
     LBSLOGI(NETWORK, "[NetworkAbilityTest] RequestNetworkLocation002 end");
@@ -753,7 +760,7 @@ HWTEST_F(NetworkAbilityTest, RemoveNetworkLocation002, TestSize.Level1)
     GTEST_LOG_(INFO)
         << "NetworkAbilityTest, RemoveNetworkLocation002, TestSize.Level1";
     LBSLOGI(NETWORK, "[NetworkAbilityTest] RemoveNetworkLocation002 begin");
-    ability_->nlpServiceProxy_ = nullptr;
+    ability_->nlpServiceProxyList_.clear();
     WorkRecord workRecord;
     EXPECT_EQ(false, ability_->RemoveNetworkLocation(workRecord));
     LBSLOGI(NETWORK, "[NetworkAbilityTest] RemoveNetworkLocation002 end");
@@ -767,7 +774,8 @@ HWTEST_F(NetworkAbilityTest, RegisterNlpServiceDeathRecipient002, TestSize.Level
     sptr<MockIRemoteObject> nlpServiceProxy =
         sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
     EXPECT_NE(nullptr, nlpServiceProxy);
-    ability_->nlpServiceProxy_ = nlpServiceProxy;
+    ability_->nlpServiceProxyList_.clear();
+    ability_->nlpServiceProxyList_.push_back(nlpServiceProxy);
     ability_->RegisterNlpServiceDeathRecipient();
     ability_->UnregisterNlpServiceDeathRecipient();
     ability_->UnregisterNlpServiceDeathRecipient();
@@ -836,7 +844,8 @@ HWTEST_F(NetworkAbilityTest, DisconnectAbilityConnect001, TestSize.Level1)
     sptr<MockIRemoteObject> nlpServiceProxy =
         sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
     EXPECT_NE(nullptr, nlpServiceProxy);
-    ability_->nlpServiceProxy_ = nlpServiceProxy;
+    ability_->nlpServiceProxyList_.clear();
+    ability_->nlpServiceProxyList_.push_back(nlpServiceProxy);
     ability_->DisconnectAbilityConnect();
     LBSLOGI(NETWORK, "[NetworkAbilityTest] DisconnectAbilityConnect001 end");
 }
@@ -867,13 +876,40 @@ HWTEST_F(NetworkAbilityTest, NullNlpServer001, TestSize.Level1)
         << "NetworkAbilityTest, NullNlpServer001, TestSize.Level1";
     LBSLOGI(NETWORK, "[NetworkAbilityTest] NullNlpServer001 begin");
     ASSERT_TRUE(ability_ != nullptr);
-    ability_->nlpServiceProxy_ = nullptr;
+    ability_->nlpServiceProxyList_.clear();
     ability_->RegisterNlpServiceDeathRecipient();
     ability_->UnregisterNlpServiceDeathRecipient();
     sptr<MockIRemoteObject> nlpServiceProxy =
         sptr<MockIRemoteObject>(new (std::nothrow) MockIRemoteObject());
-    ability_->nlpServiceProxy_ = nlpServiceProxy;
+    ability_->nlpServiceProxyList_.clear();
+    ability_->nlpServiceProxyList_.push_back(nlpServiceProxy);
     LBSLOGI(NETWORK, "[NetworkAbilityTest] NullNlpServer001 end");
+}
+
+HWTEST_F(NetworkAbilityTest, NetworkAbilityExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "NetworkAbilityTest, NetworkAbilityExtTest001, TestSize.Level1";
+    ability_->CheckIfNetworkConnecting();
+    ability_->GetNlpServiceName();
+    ability_->UnregisterAppStateObserver();
+    ability_->SetProcessPriorityByPid(0, 0, "test");
+    NlpServiceDeathRecipient recipient;
+    AppStateObserver observer;
+    AppExecFwk::AppStateData appStateData;
+    observer.OnAppStarted(appStateData);
+    AppExecFwk::ProcessData processData;
+    observer.OnProcessCreated(processData);
+
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<NetworkHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    for (auto& item : handler->networkEventProcessMap_) {
+        auto event = AppExecFwk::InnerEvent::Get(item.first, 0);
+        handler->ProcessEvent(event);
+    }
+    EXPECT_FALSE(handler->networkEventProcessMap_.empty());
+    EXPECT_NE(nullptr, ability_);
 }
 } // namespace Location
 } // namespace OHOS

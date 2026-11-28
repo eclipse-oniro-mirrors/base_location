@@ -112,7 +112,7 @@ public:
         isNeedPoi_ = isNeedPoi;
     }
  
-    inline bool GetIsNeedPoi()
+    inline bool GetIsNeedPoi() const
     {
         return isNeedPoi_;
     }
@@ -122,7 +122,7 @@ public:
         isNeedLocation_ = isNeedLocation;
     }
  
-    inline bool GetIsNeedLocation()
+    inline bool GetIsNeedLocation() const
     {
         return isNeedLocation_;
     }
@@ -135,6 +135,16 @@ public:
     inline void SetLocationSourceType(int32_t locationSourceType)
     {
         locationSourceType_ = locationSourceType;
+    }
+
+    inline int32_t GetSportsType() const
+    {
+        return sportsType_;
+    }
+ 
+    inline void SetSportsType(int32_t sportsType)
+    {
+        sportsType_ = sportsType;
     }
 
     void ReadFromParcel(Parcel& parcel);
@@ -156,6 +166,7 @@ private:
     bool isNeedPoi_;
     bool isNeedLocation_;
     int32_t locationSourceType_;
+    int32_t sportsType_ = 0;
 };
 } // namespace Location
 } // namespace OHOS

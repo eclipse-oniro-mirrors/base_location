@@ -24,6 +24,7 @@
 #include "location_log.h"
 #include "locator_proxy.h"
 #include "request_config.h"
+#include "district_info_request.h"
 #include "location_napi_errcode.h"
 
 namespace OHOS {
@@ -104,6 +105,18 @@ void LocationsToJs(const napi_env& env, const std::vector<std::unique_ptr<Locati
     }
 }
 
+void LocationsToJs(const napi_env& env, const std::vector<std::shared_ptr<Location>>& locations, napi_value& result)
+{
+    if (locations.size() > 0) {
+        for (unsigned int index = 0; index < locations.size(); index++) {
+            napi_value value;
+            NAPI_CALL_RETURN_VOID(env, napi_create_object(env, &value));
+            LocationToJs(env, locations[index], value);
+            NAPI_CALL_RETURN_VOID(env, napi_set_element(env, result, index, value));
+        }
+    }
+}
+
 void LocationToJs(const napi_env& env, const std::unique_ptr<Location>& locationInfo, napi_value& result)
 {
     SetValueDouble(env, "latitude", locationInfo->GetLatitude(), result);
@@ -129,6 +142,44 @@ void LocationToJs(const napi_env& env, const std::unique_ptr<Location>& location
     }
     SetValueStringArray(env, "additions", additionArray, result);
     SetValueBool(env, "isFromMock", locationInfo->GetIsFromMock(), result);
+    napi_value additionMap = CreateJsMap(env, locationInfo->GetAdditionsMap());
+    SetValueStringMap(env, "additionsMap", additionMap, result);
+    SetValueDouble(env, "altitudeAccuracy", locationInfo->GetAltitudeAccuracy(), result);
+    SetValueDouble(env, "speedAccuracy", locationInfo->GetSpeedAccuracy(), result);
+    SetValueDouble(env, "directionAccuracy", locationInfo->GetDirectionAccuracy(), result);
+    SetValueInt64(env, "uncertaintyOfTimeSinceBoot", locationInfo->GetUncertaintyOfTimeSinceBoot(), result);
+    SetValueInt32(env, "sourceType", locationInfo->GetLocationSourceType(), result);
+    napi_value poiJsObj = CreatePoiInfoJsObj(env, locationInfo->GetPoiInfo());
+    SetValuePoi(env, "poi", poiJsObj, result);
+}
+
+void LocationToJs(const napi_env& env, const std::shared_ptr<Location>& locationInfo, napi_value& result)
+{
+    SetValueDouble(env, "latitude", locationInfo->GetLatitude(), result);
+    SetValueDouble(env, "longitude", locationInfo->GetLongitude(), result);
+    SetValueDouble(env, "altitude", locationInfo->GetAltitude(), result);
+    SetValueDouble(env, "accuracy", locationInfo->GetAccuracy(), result);
+    SetValueDouble(env, "speed", locationInfo->GetSpeed(), result);
+    SetValueInt64(env, "timeStamp", locationInfo->GetTimeStamp(), result);
+    SetValueDouble(env, "direction", locationInfo->GetDirection(), result);
+    SetValueInt64(env, "timeSinceBoot", locationInfo->GetTimeSinceBoot(), result);
+    napi_value additionArray;
+    uint32_t additionSize = static_cast<uint32_t>(locationInfo->GetAdditionSize());
+    additionSize = additionSize > MAX_ADDITION_SIZE ? MAX_ADDITION_SIZE : additionSize;
+    std::vector<std::string> additions = locationInfo->GetAdditions();
+    SetValueInt64(env, "additionSize", additionSize, result);
+    NAPI_CALL_RETURN_VOID(env,
+        napi_create_array_with_length(env, additionSize, &additionArray));
+    for (uint32_t index = 0; index < std::min(additionSize, static_cast<uint32_t>(additions.size())); index++) {
+        napi_value value;
+        NAPI_CALL_RETURN_VOID(env, napi_create_string_utf8(env, additions[index].c_str(),
+            NAPI_AUTO_LENGTH, &value));
+        NAPI_CALL_RETURN_VOID(env, napi_set_element(env, additionArray, index, value));
+    }
+    SetValueStringArray(env, "additions", additionArray, result);
+    if (locationInfo->GetIsSystemApp() != 0) {
+        SetValueBool(env, "isFromMock", locationInfo->GetIsFromMock(), result);
+    }
     napi_value additionMap = CreateJsMap(env, locationInfo->GetAdditionsMap());
     SetValueStringMap(env, "additionsMap", additionMap, result);
     SetValueDouble(env, "altitudeAccuracy", locationInfo->GetAltitudeAccuracy(), result);
@@ -429,6 +480,9 @@ void JsObjToLocationRequest(const napi_env& env, const napi_value& object,
     }
     if (JsObjectToBool(env, object, "needPoi", valueBool) == SUCCESS) {
         requestConfig->SetIsNeedPoi(valueBool);
+    }
+    if (JsObjectToInt(env, object, "sportsType", value) == SUCCESS) {
+        requestConfig->SetSportsType(value);
     }
 }
 
@@ -1026,6 +1080,7 @@ napi_status SetValueArrayBuffer(const napi_env& env, const char* fieldStr, const
     napi_value nativeValue = nullptr;
     napi_create_arraybuffer(env, bufferSize, reinterpret_cast<void **>(&nativeArraybuffer), &nativeValue);
     memcpy_s(nativeArraybuffer, bufferSize, vectorValue.data(), bufferSize);
+    napi_create_typedarray(env, napi_uint8_array, bufferSize, nativeValue, 0, &nativeValue);
     NAPI_CALL_BASE(env, napi_set_named_property(env, result, fieldStr, nativeValue), napi_generic_failure);
     return napi_ok;
 }
@@ -1326,6 +1381,90 @@ napi_value CreateError(napi_env env, int32_t err, const std::string &msg)
     napi_create_error(env, nullptr, errorMessage, &businessError);
     napi_set_named_property(env, businessError, "code", errorCode);
     return businessError;
+}
+
+int JsObjToDistrictInfoRequest(const napi_env& env, const napi_value& object,
+    std::shared_ptr<DistrictInfoRequest>& request)
+{
+    napi_valuetype valueType = napi_undefined;
+    napi_status status = napi_typeof(env, object, &valueType);
+    if (status != napi_ok) {
+        LBSLOGE(NAPI_UTILS, "Get DistrictInfoRequest ValueType Failed.");
+        return INPUT_PARAMS_ERROR;
+    }
+    if (valueType == napi_null) {
+        LBSLOGE(NAPI_UTILS, "Null DistrictInfoRequest ValueType.");
+        return INPUT_PARAMS_ERROR;
+    } else if (valueType == napi_undefined) {
+        LBSLOGI(NAPI_UTILS, "Undefined DistrictInfoRequest ValueType.");
+        request->SetLocale("");
+        request->SetTimeoutMs(DEFAULT_TIMEOUT_5S);
+    } else {
+        std::string locale = "";
+        std::string country = "";
+        CHK_ERROR_CODE("locale",
+            JsObjectToString(env, object, "locale", MAX_BUF_LEN, locale), false);
+        request->SetLocale(std::string(locale));
+        int32_t timeoutMs = DEFAULT_TIMEOUT_5S;
+        CHK_ERROR_CODE("timeoutMs", JsObjectToInt(env, object, "timeoutMs", timeoutMs), false);
+        request->SetTimeoutMs(timeoutMs);
+    }
+    return SUCCESS;
+}
+
+bool JsObjToTrackRequest(const napi_env& env, const size_t argc,
+    const napi_value* argv, int32_t& sportsType)
+{
+    if (argc != PARAM1) {
+        LBSLOGE(NAPI_UTILS, "getPostProcessingTrack requires 1 parameter.");
+        return false;
+    }
+    napi_valuetype valueType = napi_undefined;
+    napi_status status = napi_typeof(env, argv[PARAM0], &valueType);
+    if (status != napi_ok) {
+        LBSLOGE(NAPI_UTILS, "Get TrackRequest ValueType Failed.");
+        return false;
+    }
+    if (valueType != napi_number) {
+        LBSLOGE(NAPI_UTILS, "TrackRequest Not Number ValueType.");
+        return false;
+    }
+    status = napi_get_value_int32(env, argv[PARAM0], &sportsType);
+    if (status != napi_ok) {
+        LBSLOGE(NAPI_UTILS, "napi_get_value_int32 failed.");
+        return false;
+    }
+    return true;
+}
+
+napi_value CreateDistrictInfoJsObj(const napi_env& env, const DistrictInfo& info)
+{
+    napi_value result;
+    NAPI_CALL(env, napi_create_object(env, &result));
+    napi_value jsLocale;
+    NAPI_CALL(env, napi_create_string_utf8(env, info.GetLocale().c_str(), NAPI_AUTO_LENGTH, &jsLocale));
+    NAPI_CALL(env, napi_set_named_property(env, result, "locale", jsLocale));
+    napi_value jsCountryCode;
+    NAPI_CALL(env, napi_create_string_utf8(env, info.GetCountryCode().c_str(), NAPI_AUTO_LENGTH, &jsCountryCode));
+    NAPI_CALL(env, napi_set_named_property(env, result, "countryCode", jsCountryCode));
+    napi_value jsCountryName;
+    NAPI_CALL(env, napi_create_string_utf8(env, info.GetCountryName().c_str(), NAPI_AUTO_LENGTH, &jsCountryName));
+    NAPI_CALL(env, napi_set_named_property(env, result, "countryName", jsCountryName));
+    napi_value jsAdministrativeArea;
+    NAPI_CALL(env,
+        napi_create_string_utf8(env, info.GetAdministrativeArea().c_str(), NAPI_AUTO_LENGTH, &jsAdministrativeArea));
+    NAPI_CALL(env, napi_set_named_property(env, result, "administrativeArea", jsAdministrativeArea));
+    napi_value jsSubAdministrativeArea;
+    NAPI_CALL(env, napi_create_string_utf8(
+        env, info.GetSubAdministrativeArea().c_str(), NAPI_AUTO_LENGTH, &jsSubAdministrativeArea));
+    NAPI_CALL(env, napi_set_named_property(env, result, "subAdministrativeArea", jsSubAdministrativeArea));
+    napi_value jsLocality;
+    NAPI_CALL(env, napi_create_string_utf8(env, info.GetLocality().c_str(), NAPI_AUTO_LENGTH, &jsLocality));
+    NAPI_CALL(env, napi_set_named_property(env, result, "locality", jsLocality));
+    napi_value jsSubLocality;
+    NAPI_CALL(env, napi_create_string_utf8(env, info.GetSubLocality().c_str(), NAPI_AUTO_LENGTH, &jsSubLocality));
+    NAPI_CALL(env, napi_set_named_property(env, result, "subLocality", jsSubLocality));
+    return result;
 }
 }  // namespace Location
 }  // namespace OHOS

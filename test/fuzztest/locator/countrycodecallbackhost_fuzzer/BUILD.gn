@@ -68,6 +68,7 @@ ohos_fuzztest("CountryCodeCallbackHostFuzzTest") {
     "napi:ace_napi",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
+    "cJSON:cjson",
   ]
 
   defines = []

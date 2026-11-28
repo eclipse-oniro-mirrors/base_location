@@ -598,6 +598,7 @@ void GeoConvertService::SendCacheAddressToRequest(
     std::unique_ptr<GeoConvertRequest> geoConvertRequest, std::list<std::shared_ptr<GeoAddress>> result)
 {
     if (geoConvertRequest == nullptr || geoConvertRequest->GetCallback() == nullptr) {
+        LBSLOGE(GEO_CONVERT, "Null GeoConvertRequest or Callback");
         return;
     }
     MessageParcel dataParcel;
@@ -607,7 +608,7 @@ void GeoConvertService::SendCacheAddressToRequest(
     WriteResultToParcel(result, dataParcel);
     int32_t errCode = geoConvertRequest->GetCallback()->SendRequest(
         GeoCodeCallback::RECEIVE_GEOCODE_INFO_EVENT, dataParcel, reply, option);
-    LBSLOGD(GEO_CONVERT, "SendRequest RECEIVE_GEOCODE_INFO_EVENT, errCode=%{public}d", errCode);
+    LBSLOGI(GEO_CONVERT, "SendRequest RECEIVE_GEOCODE_INFO_EVENT, errCode=%{public}d", errCode);
 }
 
 GeoServiceDeathRecipient::GeoServiceDeathRecipient()
@@ -683,6 +684,12 @@ void GeoConvertHandler::SendGeocodeRequest(const AppExecFwk::InnerEvent::Pointer
         auto result = geoConvertService->GetCahedGeoAddress(
             std::make_unique<GeoConvertRequest>(*geoConvertRequest));
         if (result.size() > 0) {
+            size_t placeNameSize = 0;
+            if (result.front() != nullptr) {
+                placeNameSize = result.front()->placeName_.size();
+            }
+            LBSLOGI(GEO_CONVERT, "report cached GeoAddress to %{public}s, placeName length:%{public}zu",
+                geoConvertRequest->GetBundleName().c_str(), placeNameSize);
             geoConvertService->SendCacheAddressToRequest(
                 std::make_unique<GeoConvertRequest>(*geoConvertRequest), result);
             return;

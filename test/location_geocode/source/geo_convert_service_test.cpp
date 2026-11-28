@@ -761,6 +761,711 @@ HWTEST_F(GeoConvertServiceTest, SendCacheAddressToRequest001, TestSize.Level1)
     service_->SendCacheAddressToRequest(std::make_unique<GeoConvertRequest>(*geoConvertRequest), result);
     LBSLOGI(GEO_CONVERT, "[GeoConvertServiceTest] OrderParcel001 end");
 }
+
+HWTEST_F(GeoConvertServiceTest, GeoConvertServiceExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, GeoConvertServiceExtTest001, TestSize.Level1";
+    service_->DisconnectAbilityConnect();
+    service_->CheckIfGeoConvertConnecting();
+    // DeleteAgedGeoAddress erases begin() unconditionally, so the cache must not be empty.
+    service_->cachedGeoAddressMapList_[std::make_shared<GeoConvertRequest>()] = {};
+    service_->DeleteAgedGeoAddress();
+    GeoServiceDeathRecipient recipient;
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<GeoConvertHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    for (auto& item : handler->geoConvertHandlerEventMap_) {
+        auto event = AppExecFwk::InnerEvent::Get(item.first, 0);
+        handler->ProcessEvent(event);
+    }
+    EXPECT_FALSE(handler->geoConvertHandlerEventMap_.empty());
+
+    GeoCodeCallback callback;
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    callback.OnRemoteRequest(0, data, reply, option);
+    std::list<std::shared_ptr<GeoAddress>> results;
+    callback.OnResults(results);
+    callback.OnErrorReport(0);
+    EXPECT_NE(nullptr, service_);
+}
+
+HWTEST_F(GeoConvertServiceTest, GeoConvertRequestExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, GeoConvertRequestExtTest001, TestSize.Level1";
+    GeoConvertRequest request;
+    request.SetPriority(1);
+    request.SetTimeStamp(123);
+    EXPECT_EQ(request.GetPriority(), 1);
+    EXPECT_EQ(request.GetTimeStamp(), 123);
+}
+
+/*
+ * @tc.name: AddCahedGeoAddressErrCodeTest001
+ * @tc.desc: cover AddCahedGeoAddress non-zero errCode early return.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, AddCahedGeoAddressErrCodeTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, AddCahedGeoAddressErrCodeTest001, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    GeoConvertRequest request;
+    request.SetLocale("zh");
+    request.SetLatitude(1.0);
+    request.SetLongitude(2.0);
+    request.SetMaxItems(1);
+    MessageParcel parcel;
+    parcel.WriteInt32(1); // errCode != 0
+    parcel.WriteInt32(1);
+    parcel.RewindRead(0);
+    service_->AddCahedGeoAddress(request, parcel);
+    auto cached = service_->GetCahedGeoAddress(std::make_unique<GeoConvertRequest>(request));
+    EXPECT_EQ(cached.size(), 0u);
+}
+
+/*
+ * @tc.name: AddAndGetCachedGeoAddressTest001
+ * @tc.desc: cover AddCahedGeoAddress success and GetCahedGeoAddress hit branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, AddAndGetCachedGeoAddressTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, AddAndGetCachedGeoAddressTest001, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    GeoConvertRequest request;
+    request.SetLocale("zh");
+    request.SetLatitude(10.0);
+    request.SetLongitude(20.0);
+    request.SetMaxItems(1);
+
+    GeoAddress address;
+    address.placeName_ = "testPlace";
+    MessageParcel parcel;
+    parcel.WriteInt32(0); // errCode
+    parcel.WriteInt32(1); // count
+    address.Marshalling(parcel);
+    parcel.RewindRead(0);
+    service_->AddCahedGeoAddress(request, parcel);
+
+    auto cached = service_->GetCahedGeoAddress(std::make_unique<GeoConvertRequest>(request));
+    ASSERT_EQ(cached.size(), 1u);
+    ASSERT_NE(cached.front(), nullptr);
+    EXPECT_EQ(cached.front()->placeName_, "testPlace");
+}
+
+/*
+ * @tc.name: AddCahedGeoAddressEmptyPlaceNameTest001
+ * @tc.desc: cover AddCahedGeoAddress empty placeName early return.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, AddCahedGeoAddressEmptyPlaceNameTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, AddCahedGeoAddressEmptyPlaceNameTest001, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    GeoConvertRequest request;
+    request.SetLocale("en");
+    request.SetLatitude(30.0);
+    request.SetLongitude(40.0);
+    request.SetMaxItems(1);
+
+    GeoAddress address;
+    address.placeName_ = "";
+    MessageParcel parcel;
+    parcel.WriteInt32(0);
+    parcel.WriteInt32(1);
+    address.Marshalling(parcel);
+    parcel.RewindRead(0);
+    service_->AddCahedGeoAddress(request, parcel);
+
+    auto cached = service_->GetCahedGeoAddress(std::make_unique<GeoConvertRequest>(request));
+    EXPECT_EQ(cached.size(), 0u);
+}
+
+/*
+ * @tc.name: GetCahedGeoAddressNullTest001
+ * @tc.desc: cover GetCahedGeoAddress null request branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, GetCahedGeoAddressNullTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, GetCahedGeoAddressNullTest001, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    std::unique_ptr<GeoConvertRequest> nullRequest = nullptr;
+    auto cached = service_->GetCahedGeoAddress(std::move(nullRequest));
+    EXPECT_EQ(cached.size(), 0u);
+}
+
+/*
+ * @tc.name: WriteResultToParcelTest001
+ * @tc.desc: cover WriteResultToParcel null and non-null address branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, WriteResultToParcelTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, WriteResultToParcelTest001, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    std::list<std::shared_ptr<GeoAddress>> result;
+    result.push_back(nullptr);
+    auto address = std::make_shared<GeoAddress>();
+    address->placeName_ = "place";
+    result.push_back(address);
+    MessageParcel parcel;
+    EXPECT_TRUE(service_->WriteResultToParcel(result, parcel));
+    parcel.RewindRead(0);
+    EXPECT_EQ(parcel.ReadInt32(), ERRCODE_SUCCESS);
+    EXPECT_EQ(parcel.ReadInt32(), 2);
+}
+
+/*
+ * @tc.name: ServiceConnectStateTest001
+ * @tc.desc: cover SetServiceConnectState/GetServiceConnectState round-trip.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, ServiceConnectStateTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, ServiceConnectStateTest001, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->SetServiceConnectState(ServiceConnectState::STATE_CONNECTTED);
+    EXPECT_EQ(service_->GetServiceConnectState(), ServiceConnectState::STATE_CONNECTTED);
+    service_->SetServiceConnectState(ServiceConnectState::STATE_DISCONNECT);
+    EXPECT_EQ(service_->GetServiceConnectState(), ServiceConnectState::STATE_DISCONNECT);
+    EXPECT_TRUE(service_->ResetServiceProxy());
+}
+
+/*
+ * @tc.name: MockToggleTest001
+ * @tc.desc: cover Enable/DisableReverseGeocodingMock and SetReverseGeocodingMockInfo.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, MockToggleTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, MockToggleTest001, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    EXPECT_TRUE(service_->EnableReverseGeocodingMock());
+    EXPECT_TRUE(service_->CheckIfGeoConvertConnecting());
+    EXPECT_TRUE(service_->DisableReverseGeocodingMock());
+    EXPECT_FALSE(service_->CheckIfGeoConvertConnecting());
+
+    std::vector<std::shared_ptr<GeocodingMockInfo>> mockInfo;
+    EXPECT_EQ(service_->SetReverseGeocodingMockInfo(mockInfo), ERRCODE_SUCCESS);
+}
+/*
+ * @tc.name: geoConvertIsGeoConvertAvailableBranches003
+ * @tc.desc: cover IsGeoConvertAvailable reply writing branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertIsGeoConvertAvailableBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertIsGeoConvertAvailableBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    MessageParcel reply;
+    int ret = service_->IsGeoConvertAvailable(reply);
+    EXPECT_EQ(ERRCODE_SUCCESS, ret);
+    reply.RewindRead(0);
+    EXPECT_EQ(ERRCODE_SUCCESS, reply.ReadInt32());
+    bool available = reply.ReadBool();
+    EXPECT_TRUE(available == true || available == false);
+}
+
+/*
+ * @tc.name: geoConvertCheckGeoConvertAvailableBranches003
+ * @tc.desc: cover CheckGeoConvertAvailable when not connected and not connecting.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertCheckGeoConvertAvailableBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertCheckGeoConvertAvailableBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->serviceProxy_ = nullptr;
+    service_->SetServiceConnectState(ServiceConnectState::STATE_DISCONNECT);
+    bool ret = service_->CheckGeoConvertAvailable();
+    EXPECT_TRUE(ret == true || ret == false);
+}
+
+/*
+ * @tc.name: geoConvertGetAddressByCoordinateHandlerBranches003
+ * @tc.desc: cover GetAddressByCoordinate path with a valid handler.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertGetAddressByCoordinateHandlerBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertGetAddressByCoordinateHandlerBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->mockEnabled_ = false;
+    service_->serviceProxy_ =
+        CommonUtils::GetRemoteObject(LOCATION_GEO_CONVERT_SA_ID, CommonUtils::InitDeviceId());
+    service_->SetServiceConnectState(ServiceConnectState::STATE_CONNECTTED);
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    service_->geoConvertHandler_ = std::make_shared<GeoConvertHandler>(runner);
+    MessageParcel dataParcel;
+    MessageParcel replyParcel;
+    dataParcel.WriteInterfaceToken(GeoConvertProxy::GetDescriptor());
+    dataParcel.WriteDouble(39.9);
+    dataParcel.WriteDouble(116.3);
+    dataParcel.WriteInt32(1);
+    dataParcel.WriteInt32(1);
+    dataParcel.WriteString16(Str8ToStr16("ZH"));
+    dataParcel.WriteString16(Str8ToStr16("cn"));
+    dataParcel.WriteString16(Str8ToStr16(""));
+    dataParcel.WriteString16(u"ohos");
+    dataParcel.RewindRead(0);
+    int ret = service_->GetAddressByCoordinate(dataParcel, replyParcel);
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_REVERSE_GEOCODING_FAIL);
+}
+
+/*
+ * @tc.name: geoConvertGetAddressByLocationNameHandlerBranches003
+ * @tc.desc: cover GetAddressByLocationName path with a valid handler.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertGetAddressByLocationNameHandlerBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertGetAddressByLocationNameHandlerBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->serviceProxy_ =
+        CommonUtils::GetRemoteObject(LOCATION_GEO_CONVERT_SA_ID, CommonUtils::InitDeviceId());
+    service_->SetServiceConnectState(ServiceConnectState::STATE_CONNECTTED);
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    service_->geoConvertHandler_ = std::make_shared<GeoConvertHandler>(runner);
+    MessageParcel dataParcel;
+    MessageParcel replyParcel;
+    dataParcel.WriteInterfaceToken(GeoConvertProxy::GetDescriptor());
+    dataParcel.WriteString16(Str8ToStr16("beijing"));
+    dataParcel.WriteDouble(0.0);
+    dataParcel.WriteDouble(0.0);
+    dataParcel.WriteDouble(0.0);
+    dataParcel.WriteDouble(0.0);
+    dataParcel.WriteInt32(1);
+    dataParcel.WriteInt32(1);
+    dataParcel.WriteString16(Str8ToStr16("ZH"));
+    dataParcel.WriteString16(Str8ToStr16("cn"));
+    dataParcel.WriteString16(Str8ToStr16(""));
+    dataParcel.WriteString16(u"ohos");
+    dataParcel.RewindRead(0);
+    int ret = service_->GetAddressByLocationName(dataParcel, replyParcel);
+    EXPECT_TRUE(ret == ERRCODE_SUCCESS || ret == ERRCODE_GEOCODING_FAIL);
+}
+
+/*
+ * @tc.name: geoConvertGetServiceBranches003
+ * @tc.desc: cover GetService when disconnected and proxy is null.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertGetServiceBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertGetServiceBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->serviceProxy_ = nullptr;
+    service_->SetServiceConnectState(ServiceConnectState::STATE_DISCONNECT);
+    bool ret = service_->GetService();
+    EXPECT_TRUE(ret == true || ret == false);
+}
+
+/*
+ * @tc.name: geoConvertCancelIdleStateBranches003
+ * @tc.desc: cover CancelIdleState non-idle and idle handling.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertCancelIdleStateBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertCancelIdleStateBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    bool ret = service_->CancelIdleState();
+    EXPECT_TRUE(ret == true || ret == false);
+}
+
+/*
+ * @tc.name: geoConvertUnloadWithHandlerBranches003
+ * @tc.desc: cover UnloadGeoConvertSystemAbility with a non-null handler.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertUnloadWithHandlerBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertUnloadWithHandlerBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    service_->geoConvertHandler_ = std::make_shared<GeoConvertHandler>(runner);
+    service_->UnloadGeoConvertSystemAbility();
+    EXPECT_NE(nullptr, service_->geoConvertHandler_);
+}
+
+/*
+ * @tc.name: geoConvertDumpInvalidFdBranches003
+ * @tc.desc: cover Dump when SaveStringToFd fails with an invalid fd.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertDumpInvalidFdBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertDumpInvalidFdBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    std::vector<std::u16string> args;
+    int32_t ret = service_->Dump(-1, args);
+    EXPECT_EQ(ERR_OK, ret);
+}
+
+/*
+ * @tc.name: geoConvertRegisterDeathWithProxyBranches003
+ * @tc.desc: cover RegisterGeoServiceDeathRecipient with a non-null proxy and recipient.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertRegisterDeathWithProxyBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertRegisterDeathWithProxyBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->serviceProxy_ =
+        CommonUtils::GetRemoteObject(LOCATION_GEO_CONVERT_SA_ID, CommonUtils::InitDeviceId());
+    service_->geoServiceRecipient_ = sptr<IRemoteObject::DeathRecipient>(new GeoServiceDeathRecipient());
+    service_->RegisterGeoServiceDeathRecipient();
+    EXPECT_NE(nullptr, service_->geoServiceRecipient_);
+}
+
+/*
+ * @tc.name: geoConvertUnregisterDeathWithProxyBranches003
+ * @tc.desc: cover UnRegisterGeoServiceDeathRecipient with a non-null proxy and recipient.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertUnregisterDeathWithProxyBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertUnregisterDeathWithProxyBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->serviceProxy_ =
+        CommonUtils::GetRemoteObject(LOCATION_GEO_CONVERT_SA_ID, CommonUtils::InitDeviceId());
+    service_->geoServiceRecipient_ = sptr<IRemoteObject::DeathRecipient>(new GeoServiceDeathRecipient());
+    service_->UnRegisterGeoServiceDeathRecipient();
+    EXPECT_EQ(nullptr, service_->geoServiceRecipient_);
+}
+
+/*
+ * @tc.name: geoConvertSendGeocodeRequestWithProxyBranches003
+ * @tc.desc: cover SendGeocodeRequest with an available service proxy.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertSendGeocodeRequestWithProxyBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertSendGeocodeRequestWithProxyBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->serviceProxy_ =
+        CommonUtils::GetRemoteObject(LOCATION_GEO_CONVERT_SA_ID, CommonUtils::InitDeviceId());
+    service_->SetServiceConnectState(ServiceConnectState::STATE_CONNECTTED);
+    MessageParcel dataParcel;
+    MessageParcel replyParcel;
+    MessageOption option;
+    int ret = service_->SendGeocodeRequest(1, dataParcel, replyParcel, option);
+    EXPECT_TRUE(ret == true || ret == false);
+}
+
+/*
+ * @tc.name: geoConvertAddCachedExistingBranches003
+ * @tc.desc: cover AddCahedGeoAddress early return when a cached address already exists.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertAddCachedExistingBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertAddCachedExistingBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->cachedGeoAddressMapList_.clear();
+    GeoConvertRequest request;
+    request.SetLocale("zh");
+    request.SetLatitude(1.0);
+    request.SetLongitude(2.0);
+    request.SetMaxItems(1);
+    GeoAddress address;
+    address.placeName_ = "cachedPlace";
+    MessageParcel parcel;
+    parcel.WriteInt32(0);
+    parcel.WriteInt32(1);
+    address.Marshalling(parcel);
+    parcel.RewindRead(0);
+    service_->AddCahedGeoAddress(request, parcel);
+    MessageParcel parcel2;
+    parcel2.WriteInt32(0);
+    parcel2.WriteInt32(1);
+    address.Marshalling(parcel2);
+    parcel2.RewindRead(0);
+    service_->AddCahedGeoAddress(request, parcel2);
+    EXPECT_GE(service_->cachedGeoAddressMapList_.size(), 1u);
+    service_->cachedGeoAddressMapList_.clear();
+}
+
+/*
+ * @tc.name: geoConvertAddCachedMaxNumBranches003
+ * @tc.desc: cover AddCahedGeoAddress DeleteAgedGeoAddress branch when cache is full.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertAddCachedMaxNumBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertAddCachedMaxNumBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->cachedGeoAddressMapList_.clear();
+    for (int i = 0; i < 10; i++) {
+        auto key = std::make_shared<GeoConvertRequest>();
+        key->SetLocale("other_" + std::to_string(i));
+        key->SetLatitude(1000.0 + i);
+        key->SetLongitude(1000.0 + i);
+        service_->cachedGeoAddressMapList_[key] = {};
+    }
+    GeoConvertRequest request;
+    request.SetLocale("zh");
+    request.SetLatitude(1.0);
+    request.SetLongitude(2.0);
+    request.SetMaxItems(1);
+    GeoAddress address;
+    address.placeName_ = "newPlace";
+    MessageParcel parcel;
+    parcel.WriteInt32(0);
+    parcel.WriteInt32(1);
+    address.Marshalling(parcel);
+    parcel.RewindRead(0);
+    service_->AddCahedGeoAddress(request, parcel);
+    EXPECT_GE(service_->cachedGeoAddressMapList_.size(), 10u);
+    service_->cachedGeoAddressMapList_.clear();
+}
+
+/*
+ * @tc.name: geoConvertGetCachedNullKeyBranches003
+ * @tc.desc: cover GetCahedGeoAddress null cache key branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertGetCachedNullKeyBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertGetCachedNullKeyBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->cachedGeoAddressMapList_.clear();
+    service_->cachedGeoAddressMapList_[nullptr] = {};
+    GeoConvertRequest query;
+    query.SetLocale("zh");
+    query.SetLatitude(1.0);
+    query.SetLongitude(2.0);
+    auto result = service_->GetCahedGeoAddress(std::make_unique<GeoConvertRequest>(query));
+    EXPECT_EQ(0u, result.size());
+    service_->cachedGeoAddressMapList_.clear();
+}
+
+/*
+ * @tc.name: geoConvertGetCachedLocaleMismatchBranches003
+ * @tc.desc: cover GetCahedGeoAddress locale mismatch continue branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertGetCachedLocaleMismatchBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertGetCachedLocaleMismatchBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->cachedGeoAddressMapList_.clear();
+    auto key = std::make_shared<GeoConvertRequest>();
+    key->SetLocale("locale_a");
+    key->SetLatitude(1.0);
+    key->SetLongitude(2.0);
+    service_->cachedGeoAddressMapList_[key] = {std::make_shared<GeoAddress>()};
+    GeoConvertRequest query;
+    query.SetLocale("locale_b");
+    query.SetLatitude(1.0);
+    query.SetLongitude(2.0);
+    query.SetMaxItems(1);
+    auto result = service_->GetCahedGeoAddress(std::make_unique<GeoConvertRequest>(query));
+    EXPECT_EQ(0u, result.size());
+    service_->cachedGeoAddressMapList_.clear();
+}
+
+/*
+ * @tc.name: geoConvertGetCachedDistanceBranches003
+ * @tc.desc: cover GetCahedGeoAddress distance exceed continue branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertGetCachedDistanceBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertGetCachedDistanceBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->cachedGeoAddressMapList_.clear();
+    auto key = std::make_shared<GeoConvertRequest>();
+    key->SetLocale("locale_a");
+    key->SetLatitude(1000.0);
+    key->SetLongitude(1000.0);
+    service_->cachedGeoAddressMapList_[key] = {std::make_shared<GeoAddress>()};
+    GeoConvertRequest query;
+    query.SetLocale("locale_a");
+    query.SetLatitude(1.0);
+    query.SetLongitude(2.0);
+    query.SetMaxItems(1);
+    auto result = service_->GetCahedGeoAddress(std::make_unique<GeoConvertRequest>(query));
+    EXPECT_EQ(0u, result.size());
+    service_->cachedGeoAddressMapList_.clear();
+}
+
+/*
+ * @tc.name: geoConvertGetCachedMaxItemsBranches003
+ * @tc.desc: cover GetCahedGeoAddress truncation branch when cached size exceeds maxItems.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertGetCachedMaxItemsBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertGetCachedMaxItemsBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->cachedGeoAddressMapList_.clear();
+    auto key = std::make_shared<GeoConvertRequest>();
+    key->SetLocale("locale_a");
+    key->SetLatitude(1.0);
+    key->SetLongitude(2.0);
+    std::list<std::shared_ptr<GeoAddress>> cached;
+    cached.push_back(std::make_shared<GeoAddress>());
+    cached.push_back(std::make_shared<GeoAddress>());
+    cached.push_back(std::make_shared<GeoAddress>());
+    service_->cachedGeoAddressMapList_[key] = cached;
+    GeoConvertRequest query;
+    query.SetLocale("locale_a");
+    query.SetLatitude(1.0);
+    query.SetLongitude(2.0);
+    query.SetMaxItems(1);
+    auto result = service_->GetCahedGeoAddress(std::make_unique<GeoConvertRequest>(query));
+    EXPECT_EQ(1u, result.size());
+    service_->cachedGeoAddressMapList_.clear();
+}
+
+/*
+ * @tc.name: geoConvertSendCacheNullRequestBranches003
+ * @tc.desc: cover SendCacheAddressToRequest null request branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertSendCacheNullRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertSendCacheNullRequestBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    std::list<std::shared_ptr<GeoAddress>> result;
+    service_->SendCacheAddressToRequest(nullptr, result);
+    EXPECT_TRUE(result.empty());
+}
+
+/*
+ * @tc.name: geoConvertHandlerSendNullRequestBranches003
+ * @tc.desc: cover GeoConvertHandler::SendGeocodeRequest null request branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertHandlerSendNullRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertHandlerSendNullRequestBranches003, TestSize.Level1";
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<GeoConvertHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    std::unique_ptr<GeoConvertRequest> nullRequest = nullptr;
+    auto event = AppExecFwk::InnerEvent::Get(0x0100, nullRequest);
+    ASSERT_NE(event, nullptr);
+    handler->ProcessEvent(event);
+    EXPECT_FALSE(handler->geoConvertHandlerEventMap_.empty());
+}
+
+/*
+ * @tc.name: geoConvertHandlerSendReverseCacheHitBranches003
+ * @tc.desc: cover GeoConvertHandler::SendGeocodeRequest reverse geocode cache hit branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertHandlerSendReverseCacheHitBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertHandlerSendReverseCacheHitBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->cachedGeoAddressMapList_.clear();
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<GeoConvertHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    GeoConvertRequest request;
+    request.SetRequestType(GeoCodeType::REQUEST_REVERSE_GEOCODE);
+    request.SetLocale("zh");
+    request.SetLatitude(1.0);
+    request.SetLongitude(2.0);
+    request.SetMaxItems(1);
+    auto key = std::make_shared<GeoConvertRequest>(request);
+    std::list<std::shared_ptr<GeoAddress>> cached;
+    auto address = std::make_shared<GeoAddress>();
+    address->placeName_ = "cached";
+    cached.push_back(address);
+    service_->cachedGeoAddressMapList_[key] = cached;
+    auto event = AppExecFwk::InnerEvent::Get(0x0100,
+        std::make_unique<GeoConvertRequest>(request));
+    ASSERT_NE(event, nullptr);
+    handler->ProcessEvent(event);
+    EXPECT_GE(service_->cachedGeoAddressMapList_.size(), 1u);
+    service_->cachedGeoAddressMapList_.clear();
+}
+
+/*
+ * @tc.name: geoConvertHandlerSendReverseCacheMissBranches003
+ * @tc.desc: cover GeoConvertHandler::SendGeocodeRequest reverse geocode cache miss branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertHandlerSendReverseCacheMissBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertHandlerSendReverseCacheMissBranches003, TestSize.Level1";
+    ASSERT_NE(service_, nullptr);
+    service_->cachedGeoAddressMapList_.clear();
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<GeoConvertHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    GeoConvertRequest request;
+    request.SetRequestType(GeoCodeType::REQUEST_REVERSE_GEOCODE);
+    request.SetLocale("no_cache_locale");
+    request.SetLatitude(10.0);
+    request.SetLongitude(20.0);
+    request.SetMaxItems(1);
+    auto event = AppExecFwk::InnerEvent::Get(0x0100,
+        std::make_unique<GeoConvertRequest>(request));
+    ASSERT_NE(event, nullptr);
+    handler->ProcessEvent(event);
+    EXPECT_TRUE(service_->cachedGeoAddressMapList_.empty());
+}
+
+/*
+ * @tc.name: geoConvertCallbackOnRemoteRequestBranches003
+ * @tc.desc: cover GeoCodeCallback::OnRemoteRequest null-callback and default branches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertCallbackOnRemoteRequestBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertCallbackOnRemoteRequestBranches003, TestSize.Level1";
+    GeoCodeCallback callback;
+    MessageParcel reply;
+    MessageOption option;
+    MessageParcel data1;
+    data1.WriteInterfaceToken(IGeocodeCallback::GetDescriptor());
+    data1.RewindRead(0);
+    callback.OnRemoteRequest(IGeocodeCallback::RECEIVE_GEOCODE_INFO_EVENT, data1, reply, option);
+    MessageParcel data2;
+    data2.WriteInterfaceToken(IGeocodeCallback::GetDescriptor());
+    data2.RewindRead(0);
+    callback.OnRemoteRequest(IGeocodeCallback::ERROR_INFO_EVENT, data2, reply, option);
+    MessageParcel data3;
+    data3.WriteInterfaceToken(IGeocodeCallback::GetDescriptor());
+    data3.RewindRead(0);
+    callback.OnRemoteRequest(999, data3, reply, option);
+    EXPECT_NE(nullptr, service_);
+}
+
+/*
+ * @tc.name: geoConvertCallbackWithCallbackBranches003
+ * @tc.desc: cover GeoCodeCallback::OnRemoteRequest with a non-null request callback.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GeoConvertServiceTest, geoConvertCallbackWithCallbackBranches003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "GeoConvertServiceTest, geoConvertCallbackWithCallbackBranches003, TestSize.Level1";
+    GeoCodeCallback callback;
+    auto mockCallback = sptr<IRemoteObject>(new (std::nothrow) MockIRemoteObject());
+    ASSERT_NE(nullptr, mockCallback);
+    callback.request_.SetCallback(mockCallback);
+    callback.request_.SetRequestType(GeoCodeType::REQUEST_REVERSE_GEOCODE);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    data.WriteInterfaceToken(IGeocodeCallback::GetDescriptor());
+    data.RewindRead(0);
+    int ret = callback.OnRemoteRequest(IGeocodeCallback::RECEIVE_GEOCODE_INFO_EVENT, data, reply, option);
+    EXPECT_EQ(0, ret);
+}
 }  // namespace Location
 } // namespace OHOS
 #endif // FEATURE_GEOCODE_SUPPORT

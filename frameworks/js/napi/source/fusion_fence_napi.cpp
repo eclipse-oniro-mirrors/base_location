@@ -1,17 +1,17 @@
 /*
-* Copyright (C) 2026 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (C) 2026 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #include "fusion_fence_napi.h"
 #include "napi/native_api.h"
@@ -27,6 +27,13 @@
 namespace OHOS {
 namespace Location {
 static constexpr int MAX_BUF_LEN = 512;
+constexpr uint32_t MAX_POLYGON_POINTS_COUNT = 10;
+constexpr uint32_t MIN_POLYGON_POINTS_COUNT = 3;
+const uint32_t MAX_GNSS_FENCES_COUNT = 30;
+constexpr uint32_t MAX_WIFI_FEATURES_COUNT = 150;
+const uint32_t MAX_CELL_INFOS_COUNT = 1000;
+const uint32_t MAX_CELL_FENCES_COUNT = 30;
+const uint32_t MAX_WIFI_FENCES_COUNT = 30;
 
 bool ParsePoint(napi_env env, napi_value object, FusionFencePoint& point)
 {
@@ -132,16 +139,14 @@ static bool ParsePolygonPoints(napi_env env, napi_value polygonArray, std::vecto
     if (!ValidatePolygonArrayLength(env, polygonArray, arrayLen)) {
         return false;
     }
-    constexpr uint32_t maxPolygonPointsCount = 10;
-    constexpr uint32_t minPolygonPointsCount = 3;
-    if (arrayLen > maxPolygonPointsCount) {
+    if (arrayLen > MAX_POLYGON_POINTS_COUNT) {
         LBSLOGI(FUSION_FENCE, "polygon array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
-            arrayLen, maxPolygonPointsCount, maxPolygonPointsCount);
-        arrayLen = maxPolygonPointsCount;
+            arrayLen, MAX_POLYGON_POINTS_COUNT, MAX_POLYGON_POINTS_COUNT);
+        arrayLen = MAX_POLYGON_POINTS_COUNT;
     }
-    if (arrayLen < minPolygonPointsCount) {
+    if (arrayLen < MIN_POLYGON_POINTS_COUNT) {
         LBSLOGE(FUSION_FENCE, "polygon array must have at least %{public}u points, got: %{public}u",
-            minPolygonPointsCount, arrayLen);
+            MIN_POLYGON_POINTS_COUNT, arrayLen);
         return false;
     }
     for (uint32_t i = 0; i < arrayLen; i++) {
@@ -161,9 +166,9 @@ static bool ParsePolygonPoints(napi_env env, napi_value polygonArray, std::vecto
             }
         }
     }
-    if (polygon.size() < minPolygonPointsCount) {
+    if (polygon.size() < MIN_POLYGON_POINTS_COUNT) {
         LBSLOGE(FUSION_FENCE, "polygon must have at least %{public}u valid points, got: %{public}zu",
-            minPolygonPointsCount, polygon.size());
+            MIN_POLYGON_POINTS_COUNT, polygon.size());
         return false;
     }
     return true;
@@ -239,7 +244,7 @@ bool ParseGnssFence(napi_env env, napi_value object, std::shared_ptr<FusionFence
         return false;
     }
     fence->gnssFenceType = static_cast<GnssFenceType>(fenceType);
- 
+
     if (fence->gnssFenceType == GnssFenceType::GNSS_FENCE_CIRCULAR) {
         napi_value circularFenceValue = nullptr;
         if (napi_get_named_property(env, object, "circularFence", &circularFenceValue) != napi_ok) {
@@ -337,11 +342,10 @@ static bool ParseWifiFeatures(napi_env env, napi_value featuresArray, std::vecto
     if (!ValidateWifiFeaturesArray(env, featuresArray, arrayLen)) {
         return false;
     }
-    constexpr uint32_t maxWifiFeaturesCount = 150;
-    if (arrayLen > maxWifiFeaturesCount) {
+    if (arrayLen > MAX_WIFI_FEATURES_COUNT) {
         LBSLOGI(FUSION_FENCE, "wifiFeatures array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
-            arrayLen, maxWifiFeaturesCount, maxWifiFeaturesCount);
-        arrayLen = maxWifiFeaturesCount;
+            arrayLen, MAX_WIFI_FEATURES_COUNT, MAX_WIFI_FEATURES_COUNT);
+        arrayLen = MAX_WIFI_FEATURES_COUNT;
     }
     for (uint32_t i = 0; i < arrayLen; i++) {
         napi_value featureValue = nullptr;
@@ -383,7 +387,7 @@ bool ParseWifiFence(napi_env env, napi_value object, std::shared_ptr<FusionFence
     }
     fence->type = static_cast<WifiFingerprintType>(wifiType);
     LBSLOGI(FUSION_FENCE, "type=%{public}d", wifiType);
- 
+
     napi_value featuresArray = nullptr;
     if (napi_get_named_property(env, object, "wifiFeatures", &featuresArray) != napi_ok) {
         LBSLOGE(FUSION_FENCE, "wifiFeatures is required");
@@ -417,11 +421,10 @@ static bool ParseCellInfos(napi_env env, napi_value cellInfosArray, std::vector<
         LBSLOGE(FUSION_FENCE, "get array length failed");
         return false;
     }
-    const uint32_t maxCellInfosCount = 1000;
-    if (arrayLen > maxCellInfosCount) {
+    if (arrayLen > MAX_CELL_INFOS_COUNT) {
         LBSLOGI(FUSION_FENCE, "cellInfos array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
-            arrayLen, maxCellInfosCount, maxCellInfosCount);
-        arrayLen = maxCellInfosCount;
+            arrayLen, MAX_CELL_INFOS_COUNT, MAX_CELL_INFOS_COUNT);
+        arrayLen = MAX_CELL_INFOS_COUNT;
     }
     for (uint32_t i = 0; i < arrayLen; i++) {
         napi_value cellInfoValue = nullptr;
@@ -484,11 +487,10 @@ static bool ParseGnssFencesArray(
         LBSLOGE(FUSION_FENCE, "get array length failed");
         return false;
     }
-    const uint32_t maxGnssFencesCount = 30;
-    if (arrayLen > maxGnssFencesCount) {
+    if (arrayLen > MAX_GNSS_FENCES_COUNT) {
         LBSLOGI(FUSION_FENCE, "gnssFences array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
-            arrayLen, maxGnssFencesCount, maxGnssFencesCount);
-        arrayLen = maxGnssFencesCount;
+            arrayLen, MAX_GNSS_FENCES_COUNT, MAX_GNSS_FENCES_COUNT);
+        arrayLen = MAX_GNSS_FENCES_COUNT;
     }
     for (uint32_t i = 0; i < arrayLen; i++) {
         napi_value gnssFenceValue = nullptr;
@@ -524,11 +526,10 @@ static bool ParseCellFencesArray(
         LBSLOGE(FUSION_FENCE, "get array length failed");
         return false;
     }
-    const uint32_t maxCellFencesCount = 30;
-    if (arrayLen > maxCellFencesCount) {
+    if (arrayLen > MAX_CELL_FENCES_COUNT) {
         LBSLOGI(FUSION_FENCE, "cellFences array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
-            arrayLen, maxCellFencesCount, maxCellFencesCount);
-        arrayLen = maxCellFencesCount;
+            arrayLen, MAX_CELL_FENCES_COUNT, MAX_CELL_FENCES_COUNT);
+        arrayLen = MAX_CELL_FENCES_COUNT;
     }
     for (uint32_t i = 0; i < arrayLen; i++) {
         napi_value cellFenceValue = nullptr;
@@ -565,11 +566,10 @@ static bool ParseWifiFencesArray(
         LBSLOGE(FUSION_FENCE, "get array length failed");
         return false;
     }
-    const uint32_t maxWifiFencesCount = 30;
-    if (arrayLen > maxWifiFencesCount) {
+    if (arrayLen > MAX_WIFI_FENCES_COUNT) {
         LBSLOGI(FUSION_FENCE, "wifiFences array length=%{public}u exceeds max=%{public}u, truncating to %{public}u",
-            arrayLen, maxWifiFencesCount, maxWifiFencesCount);
-        arrayLen = maxWifiFencesCount;
+            arrayLen, MAX_WIFI_FENCES_COUNT, MAX_WIFI_FENCES_COUNT);
+        arrayLen = MAX_WIFI_FENCES_COUNT;
     }
     for (uint32_t i = 0; i < arrayLen; i++) {
         napi_value wifiFenceValue = nullptr;
@@ -788,7 +788,7 @@ static bool ParseTimingFields(napi_env env, napi_value object, std::shared_ptr<F
         return false;
     }
     if (loiterTimeMs < 0) {
-        LBSLOGE(FUSION_FENCE, "invalid loiterTimeMs.");
+        LBSLOGE(FUSION_FENCE, "invalid loiterTimeMs: %{public}s", std::to_string(loiterTimeMs).c_str());
         return false;
     }
     int64_t expirationMs = 0;
@@ -797,7 +797,7 @@ static bool ParseTimingFields(napi_env env, napi_value object, std::shared_ptr<F
         return false;
     }
     if (expirationMs <= 0) {
-        LBSLOGE(FUSION_FENCE, "invalid expirationMs.");
+        LBSLOGE(FUSION_FENCE, "invalid expirationMs: %{public}s", std::to_string(expirationMs).c_str());
         return false;
     }
     int32_t nativeTransitionEvents = ConvertJsTransitionEventsToNative(monitorTransitionEvents);
@@ -876,25 +876,25 @@ napi_value CreateFusionFenceTransitionJsObj(napi_env env, const FusionFenceTrans
 {
     napi_value result = nullptr;
     napi_create_object(env, &result);
- 
+
     napi_value identifierValue = nullptr;
     if (napi_create_string_utf8(env, transition.identifier.c_str(), NAPI_AUTO_LENGTH, &identifierValue) != napi_ok) {
         return nullptr;
     }
     napi_set_named_property(env, result, "identifier", identifierValue);
- 
+
     napi_value sceneValue = nullptr;
     if (napi_create_int32(env, static_cast<int32_t>(transition.scene), &sceneValue) != napi_ok) {
         return nullptr;
     }
     napi_set_named_property(env, result, "scene", sceneValue);
- 
+
     napi_value transitionEventValue = nullptr;
     if (napi_create_int32(env, static_cast<int32_t>(transition.transitionEvent), &transitionEventValue) != napi_ok) {
         return nullptr;
     }
     napi_set_named_property(env, result, "transitionEvent", transitionEventValue);
- 
+
     return result;
 }
 

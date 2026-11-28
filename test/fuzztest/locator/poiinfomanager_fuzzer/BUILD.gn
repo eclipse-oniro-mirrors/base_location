@@ -54,6 +54,7 @@ ohos_fuzztest("PoiInfoManagerFuzzTest") {
     "napi:ace_napi",
     "samgr:samgr_proxy",
     "safwk:system_ability_fwk",
+    "cJSON:cjson",
   ]
 }
 

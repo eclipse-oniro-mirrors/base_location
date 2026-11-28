@@ -20,6 +20,10 @@ class FenceExtensionAbility extends ExtensionAbility {
         console.log('js onFenceStatusChange');
     }
 
+    onLocationContextChange(event) {
+        console.log('js onLocationContextChange');
+    }
+
     onDestroy() {
         console.log('js onDestroy');
     }

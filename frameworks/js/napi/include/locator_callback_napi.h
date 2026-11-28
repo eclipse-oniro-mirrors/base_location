@@ -16,8 +16,6 @@
 #ifndef LOCATOR_CALLBACK_NAPI_H
 #define LOCATOR_CALLBACK_NAPI_H
 
-#include <atomic>
-
 #include "iremote_stub.h"
 #include "napi/native_api.h"
 #include "uv.h"

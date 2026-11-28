@@ -33,6 +33,9 @@ using HDI::Location::Agnss::V2_0::SubscriberSetIdType;
 using HDI::Location::Agnss::V2_0::AGnssRefInfo;
 using HDI::Location::Agnss::V2_0::AGnssRefInfoType;
 using HDI::Location::Agnss::V2_0::AGnssUserPlaneProtocol;
+using HDI::Location::Agnss::V2_0::DataLinkSetUpType;
+using HDI::Location::Agnss::V2_0::DataConnectionState;
+using HDI::Location::Agnss::V2_0::ApnIpCategory;
 
 #ifdef TEL_CORE_SERVICE_ENABLE
 using OHOS::Telephony::CellInformation;
@@ -44,15 +47,8 @@ public:
     int32_t RequestSetUpAgnssDataLink(const AGnssDataLinkRequest& request) override;
     int32_t RequestSubscriberSetId(SubscriberSetIdType type) override;
     int32_t RequestAgnssRefInfo(AGnssRefInfoType type) override;
+    int32_t RequestSuplDns(const std::string& fqdn);
 private:
-#ifdef TEL_CORE_SERVICE_ENABLE
-    void JudgmentDataGsm(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem);
-    void JudgmentDataUmts(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem);
-    void JudgmentDataLte(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem);
-    void JudgmentDataNr(AGnssRefInfo& refInfo, sptr<CellInformation> infoItem);
-#endif
-    __attribute__((no_sanitize("cfi"))) void GetWiFiRefInfo(AGnssRefInfo& refInfo);
-    void GetCellRefInfo(AGnssRefInfo& refInfo);
 };
 }  // namespace Location
 }  // namespace OHOS

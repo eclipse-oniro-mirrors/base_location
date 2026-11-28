@@ -25,7 +25,6 @@ namespace OHOS {
 namespace Location {
 static constexpr double MIN_LATITUDE = -90.0;
 static constexpr double MIN_LONGITUDE = -180.0;
-static constexpr int MAX_POI_ARRAY_SIZE = 20;
 static constexpr double MAX_LATITUDE = 90.0;
 static constexpr double MAX_LONGITUDE = 180.0;
 const double PI = 3.1415926;
@@ -35,6 +34,7 @@ const double NUM_DOUBLE = 2;
 const double EARTH_SEMI_AXIS = 6378137.0;
 const double EARTH_FLATTENING = 6356752.3142;
 const double EARTH_SEMI_MINOR = (EARTH_SEMI_AXIS - EARTH_FLATTENING) / EARTH_SEMI_AXIS;
+static constexpr int MAX_POI_ARRAY_SIZE = 20;
 
 Location::Location()
 {
@@ -117,9 +117,6 @@ void Location::VectorString16ToVectorString8(const std::vector<std::u16string>& 
 {
     for (auto &addition : additions) {
         auto additionString = Str16ToStr8(addition);
-        if (additionString.size() == 0) {
-            continue;
-        }
         additions_.push_back(additionString);
         auto pos = additionString.find(":");
         auto key = additionString.substr(0, pos);
@@ -228,18 +225,6 @@ PoiInfo Location::ReadPoiInfoFromParcel(Parcel& parcel)
         poi.additionalInfo = parcel.ReadString();
     }
     return data;
-}
-
-void Location::AddNlpStatusFromParcel(Parcel& parcel)
-{
-    additionsMap_["cellId"] = Str16ToStr8(parcel.ReadString16());
-    additionsMap_["locateType"] = Str16ToStr8(parcel.ReadString16());
-}
-
-void Location::RemoveNlpStatus()
-{
-    additionsMap_.erase("cellId");
-    additionsMap_.erase("locateType");
 }
 
 std::string Location::ToString() const

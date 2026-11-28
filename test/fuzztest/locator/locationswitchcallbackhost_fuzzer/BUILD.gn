@@ -67,6 +67,7 @@ ohos_fuzztest("LocationSwitchCallbackHostFuzzTest") {
     "napi:ace_napi",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
+    "cJSON:cjson",
   ]
 
   defines = []

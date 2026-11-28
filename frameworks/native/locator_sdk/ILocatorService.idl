@@ -27,6 +27,9 @@ sequenceable OHOS.Location.GeofenceRequest;
 sequenceable OHOS.Location.FusionFenceRequest;
 sequenceable OHOS.Location.BeaconFenceRequest;
 sequenceable OHOS.Location.BeaconFence;
+sequenceable OHOS.Location.DistrictInfo;
+sequenceable OHOS.Location.DistrictInfoRequest;
+sequenceable OHOS.Location.LocationContextChangeEvent;
 sequenceable OHOS.Location.Geofence;
 sequenceable OHOS.Location.BluetoothSearchRequestParams;
 
@@ -90,9 +93,18 @@ interface OHOS.Location.ILocatorService {
     [ipccode 62] void IsGnssServiceSupported([out] boolean isGnssSupported);
     [ipccode 63] void IsGnssFenceServiceSupported([out] boolean isGnssFenceSupported);
     [ipccode 64] void IsCachedGnssServiceSupported([out] boolean isCachedGnssSupported);
+    [ipccode 65] void GetCurrentDistrict([in] DistrictInfoRequest request, [in] IRemoteObject cb);
     [ipccode 66] void StartBluetoothSearch([in] BluetoothSearchRequestParams params, [in] IBluetoothScanResultCallback cb);
     [ipccode 67] void StopBluetoothSearch([in] IBluetoothScanResultCallback cb);
     [ipccode 68] void AddFusionFence([in] FusionFenceRequest request);
     [ipccode 69] void RemoveFusionFence([in] FusionFenceRequest request);
     [ipccode 70] void IsFusionFenceSupported([out] boolean isFusionFenceSupported);
+    [ipccode 71] void GetPostProcessingTrack([in] IRemoteObject cb);
+    [ipccode 72] void SetFreezeLocatingInterval([in] int uid, [in] List<int> pidList, [in] int interval);
+    [ipccode 73] void IsLocationContextEventSupported([in] int contextType, [out] boolean isSupported);
+    [ipccode 74] void GetLocationContextInfo([in] int contextType, [out] LocationContextChangeEvent event);
+    [ipccode 75] void RegisterLocationContextCallback([in] int contextType, [in] IRemoteObject cb);
+    [ipccode 76] void UnregisterLocationContextCallback([in] int contextType, [in] IRemoteObject cb);
+    [ipccode 77] void RegisterLocationContextWithExtensionAbility([in] int contextType, [in] int expirationMs, [in] String fenceExtensionAbilityName);
+    [ipccode 78] void UnregisterLocationContextWithExtensionAbility([in] int contextType, [in] String fenceExtensionAbilityName);
 }

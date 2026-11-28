@@ -21,10 +21,12 @@
 #include <mutex>
 #include <singleton.h>
 #include <string>
+#include <atomic>
 
 #include "ffrt.h"
 #include "iremote_object.h"
 
+#include "app_identity.h"
 #include "i_locator_callback.h"
 #include "request.h"
 #include "work_record.h"
@@ -77,11 +79,66 @@ public:
     void UpdateLocationError(std::shared_ptr<Request> request);
     bool IsGnssDelayEligible(std::shared_ptr<Request>& request, size_t requestCount);
     void HandleGnssRequestHaEvent();
+
+    void InitRequestManagerMap();
+    void RemoveInvalidRequests();
+    int GetActiveRequestNum();
+    void GetAppsPerformLocating(std::vector<AppIdentity>& performLocatingAppList);
+    void ReportNetworkLocatingError(const std::string& uuid, int errCode, const std::string& errMsg);
+
+    template<typename Func>
+    bool AccessRequests(const std::string& abilityName, Func&& func)
+    {
+        std::unique_lock<ffrt::mutex> lock(requestsMutex_);
+        if (requests_ == nullptr) {
+            return false;
+        }
+        auto iter = requests_->find(abilityName);
+        if (iter == requests_->end()) {
+            return false;
+        }
+        func(iter->second);
+        return true;
+    }
+
+    template<typename Func>
+    void ForEachRequests(Func&& func)
+    {
+        std::unique_lock<ffrt::mutex> lock(requestsMutex_);
+        if (requests_ == nullptr) {
+            return;
+        }
+        for (auto& [abilityName, requestList] : *requests_) {
+            func(abilityName, requestList);
+        }
+    }
+
+    template<typename Func>
+    bool AccessReceivers(const sptr<IRemoteObject>& callback, Func&& func)
+    {
+        std::unique_lock<ffrt::mutex> lock(receiversMutex_);
+        if (receivers_ == nullptr) {
+            return false;
+        }
+        auto iter = receivers_->find(callback);
+        if (iter == receivers_->end()) {
+            return false;
+        }
+        func(iter->second);
+        return true;
+    }
+
+    bool RemoveReceivers(const sptr<IRemoteObject>& callback);
+    bool IsInvalidRequest(std::shared_ptr<Request>& request);
     
 private:
     bool RestorRequest(std::shared_ptr<Request> request);
     void HandleChrEvent(std::list<std::shared_ptr<Request>> requests);
     void UpdateRequestRecord(std::shared_ptr<Request> request, std::string abilityName, bool shouldInsert);
+    void ProcessRequestsForUpdateRecord(
+        std::shared_ptr<Request> request, const std::string& abilityName, bool shouldInsert);
+    void AddToPerformLocatingAppList(std::shared_ptr<Request> request);
+    void RemoveFromPerformLocatingAppList(std::shared_ptr<Request> request);
     void DeleteRequestRecord(std::shared_ptr<std::list<std::shared_ptr<Request>>> requests);
     void HandleRequest(std::string abilityName, std::list<std::shared_ptr<Request>> list);
     void ProxySendLocationRequest(std::string abilityName, WorkRecord& workRecord);
@@ -94,9 +151,11 @@ private:
     bool IsRequestAvailable(std::shared_ptr<Request>& request);
     void UpdateRunningUids(const std::shared_ptr<Request>& request, std::string abilityName, bool isAdd);
     void ReportDataToResSched(std::string state, const pid_t pid, const pid_t uid);
+    void CollectDeadRequests(const sptr<IRemoteObject>& deadCallback,
+        std::list<std::shared_ptr<Request>>& requestList,
+        std::shared_ptr<std::list<std::shared_ptr<Request>>>& deadRequests);
     std::map<int32_t, int32_t> runningUidMap_;
     std::map<sptr<IRemoteObject>, std::shared_ptr<LocationErrRequest>> locationErrorCallbackMap_;
-    static ffrt::mutex requestMutex_;
     ffrt::mutex runningUidsMutex_;
     ffrt::mutex locationErrorCallbackMutex_;
     ffrt::mutex permissionRecordMutex_;
@@ -104,6 +163,14 @@ private:
     std::atomic_bool isDeviceStillState_;
     ffrt::mutex workingPidsCountMutex_;
     std::map<pid_t, int32_t> workingPidsCountMap_;
+
+    std::shared_ptr<std::map<std::string, std::list<std::shared_ptr<Request>>>> requests_;
+    std::shared_ptr<std::map<sptr<IRemoteObject>, std::list<std::shared_ptr<Request>>>> receivers_;
+    ffrt::mutex requestsMutex_;
+    ffrt::mutex receiversMutex_;
+    std::atomic<int> activeRequestNum_;
+    std::mutex performListMutex_;
+    std::vector<AppIdentity> performLocatingAppList_;
 };
 
 class LocatorErrCallbackDeathRecipient : public IRemoteObject::DeathRecipient {

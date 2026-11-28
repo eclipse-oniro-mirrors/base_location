@@ -25,6 +25,8 @@
 #include "async_context.h"
 #include "constant_definition.h"
 #include "country_code.h"
+#include "district_info.h"
+#include "district_info_request.h"
 #include "geo_address.h"
 #include "geocoding_mock_info.h"
 #include "locating_required_data.h"
@@ -36,10 +38,10 @@
 #include "request_config.h"
 #include "satellite_status.h"
 #include "location_gnss_geofence_callback_napi.h"
-#include "bluetooth_search_request_params.h"
 #include "bluetooth_scan_result.h"
 #include "poi_info_callback_napi.h"
-
+#include "district_info_callback_host.h"
+#include "post_processing_track_callback_napi.h"
 
 namespace OHOS {
 namespace Location {
@@ -327,6 +329,34 @@ public:
     PoiInfoAsyncContext() = delete;
 
     ~PoiInfoAsyncContext() override {}
+};
+
+class DistrictInfoAsyncContext : public AsyncContext {
+public:
+    std::shared_ptr<DistrictInfoRequest> request_;
+    sptr<DistrictInfoCallbackHost> callbackHost_;
+
+    explicit DistrictInfoAsyncContext(napi_env env, napi_async_work work = nullptr,
+        napi_deferred deferred = nullptr) : AsyncContext(env, work, deferred), callbackHost_(nullptr) {}
+
+    DistrictInfoAsyncContext() = delete;
+
+    ~DistrictInfoAsyncContext() override {}
+};
+
+class PostProcessingTrackAsyncContext : public AsyncContext {
+public:
+    int32_t sportsType_;
+    std::vector<std::unique_ptr<Location>> results_;
+    sptr<PostProcessingTrackCallbackNapi> callbackHost_;
+ 
+    explicit PostProcessingTrackAsyncContext(napi_env env, napi_async_work work = nullptr,
+        napi_deferred deferred = nullptr)
+        : AsyncContext(env, work, deferred), sportsType_(0), callbackHost_(nullptr) {}
+ 
+    PostProcessingTrackAsyncContext() = delete;
+ 
+    ~PostProcessingTrackAsyncContext() override {}
 };
 }  // namespace Location
 }  // namespace OHOS

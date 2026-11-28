@@ -26,6 +26,7 @@ local_base_sources = [
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/gnss_status_callback_napi.cpp",
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/locating_required_data_callback_napi.cpp",
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/location_error_callback_napi.cpp",
+  "$LOCATION_ROOT_DIR/frameworks/js/napi/source/location_context_change_callback_napi.cpp",
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/location_gnss_geofence_callback_napi.cpp",
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/location_hiappevent.cpp",
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/location_napi_adapter.cpp",
@@ -38,6 +39,7 @@ local_base_sources = [
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/napi_util.cpp",
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/nmea_message_callback_napi.cpp",
   "$LOCATION_ROOT_DIR/frameworks/js/napi/source/poi_info_callback_napi.cpp",
+  "$LOCATION_ROOT_DIR/frameworks/js/napi/source/post_processing_track_callback_napi.cpp",
 ]
 
 if (notification_distributed_notification_service_enable) {
@@ -54,7 +56,6 @@ if (notification_distributed_notification_service_enable) {
     "ability_base:session_info",
     "ability_base:want",
     "ability_runtime:napi_common",
-    "cJSON:cjson",
     "distributed_notification_service:ans_innerkits",
     "image_framework:image",
     "relational_store:native_rdb",
@@ -66,6 +67,7 @@ ohos_shared_library("geolocation") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
   install_enable = true
@@ -95,6 +97,7 @@ ohos_shared_library("geolocation") {
     "napi:ace_napi",
     "node:node_header_notice",
     "window_manager:libwm",
+    "cJSON:cjson",
   ]
 
   defines = []
@@ -120,6 +123,7 @@ ohos_static_library("geolocation_static") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
   include_dirs = [
@@ -144,6 +148,7 @@ ohos_static_library("geolocation_static") {
     "napi:ace_napi",
     "node:node_header_notice",
     "window_manager:libwm",
+    "cJSON:cjson",
   ]
 
   defines = []
@@ -163,6 +168,7 @@ ohos_shared_library("geolocationmanager") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
   include_dirs = [
@@ -192,6 +198,7 @@ ohos_shared_library("geolocationmanager") {
     "napi:ace_napi",
     "node:node_header_notice",
     "window_manager:libwm",
+    "cJSON:cjson",
   ]
 
   if (notification_distributed_notification_service_enable) {

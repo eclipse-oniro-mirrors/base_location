@@ -52,6 +52,7 @@ ohos_fuzztest("RequestManagerFuzzTest") {
     "libuv:uv",
     "napi:ace_napi",
     "samgr:samgr_proxy",
+    "cJSON:cjson",
   ]
 }
 

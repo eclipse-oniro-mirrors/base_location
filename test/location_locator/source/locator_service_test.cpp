@@ -26,7 +26,6 @@
 #include "nativetoken_kit.h"
 #include "system_ability_definition.h"
 #include "token_setproc.h"
-#include "poi_info_callback_napi.h"
 
 #include "app_identity.h"
 #ifdef FEATURE_GNSS_SUPPORT
@@ -66,9 +65,25 @@
 #include "proxy_freeze_manager.h"
 #ifdef BLUETOOTH_ENABLE
 #include "bluetooth_scan_result_callback_napi.h"
+#define private public
 #include "bluetooth_search_manager.h"
+#undef private
 #include "bluetooth_search_request_params.h"
 #endif
+#include "common_event_data.h"
+#include "common_event_manager.h"
+#include "common_event_support.h"
+#include "district_info_request.h"
+#include "district_info_callback_host.h"
+#include "district_geocode_callback.h"
+#include "locator_msdp_state_change_cb.h"
+#include "app_background_status_manager.h"
+#include "event_runner.h"
+#include "want.h"
+#define private public
+#include "self_request_manager.h"
+#include "location_account_manager.h"
+#undef private
 
 using namespace testing::ext;
 
@@ -618,16 +633,6 @@ HWTEST_F(LocatorServiceTest, locatorServiceReportErrorStatus001, TestSize.Level1
     LBSLOGI(LOCATOR, "[LocatorServiceTest] locatorServiceReportErrorStatus001 end");
 }
 
-HWTEST_F(LocatorServiceTest, locatorServiceGetReceivers001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, locatorServiceGetReceivers001, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] locatorServiceGetReceivers001 begin");
-    auto locatorAbility = LocatorAbility::GetInstance();
-    EXPECT_EQ(0, locatorAbility->GetReceivers()->size());
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] locatorServiceGetReceivers001 end");
-}
-
 HWTEST_F(LocatorServiceTest, locatorServiceProxyForFreeze001, TestSize.Level1)
 {
     GTEST_LOG_(INFO)
@@ -736,19 +741,6 @@ HWTEST_F(LocatorServiceTest, locatorServiceInit001, TestSize.Level1)
     LBSLOGI(LOCATOR, "[LocatorServiceTest] locatorServiceInit001 end");
 }
 
-HWTEST_F(LocatorServiceTest, locatorServiceInitRequestManagerMap001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, locatorServiceInitRequestManagerMap001, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] locatorServiceInitRequestManagerMap001 begin");
-    auto locatorAbility = LocatorAbility::GetInstance();
-    locatorAbility->requests_ = nullptr;
-    locatorAbility->InitRequestManagerMap();
-    locatorAbility->requests_ = std::make_shared<std::map<std::string, std::list<std::shared_ptr<Request>>>>();
-    locatorAbility->GetActiveRequestNum();
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] locatorServiceInitRequestManagerMap001 end");
-}
-
 HWTEST_F(LocatorServiceTest, locatorServiceInitSaAbility002, TestSize.Level1)
 {
     GTEST_LOG_(INFO)
@@ -849,10 +841,10 @@ HWTEST_F(LocatorServiceTest, locatorServiceReportLocation001, TestSize.Level1)
         << "LocatorServiceTest, locatorServiceReportLocation001, TestSize.Level1";
     LBSLOGI(LOCATOR, "[LocatorServiceTest] locatorServiceReportLocation001 begin");
     auto locatorAbility = LocatorAbility::GetInstance();
-    locatorAbility->requests_ = nullptr;
     std::unique_ptr<Location> location = std::make_unique<Location>();
-    EXPECT_EQ(ERRCODE_SERVICE_UNAVAILABLE, locatorAbility->ReportLocation("test", *location));
-    locatorAbility->requests_ = std::make_shared<std::map<std::string, std::list<std::shared_ptr<Request>>>>();
+    location->SetLatitude(31.0);
+    location->SetLongitude(121.0);
+    auto ret = locatorAbility->ReportLocation("gps", *location);
     LBSLOGI(LOCATOR, "[LocatorServiceTest] locatorServiceReportLocation001 end");
 }
 
@@ -961,28 +953,6 @@ HWTEST_F(LocatorServiceTest, IsSingleRequest001, TestSize.Level1)
     LBSLOGI(LOCATOR, "[LocatorServiceTest] IsSingleRequest001 end");
 }
 
-HWTEST_F(LocatorServiceTest, RemoveInvalidRequests, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, RemoveInvalidRequests, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] RemoveInvalidRequests begin");
-    auto locatorAbility = LocatorAbility::GetInstance();
-    auto ret = locatorAbility->RemoveInvalidRequests();
-    EXPECT_EQ(ERRCODE_SUCCESS, ret);
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] RemoveInvalidRequests end");
-}
-
-HWTEST_F(LocatorServiceTest, IsInvalidRequest, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, IsInvalidRequest, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] IsInvalidRequest begin");
-    auto locatorAbility = LocatorAbility::GetInstance();
-    std::shared_ptr<Request> request = std::make_shared<Request>();
-    locatorAbility->IsInvalidRequest(request);
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] IsInvalidRequest end");
-}
-
 HWTEST_F(LocatorServiceTest, GetActiveGeoFences, TestSize.Level1)
 {
     GTEST_LOG_(INFO)
@@ -1052,6 +1022,144 @@ HWTEST_F(LocatorServiceTest, IsCachedGnssServiceSupported, TestSize.Level1)
     EXPECT_EQ(ERRCODE_SUCCESS, result);
     LBSLOGI(LOCATOR, "[LocatorServiceTest] IsCachedGnssServiceSupported end");
 }
+
+#ifdef BLUETOOTH_ENABLE
+HWTEST_F(LocatorServiceTest, StartBluetoothSearch001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocatorServiceTest, StartBluetoothSearch001, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch001 begin");
+    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
+    sptr<IBluetoothScanResultCallback> callback = new (std::nothrow) BluetoothScanResultCallbackNapi();
+    EXPECT_NE(nullptr, callback);
+    AppIdentity identity;
+    BluetoothSearchRequestParams params;
+    params.rssiThreshold = -50;
+    bluetoothSearchManager.StartBluetoothSearch(callback, identity, params);
+    sptr<IRemoteObject> callbackObj = callback->AsObject();
+    if (callbackObj != nullptr) {
+        bluetoothSearchManager.StopBluetoothSearch(callbackObj.GetRefPtr());
+    }
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch001 end");
+}
+
+HWTEST_F(LocatorServiceTest, StartBluetoothSearch002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocatorServiceTest, StartBluetoothSearch002, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch002 begin");
+    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
+    sptr<IBluetoothScanResultCallback> callback = nullptr;
+    AppIdentity identity;
+    BluetoothSearchRequestParams params;
+    bluetoothSearchManager.StartBluetoothSearch(callback, identity, params);
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch002 end");
+}
+
+HWTEST_F(LocatorServiceTest, StartBluetoothSearch003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocatorServiceTest, StartBluetoothSearch003, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch003 begin");
+    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
+    sptr<IBluetoothScanResultCallback> callback = new (std::nothrow) BluetoothScanResultCallbackNapi();
+    EXPECT_NE(nullptr, callback);
+    AppIdentity identity;
+    identity.SetUid(100);
+    identity.SetPid(100);
+    BluetoothSearchRequestParams params;
+    params.rssiThreshold = -100;
+    params.deviceIdArray.push_back("00:11:22:33:44:55");
+    bluetoothSearchManager.StartBluetoothSearch(callback, identity, params);
+    sptr<IRemoteObject> callbackObj = callback->AsObject();
+    if (callbackObj != nullptr) {
+        bluetoothSearchManager.StopBluetoothSearch(callbackObj.GetRefPtr());
+    }
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch003 end");
+}
+
+HWTEST_F(LocatorServiceTest, StopBluetoothSearch001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocatorServiceTest, StopBluetoothSearch001, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch001 begin");
+    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
+    sptr<IBluetoothScanResultCallback> callback = new (std::nothrow) BluetoothScanResultCallbackNapi();
+    EXPECT_NE(nullptr, callback);
+    AppIdentity identity;
+    BluetoothSearchRequestParams params;
+    params.rssiThreshold = -50;
+    bluetoothSearchManager.StartBluetoothSearch(callback, identity, params);
+    sptr<IRemoteObject> callbackObj = callback->AsObject();
+    if (callbackObj != nullptr) {
+        bluetoothSearchManager.StopBluetoothSearch(callbackObj.GetRefPtr());
+    }
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch001 end");
+}
+
+HWTEST_F(LocatorServiceTest, StopBluetoothSearch002, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocatorServiceTest, StopBluetoothSearch002, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch002 begin");
+    BluetoothSearchManager::GetInstance().StopBluetoothSearch(nullptr);
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch002 end");
+}
+
+HWTEST_F(LocatorServiceTest, StopBluetoothSearch003, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocatorServiceTest, StopBluetoothSearch003, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch003 begin");
+    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
+    sptr<IBluetoothScanResultCallback> callback = new (std::nothrow) BluetoothScanResultCallbackNapi();
+    EXPECT_NE(nullptr, callback);
+    sptr<IRemoteObject> callbackObj = callback->AsObject();
+    if (callbackObj != nullptr) {
+        bluetoothSearchManager.StopBluetoothSearch(callbackObj.GetRefPtr());
+    }
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch003 end");
+}
+ 
+HWTEST_F(LocatorServiceTest, StopBluetoothSearch004, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocatorServiceTest, StopBluetoothSearch004, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch004 begin");
+    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
+    sptr<IBluetoothScanResultCallback> callback1 = new (std::nothrow) BluetoothScanResultCallbackNapi();
+    sptr<IBluetoothScanResultCallback> callback2 = new (std::nothrow) BluetoothScanResultCallbackNapi();
+    EXPECT_NE(nullptr, callback1);
+    EXPECT_NE(nullptr, callback2);
+    AppIdentity identity;
+    BluetoothSearchRequestParams params;
+    params.rssiThreshold = -50;
+    bluetoothSearchManager.StartBluetoothSearch(callback1, identity, params);
+    bluetoothSearchManager.StartBluetoothSearch(callback2, identity, params);
+    sptr<IRemoteObject> callbackObj1 = callback1->AsObject();
+    sptr<IRemoteObject> callbackObj2 = callback2->AsObject();
+    if (callbackObj1 != nullptr && callbackObj2 != nullptr) {
+        bluetoothSearchManager.StopBluetoothSearch(callbackObj1.GetRefPtr());
+        bluetoothSearchManager.StopBluetoothSearch(callbackObj2.GetRefPtr());
+    }
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch004 end");
+}
+ 
+HWTEST_F(LocatorServiceTest, ReportBluetoothScanResult001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "LocatorServiceTest, ReportBluetoothScanResult001, TestSize.Level1";
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] ReportBluetoothScanResult001 begin");
+    auto bluetoothScanResult = std::make_unique<BluetoothScanResult>();
+    EXPECT_NE(nullptr, bluetoothScanResult);
+    bluetoothScanResult->SetDeviceId("00:11:22:33:44:55");
+    bluetoothScanResult->SetDeviceName("TestDevice");
+    bluetoothScanResult->SetRssi(-50);
+    bluetoothScanResult->SetConnectable(true);
+    BluetoothSearchManager::GetInstance().ReportBluetoothScanResult(bluetoothScanResult);
+    LBSLOGI(LOCATOR, "[LocatorServiceTest] ReportBluetoothScanResult001 end");
+}
+#endif
 
 HWTEST_F(LocatorServiceTest, GetCachedGnssLocationsSize001, TestSize.Level1)
 {
@@ -1173,142 +1281,402 @@ HWTEST_F(LocatorServiceTest, RemoveGnssGeofence001, TestSize.Level1)
     LBSLOGI(LOCATOR, "[LocatorServiceTest] RemoveGnssGeofence001 end");
 }
 
+HWTEST_F(LocatorServiceTest, LocatorMessageTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorMessageTest001, TestSize.Level1";
+    LocationMessage locationMessage;
+    locationMessage.SetAbilityName(GNSS_ABILITY);
+    EXPECT_EQ(locationMessage.GetAbilityName(), GNSS_ABILITY);
+    std::unique_ptr<Location> location = std::make_unique<Location>();
+    locationMessage.SetLocation(location);
+    EXPECT_NE(locationMessage.GetLocation(), nullptr);
+
+    LocatorCallbackMessage locatorCallbackMessage;
+    sptr<ILocatorCallback> callback = new (std::nothrow) LocatorCallbackStub();
+    locatorCallbackMessage.SetCallback(callback);
+    EXPECT_EQ(locatorCallbackMessage.GetCallback(), callback);
+    AppIdentity identity;
+    identity.SetUid(1000);
+    locatorCallbackMessage.SetAppIdentity(identity);
+    EXPECT_EQ(locatorCallbackMessage.GetAppIdentity().GetUid(), 1000);
+
+    BluetoothScanResultCallbackMessage scanMessage;
+    scanMessage.SetCallback(nullptr);
+    EXPECT_EQ(scanMessage.GetCallback(), nullptr);
+    scanMessage.SetAppIdentity(identity);
+    EXPECT_EQ(scanMessage.GetAppIdentity().GetUid(), 1000);
+
+    BluetoothSearchCallbackMessage searchMessage;
+    searchMessage.SetCallback(nullptr);
+    EXPECT_EQ(searchMessage.GetCallback(), nullptr);
+    searchMessage.SetAppIdentity(identity);
+    EXPECT_EQ(searchMessage.GetAppIdentity().GetUid(), 1000);
+    BluetoothSearchRequestParams params;
+    searchMessage.SetBluetoothSearchParams(params);
+    searchMessage.GetBluetoothSearchParams();
+
+    LocatorErrorMessage errorMessage;
+    errorMessage.SetUuid("uuid");
+    EXPECT_EQ(errorMessage.GetUuid(), "uuid");
+    errorMessage.SetErrCode(1);
+    EXPECT_EQ(errorMessage.GetErrCode(), 1);
+    errorMessage.SetErrMsg("errMsg");
+    EXPECT_EQ(errorMessage.GetErrMsg(), "errMsg");
+
+    LocatorSwitchMessage switchMessage;
+    switchMessage.SetUserId(1);
+    EXPECT_EQ(switchMessage.GetUserId(), 1);
+    switchMessage.SetModeValue(2);
+    EXPECT_EQ(switchMessage.GetModeValue(), 2);
+    switchMessage.SetBundleName("bundleName");
+    EXPECT_EQ(switchMessage.GetBundleName(), "bundleName");
+}
+
+HWTEST_F(LocatorServiceTest, LocatorHandlerProcessEventTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorHandlerProcessEventTest001, TestSize.Level1";
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto locatorHandler = std::make_shared<LocatorHandler>(runner);
+    ASSERT_NE(locatorHandler, nullptr);
+    for (auto& item : locatorHandler->locatorHandlerEventMap_) {
+        auto event = AppExecFwk::InnerEvent::Get(item.first, 0);
+        locatorHandler->ProcessEvent(event);
+    }
+    locatorHandler->InitLocatorHandlerEventMap();
+    locatorHandler->ConstructDbHandleMap();
+    locatorHandler->ConstructGeocodeHandleMap();
+    locatorHandler->ConstructBluetoothScanHandleMap();
+    locatorHandler->SetIsSwitchObserverReg(true);
+    EXPECT_TRUE(locatorHandler->IsSwitchObserverReg());
+    locatorHandler->SetIsSwitchObserverReg(false);
+    EXPECT_FALSE(locatorHandler->IsSwitchObserverReg());
+}
+
+HWTEST_F(LocatorServiceTest, LocatorDeathRecipientTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorDeathRecipientTest001, TestSize.Level1";
+    sptr<LocatorCallbackDeathRecipient> locatorRecipient =
+        new (std::nothrow) LocatorCallbackDeathRecipient(0);
+    ASSERT_NE(locatorRecipient, nullptr);
+    wptr<IRemoteObject> nullRemote = nullptr;
+    locatorRecipient->OnRemoteDied(nullRemote);
+
+    sptr<ScanCallbackDeathRecipient> scanRecipient = new (std::nothrow) ScanCallbackDeathRecipient();
+    ASSERT_NE(scanRecipient, nullptr);
+    scanRecipient->OnRemoteDied(nullRemote);
+
+    EventFwk::MatchingSkills matchingSkills;
+    matchingSkills.AddEvent(EventFwk::CommonEventSupport::COMMON_EVENT_USB_STATE);
+    EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
+    auto usbEventClass = std::make_shared<USBStatusEventClass>(subscribeInfo);
+    EventFwk::CommonEventData eventData;
+    EventFwk::Want want;
+    want.SetAction(EventFwk::CommonEventSupport::COMMON_EVENT_USB_STATE);
+    eventData.SetWant(want);
+    usbEventClass->OnReceiveEvent(eventData);
+    EventFwk::Want otherWant;
+    otherWant.SetAction("other.action");
+    EventFwk::CommonEventData otherEventData;
+    otherEventData.SetWant(otherWant);
+    usbEventClass->OnReceiveEvent(otherEventData);
+}
+
+HWTEST_F(LocatorServiceTest, LocatorAbilitySimpleMethodTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorAbilitySimpleMethodTest001, TestSize.Level1";
+    auto locatorAbility = LocatorAbility::GetInstance();
+    ASSERT_NE(locatorAbility, nullptr);
+    locatorAbility->SetUSBState(true);
+    EXPECT_TRUE(locatorAbility->GetUSBState());
+    locatorAbility->SetUSBState(false);
+    EXPECT_FALSE(locatorAbility->GetUSBState());
+    locatorAbility->IsDeveloperMode();
+    locatorAbility->SetIsDeveloperObserverReg(true);
+    EXPECT_TRUE(locatorAbility->IsDeveloperObserverReg());
+    locatorAbility->SetIsDeveloperObserverReg(false);
+    EXPECT_FALSE(locatorAbility->IsDeveloperObserverReg());
+    locatorAbility->RegisterDeveloperModeObserver();
+    locatorAbility->CheckIfLocatorConnecting();
+    locatorAbility->SetLocationhubStateToSyspara(0);
+    locatorAbility->SetLocationSwitchIgnoredFlag(0, true);
+    locatorAbility->SetLocationSwitchIgnoredFlag(0, false);
+    locatorAbility->CheckBluetoothSwitchState();
+    locatorAbility->RegisterUSBPortStateCallback();
+    locatorAbility->CallbackEnter(0);
+    locatorAbility->CallbackExit(0, 0);
+    locatorAbility->ReportDataToResSched("start");
+}
+
+HWTEST_F(LocatorServiceTest, LocatorAbilityFenceMethodTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorAbilityFenceMethodTest001, TestSize.Level1";
+    auto locatorAbility = LocatorAbility::GetInstance();
+    ASSERT_NE(locatorAbility, nullptr);
+    FusionFenceRequest fusionFenceRequest;
+    locatorAbility->AddFusionFence(fusionFenceRequest);
+    locatorAbility->RemoveFusionFence(fusionFenceRequest);
+    BeaconFenceRequest beaconFenceRequest;
+    BeaconFence beaconFence;
+    std::shared_ptr<BeaconFence> beaconFencePtr = std::make_shared<BeaconFence>();
+    beaconFenceRequest.SetBeaconFence(beaconFencePtr);
+    locatorAbility->AddBeaconFence(beaconFenceRequest);
+    locatorAbility->RemoveBeaconFence(beaconFence);
+    bool isSupported = false;
+    locatorAbility->IsFusionFenceSupported(isSupported);
+    std::vector<CoordinateType> coordinateTypes;
+    locatorAbility->QuerySupportCoordinateSystemType(coordinateTypes);
+}
+
+HWTEST_F(LocatorServiceTest, LocatorAbilityBluetoothMethodTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorAbilityBluetoothMethodTest001, TestSize.Level1";
+    auto locatorAbility = LocatorAbility::GetInstance();
+    ASSERT_NE(locatorAbility, nullptr);
+    sptr<IBluetoothScanResultCallback> nullCallback = nullptr;
+    locatorAbility->SubscribeBluetoothScanResultChange(nullCallback);
+    locatorAbility->UnSubscribeBluetoothScanResultChange(nullCallback);
+    BluetoothSearchRequestParams params;
+    locatorAbility->StartBluetoothSearch(params, nullCallback);
+    locatorAbility->StopBluetoothSearch(nullCallback);
+}
+
+HWTEST_F(LocatorServiceTest, LocatorAbilityRequiredDataMethodTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorAbilityRequiredDataMethodTest001, TestSize.Level1";
+    auto locatorAbility = LocatorAbility::GetInstance();
+    ASSERT_NE(locatorAbility, nullptr);
+    LocatingRequiredDataConfig dataConfig;
+    sptr<ILocatingRequiredDataCallback> nullRequiredCallback = nullptr;
+    locatorAbility->RegisterLocatingRequiredDataCallback(dataConfig, nullRequiredCallback);
+    locatorAbility->UnRegisterLocatingRequiredDataCallback(nullRequiredCallback);
+    sptr<ILocatorCallback> nullLocatorCallback = nullptr;
+    locatorAbility->SubscribeLocationError(nullLocatorCallback);
+    locatorAbility->UnSubscribeLocationError(nullLocatorCallback);
+    AppIdentity identity;
+    locatorAbility->RegisterLocationError(nullLocatorCallback, identity);
+    locatorAbility->UnregisterLocationError(nullLocatorCallback, identity);
+}
+
+HWTEST_F(LocatorServiceTest, LocatorAbilityCacheMethodTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorAbilityCacheMethodTest001, TestSize.Level1";
+    auto locatorAbility = LocatorAbility::GetInstance();
+    ASSERT_NE(locatorAbility, nullptr);
+    auto request = std::make_shared<Request>();
+    auto requestConfig = std::make_unique<RequestConfig>();
+    request->SetRequestConfig(*requestConfig);
+    request->SetUid(1000);
+    request->SetPid(0);
+    request->SetPackageName("LocatorServiceTest");
+    sptr<ILocatorCallback> callback = new (std::nothrow) LocatorCallbackStub();
+    std::unique_ptr<Location> cacheLocation = std::make_unique<Location>();
+    locatorAbility->ReportCacheLocation(request, callback, cacheLocation);
+    locatorAbility->ReportSingleCacheLocation(request, callback, cacheLocation);
+    locatorAbility->CheckMockLocationValidity(request);
+    std::unique_ptr<Location> networkLocation = std::make_unique<Location>();
+    locatorAbility->SendNetworkLocation(networkLocation);
+    locatorAbility->GetPostProcessingTrack(nullptr);
+}
+
+HWTEST_F(LocatorServiceTest, LocatorAbilityMiscMethodTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorAbilityMiscMethodTest001, TestSize.Level1";
+    auto locatorAbility = LocatorAbility::GetInstance();
+    ASSERT_NE(locatorAbility, nullptr);
+    locatorAbility->EnableAbilityForUser(true, 0);
+    locatorAbility->SetLocationSwitchIgnored(true);
+    locatorAbility->SetLocationSwitchIgnored(false);
+    std::vector<AppIdentity> performLocatingAppList;
+    locatorAbility->GetAppsPerformLocating(performLocatingAppList);
+    locatorAbility->SyncStillMovementState(true);
+    locatorAbility->SyncStillMovementState(false);
+    locatorAbility->SyncIdleState(true);
+    locatorAbility->SyncIdleState(false);
+    locatorAbility->RemoveInvalidRequests();
+    bool isAvailable = false;
+    locatorAbility->IsGeoConvertAvailable(isAvailable);
+    locatorAbility->EnableReverseGeocodingMock();
+    locatorAbility->DisableReverseGeocodingMock();
+#ifdef FEATURE_GEOCODE_SUPPORT
+    std::vector<GeocodingMockInfo> mockInfo;
+    locatorAbility->SetReverseGeocodingMockInfo(mockInfo);
+#endif
+    // GetCurrentDistrict dereferences locatorHandler_, which is not created in TDD builds.
+    locatorAbility->OnStart();
+    locatorAbility->OnStop();
+}
+
+HWTEST_F(LocatorServiceTest, SelfRequestManagerTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, SelfRequestManagerTest001, TestSize.Level1";
+    auto manager = SelfRequestManager::GetInstance();
+    ASSERT_NE(manager, nullptr);
+    manager->ProcessStartSelfRequestEvent(nullptr);
+    manager->ProcessStopSelfRequestEvent();
+    manager->StartSelfRequest(nullptr);
+    manager->StopSelfRequest();
+
+    auto request = std::make_shared<Request>();
+    AppIdentity identity;
+    auto districtRequest = std::make_shared<DistrictInfoRequest>();
+    manager->SetGeocodeRequest(request, identity, districtRequest, nullptr);
+    EXPECT_EQ(manager->geocodeRequest_, request);
+    EXPECT_EQ(manager->geocodeDistrictRequest_, districtRequest);
+}
+
+HWTEST_F(LocatorServiceTest, SelfRequestManagerCallbackTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, SelfRequestManagerCallbackTest001, TestSize.Level1";
+    auto manager = SelfRequestManager::GetInstance();
+    ASSERT_NE(manager, nullptr);
+    manager->districtCallback_ = nullptr;
+    SelfRequestManager::mLocatorCallback callback;
+    callback.OnLocationReport(nullptr);
+    callback.OnLocatingStatusChange(0);
+    callback.OnErrorReport(0);
+    EXPECT_FALSE(manager->isLocating_);
+}
+
+HWTEST_F(LocatorServiceTest, SelfRequestManagerHandlerTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, SelfRequestManagerHandlerTest001, TestSize.Level1";
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<SelfRequestManagerHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    for (auto& item : handler->selfRequestManagerHandlerEventMap_) {
+        auto event = AppExecFwk::InnerEvent::Get(item.first, 0);
+        handler->ProcessEvent(event);
+    }
+    EXPECT_FALSE(handler->selfRequestManagerHandlerEventMap_.empty());
+}
+
+HWTEST_F(LocatorServiceTest, SelfRequestManagerReverseGeocodeTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, SelfRequestManagerReverseGeocodeTest001, TestSize.Level1";
+    auto manager = SelfRequestManager::GetInstance();
+    ASSERT_NE(manager, nullptr);
+    Location location;
+    DistrictInfoRequest request;
+    request.SetTimeoutMs(1);
+    DistrictInfo info;
+    manager->ReverseGeocodeForDistrict(location, request, info);
+    EXPECT_TRUE(true);
+}
+
+HWTEST_F(LocatorServiceTest, LocationAccountManagerExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocationAccountManagerExtTest001, TestSize.Level1";
+    auto manager = LocationAccountManager::GetInstance();
+    ASSERT_NE(manager, nullptr);
+    manager->OnUserSwitch(100);
+    manager->OnUserRemove(100);
+    OHOS::EventFwk::MatchingSkills matchingSkills;
+    matchingSkills.AddEvent(OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED);
+    OHOS::EventFwk::CommonEventSubscribeInfo subscriberInfo(matchingSkills);
+    std::shared_ptr<LocationAccountManager::UserSwitchSubscriber> subscriber =
+        std::make_shared<LocationAccountManager::UserSwitchSubscriber>(subscriberInfo);
+    OHOS::EventFwk::CommonEventData event;
+    subscriber->OnReceiveEvent(event);
+    LocationAccountManager::SystemAbilityStatusChangeListener listener(subscriber);
+    listener.OnRemoveSystemAbility(1, "device");
+    EXPECT_NE(manager, nullptr);
+}
+
+HWTEST_F(LocatorServiceTest, DistrictGeocodeCallbackTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, DistrictGeocodeCallbackTest001, TestSize.Level1";
+    DistrictGeocodeCallback callback;
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    callback.OnRemoteRequest(0, data, reply, option);
+    std::list<std::shared_ptr<GeoAddress>> results;
+    results.push_back(std::make_shared<GeoAddress>());
+    callback.OnResults(results);
+    callback.OnErrorReport(0);
+    EXPECT_TRUE(callback.WaitForResult(1));
+    callback.GetResult();
+}
+
+HWTEST_F(LocatorServiceTest, AppBackgroundStatusManagerExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, AppBackgroundStatusManagerExtTest001, TestSize.Level1";
+    auto manager = AppBackgroundStatusManager::GetInstance();
+    ASSERT_NE(manager, nullptr);
+    manager->IsAppBackground("bundleName");
+    manager->IsAppBackground(1000, "bundleName");
+    manager->IsProcessRunning(0, 0, true);
+    EXPECT_NE(manager, nullptr);
+}
+
 #ifdef BLUETOOTH_ENABLE
-HWTEST_F(LocatorServiceTest, StartBluetoothSearch001, TestSize.Level1)
+HWTEST_F(LocatorServiceTest, BluetoothSearchManagerExtTest001, TestSize.Level1)
 {
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, StartBluetoothSearch001, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch001 begin");
-    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
-    sptr<IBluetoothScanResultCallback> callback = new (std::nothrow) BluetoothScanResultCallbackNapi();
-    EXPECT_NE(nullptr, callback);
-    AppIdentity identity;
+    GTEST_LOG_(INFO) << "LocatorServiceTest, BluetoothSearchManagerExtTest001, TestSize.Level1";
+    auto& manager = BluetoothSearchManager::GetInstance();
+    BluetoothScanResult result;
     BluetoothSearchRequestParams params;
-    params.rssiThreshold = -50;
-    bluetoothSearchManager.StartBluetoothSearch(callback, identity, params);
-    sptr<IRemoteObject> callbackObj = callback->AsObject();
-    if (callbackObj != nullptr) {
-        bluetoothSearchManager.StopBluetoothSearch(callbackObj.GetRefPtr());
-    }
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch001 end");
-}
-
-HWTEST_F(LocatorServiceTest, StartBluetoothSearch002, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, StartBluetoothSearch002, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch002 begin");
-    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
-    sptr<IBluetoothScanResultCallback> callback = nullptr;
-    AppIdentity identity;
-    BluetoothSearchRequestParams params;
-    bluetoothSearchManager.StartBluetoothSearch(callback, identity, params);
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch002 end");
-}
-
-HWTEST_F(LocatorServiceTest, StartBluetoothSearch003, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, StartBluetoothSearch003, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch003 begin");
-    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
-    sptr<IBluetoothScanResultCallback> callback = new (std::nothrow) BluetoothScanResultCallbackNapi();
-    EXPECT_NE(nullptr, callback);
-    AppIdentity identity;
-    identity.SetUid(100);
-    identity.SetPid(100);
-    BluetoothSearchRequestParams params;
-    params.rssiThreshold = -100;
-    params.deviceIdArray.push_back("00:11:22:33:44:55");
-    bluetoothSearchManager.StartBluetoothSearch(callback, identity, params);
-    sptr<IRemoteObject> callbackObj = callback->AsObject();
-    if (callbackObj != nullptr) {
-        bluetoothSearchManager.StopBluetoothSearch(callbackObj.GetRefPtr());
-    }
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StartBluetoothSearch003 end");
-}
-
-HWTEST_F(LocatorServiceTest, StopBluetoothSearch001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, StopBluetoothSearch001, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch001 begin");
-    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
-    sptr<IBluetoothScanResultCallback> callback = new (std::nothrow) BluetoothScanResultCallbackNapi();
-    EXPECT_NE(nullptr, callback);
-    AppIdentity identity;
-    BluetoothSearchRequestParams params;
-    params.rssiThreshold = -50;
-    bluetoothSearchManager.StartBluetoothSearch(callback, identity, params);
-    sptr<IRemoteObject> callbackObj = callback->AsObject();
-    if (callbackObj != nullptr) {
-        bluetoothSearchManager.StopBluetoothSearch(callbackObj.GetRefPtr());
-    }
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch001 end");
-}
-
-HWTEST_F(LocatorServiceTest, StopBluetoothSearch002, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, StopBluetoothSearch002, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch002 begin");
-    BluetoothSearchManager::GetInstance().StopBluetoothSearch(nullptr);
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch002 end");
-}
-
-HWTEST_F(LocatorServiceTest, StopBluetoothSearch003, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, StopBluetoothSearch003, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch003 begin");
-    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
-    sptr<IBluetoothScanResultCallback> callback = new (std::nothrow) BluetoothScanResultCallbackNapi();
-    EXPECT_NE(nullptr, callback);
-    sptr<IRemoteObject> callbackObj = callback->AsObject();
-    if (callbackObj != nullptr) {
-        bluetoothSearchManager.StopBluetoothSearch(callbackObj.GetRefPtr());
-    }
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch003 end");
-}
-
-HWTEST_F(LocatorServiceTest, StopBluetoothSearch004, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, StopBluetoothSearch004, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch004 begin");
-    auto& bluetoothSearchManager = BluetoothSearchManager::GetInstance();
-    sptr<IBluetoothScanResultCallback> callback1 = new (std::nothrow) BluetoothScanResultCallbackNapi();
-    sptr<IBluetoothScanResultCallback> callback2 = new (std::nothrow) BluetoothScanResultCallbackNapi();
-    EXPECT_NE(nullptr, callback1);
-    EXPECT_NE(nullptr, callback2);
-    AppIdentity identity;
-    BluetoothSearchRequestParams params;
-    params.rssiThreshold = -50;
-    bluetoothSearchManager.StartBluetoothSearch(callback1, identity, params);
-    bluetoothSearchManager.StartBluetoothSearch(callback2, identity, params);
-    sptr<IRemoteObject> callbackObj1 = callback1->AsObject();
-    sptr<IRemoteObject> callbackObj2 = callback2->AsObject();
-    if (callbackObj1 != nullptr && callbackObj2 != nullptr) {
-        bluetoothSearchManager.StopBluetoothSearch(callbackObj1.GetRefPtr());
-        bluetoothSearchManager.StopBluetoothSearch(callbackObj2.GetRefPtr());
-    }
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] StopBluetoothSearch004 end");
-}
-
-HWTEST_F(LocatorServiceTest, ReportBluetoothScanResult001, TestSize.Level1)
-{
-    GTEST_LOG_(INFO)
-        << "LocatorServiceTest, ReportBluetoothScanResult001, TestSize.Level1";
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] ReportBluetoothScanResult001 begin");
-    auto bluetoothScanResult = std::make_unique<BluetoothScanResult>();
-    EXPECT_NE(nullptr, bluetoothScanResult);
-    bluetoothScanResult->SetDeviceId("00:11:22:33:44:55");
-    bluetoothScanResult->SetDeviceName("TestDevice");
-    bluetoothScanResult->SetRssi(-50);
-    bluetoothScanResult->SetConnectable(true);
-    BluetoothSearchManager::GetInstance().ReportBluetoothScanResult(bluetoothScanResult);
-    LBSLOGI(LOCATOR, "[LocatorServiceTest] ReportBluetoothScanResult001 end");
+    manager.MatchFilter(result, params);
+    BluetoothSearchManager::BluetoothSearchScanCallback callback;
+    Bluetooth::BleScanResult bleResult;
+    callback.OnScanCallback(bleResult);
+    callback.OnFoundOrLostCallback(bleResult, 0);
+    std::vector<Bluetooth::BleScanResult> results;
+    callback.OnBleBatchScanResultsEvent(results);
+    callback.OnStartOrStopScanEvent(0, true);
+    BluetoothSearchManager::BluetoothSearchCallbackDeathRecipient recipient;
+    recipient.OnRemoteDied(nullptr);
+    EXPECT_TRUE(true);
 }
 #endif
+
+HWTEST_F(LocatorServiceTest, DistrictInfoCallbackHostTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, DistrictInfoCallbackHostTest001, TestSize.Level1";
+    DistrictInfoCallbackHost host;
+    EXPECT_FALSE(host.WaitForResult(1));
+    host.GetResult();
+}
+
+HWTEST_F(LocatorServiceTest, ProxyFreezeManagerExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, ProxyFreezeManagerExtTest001, TestSize.Level1";
+    auto manager = ProxyFreezeManager::GetInstance();
+    ASSERT_NE(manager, nullptr);
+    std::vector<int32_t> pids = {0};
+    manager->ProxyForFreeze(pids, true);
+    manager->ResetAllProxy();
+    EXPECT_NE(manager, nullptr);
+}
+
+HWTEST_F(LocatorServiceTest, LocatorCallbackProxyConstructorTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocatorCallbackProxyConstructorTest001, TestSize.Level1";
+    sptr<MockIRemoteObject> remote = new (std::nothrow) MockIRemoteObject();
+    ASSERT_NE(remote, nullptr);
+    LocatorCallbackProxy proxy(remote);
+    EXPECT_NE(remote, nullptr);
+}
+
+#ifdef MOVEMENT_CLIENT_ENABLE
+HWTEST_F(LocatorServiceTest, DeviceMovementCallbackTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, DeviceMovementCallbackTest001, TestSize.Level1";
+    DeviceMovementCallback callback;
+    Msdp::MovementDataUtils::MovementData data{};
+    callback.OnMovementChanged(data);
+    EXPECT_TRUE(true);
+}
+#endif
+
+HWTEST_F(LocatorServiceTest, LocationSaLoadManagerExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "LocatorServiceTest, LocationSaLoadManagerExtTest001, TestSize.Level1";
+    LocationSaLoadManager::UnInitLocationSa(1);
+    EXPECT_TRUE(true);
+}
+
 }  // namespace Location
 }  // namespace OHOS

@@ -16,10 +16,7 @@
 #ifdef FEATURE_GNSS_SUPPORT
 #include "agnss_ni_manager.h"
 
-#ifdef SMS_MMS_ENABLE
 #include "call_manager_client.h"
-#include "sms_service_manager_client.h"
-#endif
 #include "gnss_ability.h"
 #include "idevmgr_hdi.h"
 #include "iservice_registry.h"
@@ -30,20 +27,40 @@
 #include "notification_helper.h"
 #endif
 #include "securec.h"
+#include "sms_service_manager_client.h"
 #include "string_utils.h"
 #include "system_ability_definition.h"
 #include "ui_extension_ability_connection.h"
 #include "want_agent_helper.h"
 #include "want_agent_info.h"
+#include "syspara/parameters.h"
+#include "common_utils.h"
+ 
+#ifdef NET_MANAGER_ENABLE
+#include "net_conn_observer.h"
+#include "net_conn_client.h"
+#include "net_specifier.h"
+#endif
+ 
+#ifdef TEL_CORE_SERVICE_ENABLE
+#include "core_service_client.h"
+#endif
+ 
+#ifdef TEL_CELLULAR_DATA_ENABLE
+#include "cellular_data_client.h"
+#endif
 
 namespace OHOS {
 namespace Location {
 using namespace EventFwk;
 constexpr uint32_t MAX_RETRY_TIMES = 3;
 constexpr uint32_t TIME_AFTER_EMERGENCY_CALL = 10 * 1000;
+constexpr uint32_t NET_REGISTER_TIMEOUT_MS = 8 * 1000;
 constexpr int32_t DEFAULT_USERID = 100;
 constexpr int32_t INVALID_SUBID = -1;
 constexpr short SMS_AGNSS_PORT = 7275;
+const std::string SUPL_ES_PDN_SWITCH = "supl_es_pdn_switch";
+const std::string CUST_SUPL_SWITCH = "cust_supl_switch";
 const std::string URN_APPLICATION_ID = "x-oma-application:ulp.ua";
 const std::string AGNSS_NI_SERVICE_NAME = "agnss_ni";
 const std::string LOCATION_DIALOG_BUNDLE_NAME = "com.ohos.locationdialog";
@@ -60,7 +77,10 @@ AGnssNiManager* AGnssNiManager::GetInstance()
 }
 
 AGnssNiManager::AGnssNiManager()
-{}
+{
+    aGnssNiHandler_ = std::make_shared<AGnssNiHandler>(
+        AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT));
+}
 
 AGnssNiManager::~AGnssNiManager()
 {}
@@ -170,6 +190,96 @@ void AGnssNiManager::CheckSmsSuplInit(const EventFwk::Want &want)
     }
 #endif
 }
+
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+void AGnssNiManager::OnRequestSuplDns(std::string fqdn)
+{
+    if (QuerySuplEsPdnSwitch()) {
+        CheckIfNeedEmergencyApn(fqdn);
+        if (aGnssNiHandler_ == nullptr) {
+            return;
+        }
+        auto task = [=]() {
+            HandleRequestSuplConnectionEs(fqdn);
+        };
+        aGnssNiHandler_->PostTask(task);
+    }
+}
+ 
+bool AGnssNiManager::QuerySuplEsPdnSwitch()
+{
+    bool suplEsPdnSwitchState = system::GetBoolParameter(SUPL_ES_PDN_SWITCH, false);
+    return suplEsPdnSwitchState;
+}
+ 
+bool AGnssNiManager::QueryCustSuplSwitch()
+{
+    bool suplEsPdnSwitchState = system::GetBoolParameter(CUST_SUPL_SWITCH, false);
+    return suplEsPdnSwitchState;
+}
+ 
+void AGnssNiManager::CheckIfNeedEmergencyApn(std::string serverName)
+{
+    if (CommonUtils::StartWith(serverName, "e-slp.")) {
+        needEmergencyApn_ = true;
+        return;
+    }
+    needEmergencyApn_ = false;
+}
+ 
+void AGnssNiManager::HandleRequestSuplConnectionEs(std::string host)
+{
+#ifdef NET_MANAGER_ENABLE
+    NetManagerStandard::NetSpecifier netSpecifier;
+    NetManagerStandard::NetAllCapabilities netAllCapabilities;
+    netAllCapabilities.bearerTypes_.insert(NetManagerStandard::NetBearType::BEARER_CELLULAR);
+    if (needEmergencyApn_) {
+        return;
+    } else {
+        netAllCapabilities.netCaps_.insert(NetManagerStandard::NetCap::NET_CAPABILITY_SUPL);
+    }
+    sptr<NetManagerStandard::NetSpecifier> specifier =
+        new NetManagerStandard::NetSpecifier(netSpecifier);
+    aGnssNiNetworkcallbackEs_ = new AGnssNiNetworkCallbackEs();
+    aGnssNiNetworkcallbackEs_->host_ = host;
+    int32_t result = NetManagerStandard::NetConnClient::GetInstance().RegisterNetConnCallback(
+        specifier, aGnssNiNetworkcallbackEs_, NET_REGISTER_TIMEOUT_MS);
+    if (result != 0) {
+        NetManagerStandard::NetConnClient::GetInstance().UnregisterNetConnCallback(aGnssNiNetworkcallbackEs_);
+        aGnssNiNetworkcallbackEs_ = nullptr;
+    }
+#endif
+}
+ 
+void AGnssNiManager::ReleaseDataConnection(int agpsDataConnStatus)
+{
+    if (aGpsDataConnectionState_ == AGPS_STATUS::AGPS_DATA_CONNECTION_CLOSED) {
+        return;
+    }
+    aGpsDataConnectionState_ = AGPS_STATUS::AGPS_DATA_CONNECTION_CLOSED;
+    if (isSuplEsConnected_) {
+        int32_t result = NetManagerStandard::NetConnClient::GetInstance().UnregisterNetConnCallback(
+            aGnssNiNetworkcallbackEs_);
+        isSuplEsConnected_ = false;
+        aGnssNiNetworkcallbackEs_ = nullptr;
+    }
+    NetworkState networkState;
+    networkState.state = HDI::Location::Agnss::V2_0::DATA_CONNECTION_DISCONNECTED;
+    sptr<IAGnssInterface> agnssInterface = IAGnssInterface::Get();
+    if (agnssInterface == nullptr) {
+        LBSLOGE(GNSS, "agnssInterface is nullptr");
+        return;
+    }
+    switch (agpsDataConnStatus) {
+        case GPS_AGPS_DATA_CONN_FAILED:
+            agnssInterface->SendNetworkState(networkState);
+            break;
+        case GPS_RELEASE_AGPS_DATA_CONN:
+            agnssInterface->SendNetworkState(networkState);
+            break;
+    }
+}
+#endif
 
 bool AGnssNiManager::IsInEmergency()
 {
@@ -351,38 +461,64 @@ void AGnssNiManager::HandleNiNotification(const GnssNiNotificationRequest &notif
     }
 }
 
+AGnssNiHandler::AGnssNiHandler(const std::shared_ptr<AppExecFwk::EventRunner> &runner)
+    : EventHandler(runner)
+{}
+ 
+AGnssNiHandler::~AGnssNiHandler()
+{}
+ 
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
 #ifdef NET_MANAGER_ENABLE
 int32_t AGnssNiNetworkCallbackEs::NetConnectionPropertiesChange(
     sptr<NetManagerStandard::NetHandle> &netHandle, const sptr<NetManagerStandard::NetLinkInfo> &info)
 {
-    return ERR_OK;
+    if (info == nullptr) {
+        return -1;
+    }
+    std::list<OHOS::NetManagerStandard::INetAddr> netAddrList = info->netAddrList_;
+    if (netAddrList.size() < 1) {
+        return -1;
+    }
+    std::string address = netAddrList.front().address_;
+    auto gnssAbility = GnssAbility::GetInstance();
+    if (gnssAbility == nullptr) {
+        return -1;
+    }
+    auto agnssAbility = AGnssNiManager::GetInstance();
+    if (address != "") {
+        if (agnssAbility->QueryCustSuplSwitch()) {
+            return 0;
+        } else {
+            gnssAbility->SetSuplDnsResult(address);
+        }
+        agnssAbility->isSuplEsConnected_ = true;
+    }
+    return 0;
 }
-
+ 
 int32_t AGnssNiNetworkCallbackEs::NetLost(sptr<NetManagerStandard::NetHandle> &netHandle)
 {
+    auto agnssNiManager = AGnssNiManager::GetInstance();
+    if (agnssNiManager == nullptr) {
+        LBSLOGE(GNSS, "RequestSuplDns: gnss ability is nullptr");
+        return ERR_OK;
+    }
+    agnssNiManager->ReleaseDataConnection(GPS_AGPS_DATA_CONN_FAILED);
     return ERR_OK;
 }
-
+ 
 int32_t AGnssNiNetworkCallbackEs::NetUnavailable()
 {
+    auto agnssNiManager = AGnssNiManager::GetInstance();
+    if (agnssNiManager == nullptr) {
+        LBSLOGE(GNSS, "RequestSuplDns: gnss ability is nullptr");
+        return ERR_OK;
+    }
+    agnssNiManager->ReleaseDataConnection(GPS_AGPS_DATA_CONN_FAILED);
     return ERR_OK;
 }
-
-int32_t AGnssNiNetworkCallback::NetConnectionPropertiesChange(
-    sptr<NetManagerStandard::NetHandle> &netHandle, const sptr<NetManagerStandard::NetLinkInfo> &info)
-{
-    return ERR_OK;
-}
-
-int32_t AGnssNiNetworkCallback::NetLost(sptr<NetManagerStandard::NetHandle> &netHandle)
-{
-    return ERR_OK;
-}
-
-int32_t AGnssNiNetworkCallback::NetUnavailable()
-{
-    return ERR_OK;
-}
+#endif
 #endif
 }  // namespace Location
 }  // namespace OHOS

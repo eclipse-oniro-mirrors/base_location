@@ -26,6 +26,9 @@ local_base_sources = [
   "$LOCATION_COMMON_DIR/source/bluetooth_scan_result.cpp",
   "$LOCATION_COMMON_DIR/source/common_hisysevent.cpp",
   "$LOCATION_COMMON_DIR/source/common_utils.cpp",
+  "$LOCATION_COMMON_DIR/source/district_info.cpp",
+  "$LOCATION_COMMON_DIR/source/district_info_request.cpp",
+  "$LOCATION_COMMON_DIR/source/location_context_change_event.cpp",
   "$LOCATION_COMMON_DIR/source/geo_address.cpp",
   "$LOCATION_COMMON_DIR/source/geocode_convert_address_request.cpp",
   "$LOCATION_COMMON_DIR/source/geocode_convert_location_request.cpp",
@@ -54,6 +57,7 @@ ohos_shared_library("lbsservice_common") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
 
@@ -94,11 +98,6 @@ ohos_shared_library("lbsservice_common") {
     defines += [ "BGTASKMGR_SUPPORT" ]
   }
 
-  if (ability_form_fwk_enable) {
-    external_deps += [ "form_fwk:fmskit_native" ]
-    defines += [ "FMSKIT_NATIVE_SUPPORT" ]
-  }
-
   ldflags = [
     "-Wl,--as-needed",
     "-Wl,--gc-sections",
@@ -128,6 +127,7 @@ ohos_static_library("lbsservice_common_static") {
     cfi = true
     cfi_cross_dso = true
     debug = false
+    cfi_vcall_icall_only = true
   }
   branch_protector_ret = "pac_ret"
 

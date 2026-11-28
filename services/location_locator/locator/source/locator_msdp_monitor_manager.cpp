@@ -63,7 +63,14 @@ void LocatorMsdpMonitorManager::RegisterMovementCallBack()
     if (Msdp::MovementClient::GetInstance().SubscribeCallback(
         Msdp::MovementDataUtils::MovementType::TYPE_STILL, deviceMovementCallback_) != ERR_OK) {
         LBSLOGI(LOCATOR, "Register a device movement observer failed!");
-        deviceMovementCallback_ = nullptr;
+    }
+    if (motionStatusCallback_ == nullptr) {
+        motionStatusCallback_ = sptr<DeviceMovementCallback>(new DeviceMovementCallback());
+    }
+    int32_t ret = Msdp::MovementClient::GetInstance().SubscribeCallback(
+        Msdp::MovementDataUtils::MovementType::TYPE_IN_VEHICLE, motionStatusCallback_);
+    if (ret  != ERR_OK) {
+        LBSLOGI(LOCATOR, "Register a device movement observer failed!");
     }
 }
  
@@ -71,12 +78,16 @@ void LocatorMsdpMonitorManager::UnRegisterMovementCallBack()
 {
     LBSLOGI(LOCATOR, "UnRegisterMovementCallBack");
     std::unique_lock<std::mutex> lock(deviceMovementEventMutex);
-    if (deviceMovementCallback_ == nullptr) {
-        return;
+    if (deviceMovementCallback_ != nullptr) {
+        Msdp::MovementClient::GetInstance().UnSubscribeCallback(
+            Msdp::MovementDataUtils::MovementType::TYPE_STILL, deviceMovementCallback_);
+            deviceMovementCallback_ = nullptr;
     }
-    Msdp::MovementClient::GetInstance().UnSubscribeCallback(
-        Msdp::MovementDataUtils::MovementType::TYPE_STILL, deviceMovementCallback_);
-    deviceMovementCallback_ = nullptr;
+    if (motionStatusCallback_ != nullptr) {
+        Msdp::MovementClient::GetInstance().UnSubscribeCallback(
+            Msdp::MovementDataUtils::MovementType::TYPE_IN_VEHICLE, motionStatusCallback_);
+            motionStatusCallback_ = nullptr;
+    }
 }
 
 void LocatorMsdpMonitorManager::UpdateStillMovementState(bool stillState)
@@ -97,6 +108,16 @@ bool LocatorMsdpMonitorManager::GetStillMovementState()
 uint64_t LocatorMsdpMonitorManager::GetEnterStillTime()
 {
     return enterStillTime_.load();
+}
+
+void LocatorMsdpMonitorManager::SetInVehicleStatus(bool inVehicleStatus)
+{
+    inVehicleStatus_ = inVehicleStatus;
+}
+
+bool LocatorMsdpMonitorManager::GetInVehicleStatus()
+{
+    return inVehicleStatus_;
 }
 
 void MsdpMotionServiceStatusChange::OnAddSystemAbility(int32_t systemAbilityId, const std::string& deviceId)

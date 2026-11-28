@@ -39,7 +39,7 @@ const size_t RESULT_SIZE = 2;
 const int INPUT_WIFI_LIST_MAX_SIZE = 1000;
 const int DEFAULT_TIMEOUT_30S = 30000;
 const int DEFAULT_TIMEOUT_5S = 5000;
-const double DEFAULT_APPROXIMATELY_ACCURACY = 50.0;
+const double DEFAULT_APPROXIMATELY_ACCURACY = 5000.0;
 const int STATE_OPEN = 1;
 const int STATE_CLOSE = 0;
 const int PRIVACY_TYPE_OTHERS = 0;
@@ -62,6 +62,8 @@ const int MODE_MS_BASED = 2;
 const int MODE_MS_ASSISTED = 3;
 const int DEFAULT_CALLBACK_WAIT_TIME = 10000;
 const int COORDINATE_SYSTEM_TYPE_SIZE = 2;
+const int32_t MAX_SKIING_ARRAY_LENGTH = 36000;
+const int32_t MAX_SKIING_INFO_LENGTH = 1200;
 const int32_t MAX_BLUETOOTH_SEARCH_CALLBACK_NUM = 1000;
 const int32_t DEFAULT_RSSI_THRESHOLD = -128;
 // fence extension const start
@@ -94,8 +96,6 @@ enum {
     LOCATION_SCENE_WALK = 0x0405,
     LOCATION_SCENE_RIDE = 0x0406,
     LOCATION_SCENE_INDOOR_POI = 0x0407,
-    LOCATION_SCENE_GNSS_NORMAL = 0x0408,
-    LOCATION_SCENE_GNSS_ABNORMAL = 0x0409,
 };
 
 enum {
@@ -122,8 +122,6 @@ enum NlpRequestType {
     PRIORITY_TYPE_BALANCED_POWER_ACCURACY = 102,  // NLP
     PRIORITY_TYPE_INDOOR = 300,                   // indoor
     PRIORITY_TYPE_INDOOR_POI = 400,               // POI
-    PRIORITY_TYPE_GNSS_NORMAL = 500,              // gnss normal
-    PRIORITY_TYPE_GNSS_ABNORMAL = 501,            // gnss abnormal
 };
 
 enum LocationErrCode {
@@ -156,6 +154,8 @@ enum LocationErrCode {
     ERRCODE_LOCATING_ACC_FAIL = 3301203,
     ERRCODE_LOCATING_CACHE_FAIL = 3301204,    /* The system does not have a cache locaiton. */
     ERRCODE_LOCATING_FREEZE = 3301205,        /* This pid has been freezed by system */
+    ERRCODE_TRACK_PARAM_NOT_SUPPORT = 3301206,
+    /* Failed to obtain the post processing track because sports type is not supported.*/
     ERRCODE_REVERSE_GEOCODING_FAIL = 3301300, /* Reverse geocoding query failed */
     ERRCODE_GEOCODING_FAIL = 3301400,         /* Geocoding query failed */
     ERRCODE_COUNTRYCODE_FAIL  = 3301500,      /* Failed to query the area information */
@@ -238,12 +238,14 @@ enum LocationSourceType {
     NETWORK_TYPE = 2,
     INDOOR_TYPE = 3,
     RTK_TYPE = 4,
+    SKIING_TYPE = 6,
 };
 
 enum SportsType {
     RUNNING = 1,
     WALKING,
     CYCLING,
+    SKIING,
 };
 
 typedef struct {

@@ -22,6 +22,7 @@
 #ifdef FEATURE_GEOCODE_SUPPORT
 #include "geo_address.h"
 #endif
+#include "location_context_change_event.h"
 
 namespace OHOS {
 namespace Location {

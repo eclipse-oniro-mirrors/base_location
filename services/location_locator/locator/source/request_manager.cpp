@@ -50,14 +50,23 @@
 #include "res_sched_client.h"
 #endif
 
+#undef LOG_DOMAIN
+#undef LOG_TAG
+#define LOG_DOMAIN 0xD002300  // 标识业务领域，范围0xD000000~0xD0FFFFF
+#define LOG_TAG "Locator"
+
 #include "location_account_manager.h"
 #include "location_data_rdb_manager.h"
+#include "skiing_mode_location_session_manager.h"
+#include "app_background_status_manager.h"
 
 namespace OHOS {
 namespace Location {
-ffrt::mutex RequestManager::requestMutex_;
 const int MAX_LOCATION_ERROR_CALLBACK_NUM = 1000;
 const int HANDLE_GNSS_REQUEST_DELAY = 2;
+const uint32_t REQUEST_DEFAULT_TIMEOUT_SECOUND = 5 * 60;
+const int INVALID_REQUESTS_SIZE = 20;
+constexpr int32_t APPLY_GNSS_REQUEST_DELAY_TIME = 2;
 
 RequestManager* RequestManager::GetInstance()
 {
@@ -69,6 +78,16 @@ RequestManager::RequestManager()
 {
     isDeviceIdleMode_.store(false);
     isDeviceStillState_.store(false);
+    activeRequestNum_.store(0);
+    {
+        std::unique_lock<ffrt::mutex> lock(requestsMutex_);
+        requests_ = std::make_shared<std::map<std::string, std::list<std::shared_ptr<Request>>>>();
+    }
+    {
+        std::unique_lock<ffrt::mutex> lock(receiversMutex_);
+        receivers_ = std::make_shared<std::map<sptr<IRemoteObject>, std::list<std::shared_ptr<Request>>>>();
+    }
+    InitRequestManagerMap();
     auto locatorDftManager = LocatorDftManager::GetInstance();
     if (locatorDftManager != nullptr) {
         locatorDftManager->Init();
@@ -203,29 +222,32 @@ void RequestManager::HandleStartLocating(std::shared_ptr<Request> request)
 
 bool RequestManager::RestorRequest(std::shared_ptr<Request> newRequest)
 {
-    std::unique_lock lock(requestMutex_);
+    std::unique_lock<ffrt::mutex> lock(receiversMutex_);
 
-    auto locatorAbility = LocatorAbility::GetInstance();
-    auto receivers = locatorAbility->GetReceivers();
-    if (receivers == nullptr) {
+    if (receivers_ == nullptr) {
         LBSLOGE(REQUEST_MANAGER, "receivers is empty");
         return false;
     }
-    if (newRequest == nullptr || newRequest->GetLocatorCallBack() == nullptr) {
-        LBSLOGE(REQUEST_MANAGER, "newRequest is empty or locatorCallBack is nullptr");
+    if (newRequest == nullptr) {
+        LBSLOGE(REQUEST_MANAGER, "newRequest is empty");
         return false;
     }
     newRequest->SetRequesting(true);
     sptr<IRemoteObject> newCallback = newRequest->GetLocatorCallBack()->AsObject();
 
-    HILOG_COMM_INFO("[Request_Manager] add request:%{public}s", newRequest->ToString().c_str());
+    bool isChinaVersion = CommonUtils::IsChinaVersion();
+    if (isChinaVersion) {
+        HILOG_COMM_INFO("[Request_Manager] add request:%{public}s", newRequest->ToString().c_str());
+    } else {
+        LBSLOGI(REQUEST_MANAGER, "add request:%{public}s", newRequest->ToString().c_str());
+    }
     // if callback and request config type is same, take new request configuration over the old one in request list
     // otherwise, add restore the new request in the list.
-    auto iterator = receivers->find(newCallback);
-    if (iterator == receivers->end()) {
+    auto iterator = receivers_->find(newCallback);
+    if (iterator == receivers_->end()) {
         std::list<std::shared_ptr<Request>> requestList;
         requestList.push_back(newRequest);
-        receivers->insert(make_pair(newCallback, requestList));
+        receivers_->insert(make_pair(newCallback, requestList));
         LBSLOGD(REQUEST_MANAGER, "add new receiver with new callback");
         return true;
     }
@@ -269,40 +291,62 @@ void RequestManager::UpdateRequestRecord(std::shared_ptr<Request> request, bool 
 
 void RequestManager::UpdateRequestRecord(std::shared_ptr<Request> request, std::string abilityName, bool shouldInsert)
 {
-    auto locatorAbility = LocatorAbility::GetInstance();
-    std::unique_lock lock(requestMutex_);
-    auto requests = locatorAbility->GetRequests();
-    if (requests == nullptr) {
-        LBSLOGE(REQUEST_MANAGER, "requests map is empty");
-        return;
-    }
-    auto mapIter = requests->find(abilityName);
-    if (mapIter == requests->end()) {
-        LBSLOGE(REQUEST_MANAGER, "can not find %{public}s ability request list.", abilityName.c_str());
-        return;
-    }
+    {
+        std::unique_lock<ffrt::mutex> lock(requestsMutex_);
+        if (requests_ == nullptr) {
+            LBSLOGE(REQUEST_MANAGER, "requests map is empty");
+            return;
+        }
+        auto mapIter = requests_->find(abilityName);
+        if (mapIter == requests_->end()) {
+            LBSLOGE(REQUEST_MANAGER, "can not find %{public}s ability request list.", abilityName.c_str());
+            return;
+        }
 
-    auto list = &(mapIter->second);
-    LBSLOGD(REQUEST_MANAGER, "%{public}s ability current request size %{public}zu",
-        abilityName.c_str(), list->size());
-    if (shouldInsert) {
-        list->push_back(request);
-        HandleChrEvent(*list);
-        UpdateRunningUids(request, abilityName, true);
-    } else {
-        for (auto iter = list->begin(); iter != list->end();) {
-            auto findRequest = *iter;
-            if (request == findRequest) {
-                iter = list->erase(iter);
-                UpdateRunningUids(findRequest, abilityName, false);
-                LBSLOGD(REQUEST_MANAGER, "find request");
-            } else {
-                ++iter;
+        auto list = &(mapIter->second);
+        LBSLOGD(REQUEST_MANAGER, "%{public}s ability current request size %{public}s",
+            abilityName.c_str(), std::to_string(list->size()).c_str());
+        if (shouldInsert) {
+            list->push_back(request);
+            HandleChrEvent(*list);
+            UpdateRunningUids(request, abilityName, true);
+        } else {
+            for (auto iter = list->begin(); iter != list->end();) {
+                auto findRequest = *iter;
+                if (findRequest == nullptr) {
+                    ++iter;
+                } else if (request == findRequest) {
+                    iter = list->erase(iter);
+                    UpdateRunningUids(findRequest, abilityName, false);
+                    LBSLOGD(REQUEST_MANAGER, "find request");
+                } else {
+                    ++iter;
+                }
             }
         }
+        LBSLOGD(REQUEST_MANAGER, "%{public}s ability request size %{public}s",
+            abilityName.c_str(), std::to_string(list->size()).c_str());
     }
-    LBSLOGD(REQUEST_MANAGER, "%{public}s ability request size %{public}zu",
-        abilityName.c_str(), list->size());
+    ProcessRequestsForUpdateRecord(request, abilityName, shouldInsert);
+}
+
+void RequestManager::ProcessRequestsForUpdateRecord(std::shared_ptr<Request> request, const std::string& abilityName,
+    bool shouldInsert)
+{
+    if (abilityName == GNSS_ABILITY || abilityName == NETWORK_ABILITY) {
+        if (shouldInsert) {
+            activeRequestNum_++;
+        } else {
+            activeRequestNum_--;
+        }
+    }
+    if (abilityName == NETWORK_ABILITY) {
+        if (shouldInsert) {
+            AddToPerformLocatingAppList(request);
+        } else {
+            RemoveFromPerformLocatingAppList(request);
+        }
+    }
 }
 
 void RequestManager::HandleGnssRequestHaEvent()
@@ -336,47 +380,45 @@ void RequestManager::HandleStopLocating(sptr<ILocatorCallback> callback)
         return;
     }
     auto locatorAbility = LocatorAbility::GetInstance();
-    std::unique_lock<ffrt::mutex> lock(requestMutex_, std::defer_lock);
-    lock.lock();
-    auto receivers = locatorAbility->GetReceivers();
-    if (receivers == nullptr) {
-        LBSLOGE(REQUEST_MANAGER, "receivers map is empty");
-        lock.unlock();
-        return;
-    }
     sptr<IRemoteObject> deadCallback = callback->AsObject();
-    // get dead request list
-    LBSLOGD(REQUEST_MANAGER, "stop callback");
-    auto iterator = receivers->find(deadCallback);
-    if (iterator == receivers->end()) {
+    auto deadRequests = std::make_shared<std::list<std::shared_ptr<Request>>>();
+    bool found = AccessReceivers(deadCallback,
+        [&](std::list<std::shared_ptr<Request>>& requestList) {
+            CollectDeadRequests(deadCallback, requestList, deadRequests);
+        });
+    if (!found) {
         LBSLOGE(REQUEST_MANAGER, "this callback has no record in receiver map");
-        lock.unlock();
         return;
     }
+    if (deadRequests->size() == 0) {
+        return;
+    }
+    RemoveReceivers(deadCallback);
+    DeleteRequestRecord(deadRequests);
+    deadRequests->clear();
+    HandleRequest();
+}
 
-    auto requests = iterator->second;
-    auto deadRequests = std::make_shared<std::list<std::shared_ptr<Request>>>();
-    for (auto iter = requests.begin(); iter != requests.end(); ++iter) {
+void RequestManager::CollectDeadRequests(const sptr<IRemoteObject>& deadCallback,
+    std::list<std::shared_ptr<Request>>& requestList,
+    std::shared_ptr<std::list<std::shared_ptr<Request>>>& deadRequests)
+{
+    bool isChinaVersion = CommonUtils::IsChinaVersion();
+    for (auto iter = requestList.begin(); iter != requestList.end(); ++iter) {
         auto request = *iter;
-        locatorAbility->UnregisterPermissionCallback(request->GetTokenId());
+        if (request == nullptr) {
+            continue;
+        }
+        LocatorAbility::GetInstance()->UnregisterPermissionCallback(request->GetTokenId());
         deadRequests->push_back(request);
         HookUtils::ExecuteHookWhenStopLocation(request);
         request->ClearAllCategoryCounts();
-        HILOG_COMM_INFO("[Request_Manager] remove request:%{public}s", request->ToString().c_str());
+        if (isChinaVersion) {
+            HILOG_COMM_INFO("[Request_Manager] remove request:%{public}s", request->ToString().c_str());
+        } else {
+            LBSLOGI(REQUEST_MANAGER, "remove request:%{public}s", request->ToString().c_str());
+        }
     }
-    LBSLOGD(REQUEST_MANAGER, "get %{public}zu dead request", deadRequests->size());
-    // update request map
-    if (deadRequests->size() == 0) {
-        lock.unlock();
-        return;
-    }
-    iterator->second.clear();
-    receivers->erase(iterator);
-    lock.unlock();
-    DeleteRequestRecord(deadRequests);
-    deadRequests->clear();
-    // process location request
-    HandleRequest();
 }
 
 void RequestManager::DeleteRequestRecord(std::shared_ptr<std::list<std::shared_ptr<Request>>> requests)
@@ -395,20 +437,14 @@ void RequestManager::DeleteRequestRecord(std::shared_ptr<std::list<std::shared_p
 
 void RequestManager::HandleRequest()
 {
-    auto locatorAbility = LocatorAbility::GetInstance();
-    std::unique_lock<ffrt::mutex> lock(requestMutex_, std::defer_lock);
-    lock.lock();
-    auto requests = locatorAbility->GetRequests();
-    lock.unlock();
-    if (requests == nullptr) {
+    bool hasRequests = false;
+    ForEachRequests(
+        [&](const std::string& abilityName, std::list<std::shared_ptr<Request>>& requestList) {
+            hasRequests = true;
+            HandleRequest(abilityName, requestList);
+        });
+    if (!hasRequests) {
         LBSLOGE(REQUEST_MANAGER, "requests map is empty");
-        return;
-    }
-    std::map<std::string, std::list<std::shared_ptr<Request>>>::iterator iter;
-    for (iter = requests->begin(); iter != requests->end(); ++iter) {
-        std::string abilityName = iter->first;
-        std::list<std::shared_ptr<Request>> requestList = iter->second;
-        HandleRequest(abilityName, requestList);
     }
 }
 
@@ -430,14 +466,14 @@ void RequestManager::HandleRequest(std::string abilityName, std::list<std::share
         LBSLOGD(REQUEST_MANAGER, "add pid:%{public}d uid:%{public}d %{public}s", request->GetPid(), request->GetUid(),
             request->GetPackageName().c_str());
     }
-    LBSLOGD(REQUEST_MANAGER, "detect %{public}s ability requests(size:%{public}zu) work record:%{public}s",
-        abilityName.c_str(), list.size(), workRecord->ToString().c_str());
+    LBSLOGD(REQUEST_MANAGER, "detect %{public}s ability requests(size:%{public}s) work record:%{public}s",
+        abilityName.c_str(), std::to_string(list.size()).c_str(), workRecord->ToString().c_str());
     if (abilityName == GNSS_ABILITY && !list.empty()) {
         auto firstRequest = list.back();
         if (IsGnssDelayEligible(firstRequest, list.size())) {
             LBSLOGI(REQUEST_MANAGER, "condition matched, delay gnss 2s");
             HandleGnssRequestHaEvent();
-            LocatorAbility::GetInstance()->ApplyRequests(HANDLE_GNSS_REQUEST_DELAY);
+            LocatorAbility::GetInstance()->ApplyRequests(APPLY_GNSS_REQUEST_DELAY_TIME);
             return;
         }
     }
@@ -475,6 +511,7 @@ bool RequestManager::IsGnssDelayEligible(std::shared_ptr<Request>& request, size
     }
     return true;
 }
+ 
 
 bool RequestManager::ActiveLocatingStrategies(const std::shared_ptr<Request>& request)
 {
@@ -508,7 +545,7 @@ bool RequestManager::IsRequestAvailable(std::shared_ptr<Request>& request)
     // for frozen app, do not add to workRecord
     if (ProxyFreezeManager::GetInstance()->IsProxyPid(request->GetPid())) {
         WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "REQ_INFO",
-            request->ToString().c_str(), "TRANS_ID", request->GetUuid(), "ERR_CODE", 
+            request->ToString().c_str(), "TRANS_ID", request->GetUuid(), "ERR_CODE",
             std::to_string(ERRCODE_LOCATING_FREEZE)});
         return false;
     }
@@ -520,7 +557,7 @@ bool RequestManager::IsRequestAvailable(std::shared_ptr<Request>& request)
         LBSLOGE(REPORT_MANAGER, "AddRequestToWorkRecord uid: %{public}d ,CheckAppIsCurrentUser fail",
             request->GetUid());
         WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "REQ_INFO",
-            request->ToString().c_str(), "TRANS_ID", request->GetUuid(), 
+            request->ToString().c_str(), "TRANS_ID", request->GetUuid(),
             "ERR_CODE", std::to_string(LOCATION_ERRCODE_NOT_CURRENT_USER_ID)});
         return false;
     }
@@ -530,7 +567,7 @@ bool RequestManager::IsRequestAvailable(std::shared_ptr<Request>& request)
         fabs(curTime - request->GetRequestConfig()->GetTimeStamp()) >
         (request->GetRequestConfig()->GetTimeOut() / MILLI_PER_SEC)) {
         LBSLOGE(LOCATOR, "%{public}d has timed out.", request->GetPid());
-        WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(),"REQ_INFO",
+        WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "REQ_INFO",
             request->ToString().c_str(), "TRANS_ID", request->GetUuid(), "ERR_CODE",
             std::to_string(LOCATION_ERRCODE_REQUEST_TIMEOUT)});
         return false;
@@ -566,7 +603,7 @@ bool RequestManager::AddRequestToWorkRecord(std::string abilityName, std::shared
         !LocatorAbility::GetInstance()->GetLocationSwitchIgnoredFlag(request->GetTokenId())) {
         RequestManager::GetInstance()->ReportLocationError(LOCATING_FAILED_LOCATION_SWITCH_OFF, request);
         WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "REQ_INFO",
-            request->ToString().c_str(), "TRANS_ID", request->GetUuid(), "ERR_CODE", 
+            request->ToString().c_str(), "TRANS_ID", request->GetUuid(), "ERR_CODE",
             std::to_string(ERRCODE_SWITCH_OFF)});
         LBSLOGE(LOCATOR, "%{public}s line:%{public}d the location switch is off", __func__, __LINE__);
         return false;
@@ -580,7 +617,12 @@ bool RequestManager::AddRequestToWorkRecord(std::string abilityName, std::shared
         WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "REQ_INFO",
             request->ToString().c_str(), "TRANS_ID", request->GetUuid(), "ERR_CODE",
             std::to_string(LOCATION_ERRCODE_PERMISSION_DENIED)});
-        HILOG_COMM_INFO("[Locator] CheckLocationPermission return false, Id=%{public}d", tokenId);
+        bool isChinaVersion = CommonUtils::IsChinaVersion();
+        if (isChinaVersion) {
+            HILOG_COMM_INFO("[Locator] CheckLocationPermission return false, Id=%{public}d", tokenId);
+        } else {
+            LBSLOGI(LOCATOR, "CheckLocationPermission return false, Id=%{public}d", tokenId);
+        }
         return false;
     }
     std::string bundleName = "";
@@ -597,8 +639,8 @@ bool RequestManager::AddRequestToWorkRecord(std::string abilityName, std::shared
         request->GetTokenIdEx(), uid, pid) &&
         !PermissionManager::CheckBackgroundPermission(tokenId, firstTokenId)) {
         RequestManager::GetInstance()->ReportLocationError(LOCATING_FAILED_BACKGROUND_PERMISSION_DENIED, request);
-        WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "TRANS_ID", 
-            request->GetUuid(), "REQ_INFO", request->ToString().c_str(),  "ERR_CODE", 
+        WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "TRANS_ID",
+            request->GetUuid(), "REQ_INFO", request->ToString().c_str(), "ERR_CODE",
             std::to_string(LOCATION_ERRCODE_BACKGROUND_CONTINUE_PERMISSION_DENIED)});
         LBSLOGE(REPORT_MANAGER, "CheckBackgroundPermission return false, Id=%{public}d", tokenId);
         return false;
@@ -606,15 +648,15 @@ bool RequestManager::AddRequestToWorkRecord(std::string abilityName, std::shared
     if (HookUtils::ExecuteHookWhenAddWorkRecord(isDeviceStillState_.load(), isDeviceIdleMode_.load(),
         abilityName, bundleName)) {
         WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "TRANS_ID",
-            request->GetUuid(), "REQ_INFO", request->ToString().c_str(), "ERR_CODE", 
+            request->GetUuid(), "REQ_INFO", request->ToString().c_str(), "ERR_CODE",
             std::to_string(LOCATION_ERRCODE_DEVICE_IDLE)});
         LBSLOGI(REQUEST_MANAGER, "Enter idle and still status, not add request");
         return false;
     }
     if (!UpdateUsingPermission(request, true)) {
         RequestManager::GetInstance()->ReportLocationError(LOCATING_FAILED_LOCATION_PERMISSION_DENIED, request);
-        WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "REQ_INFO", 
-            request->ToString().c_str(), "TRANS_ID", request->GetUuid(), "ERR_CODE", 
+        WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(), "REQ_INFO",
+            request->ToString().c_str(), "TRANS_ID", request->GetUuid(), "ERR_CODE",
             std::to_string(LOCATION_ERRCODE_USING_PERMISSION)});
         return false;
     }
@@ -640,6 +682,7 @@ void RequestManager::ProxySendLocationRequest(std::string abilityName, WorkRecor
     LBSLOGI(LOCATOR, "%{public}s: %{public}s workRecord uid_ size %{public}d, time %{public}s",
         __func__, abilityName.c_str(), workRecord.Size(), std::to_string(CommonUtils::GetCurrentTimeMilSec()).c_str());
     workRecord.SetDeviceId(CommonUtils::InitDeviceId());
+    int64_t preSendWorkRecordTime = CommonUtils::GetSinceBootTime();
     if (abilityName == GNSS_ABILITY) {
 #ifdef FEATURE_GNSS_SUPPORT
         std::unique_ptr<GnssAbilityProxy> gnssProxy = std::make_unique<GnssAbilityProxy>(remoteObject);
@@ -656,6 +699,8 @@ void RequestManager::ProxySendLocationRequest(std::string abilityName, WorkRecor
         passiveProxy->SendLocationRequest(workRecord);
 #endif
     }
+    LBSLOGI(LOCATOR, "Send %{public}s LocationReqeust ComleteTime: %{public}s",
+        abilityName.c_str(), std::to_string(CommonUtils::GetSinceBootTime() - preSendWorkRecordTime).c_str());
 }
 
 void RequestManager::HandlePowerSuspendChanged(int32_t pid, int32_t uid, int32_t state)
@@ -748,8 +793,8 @@ void RequestManager::RegisterLocationErrorCallback(
         LBSLOGE(LOCATOR, "RegisterLocationErrorCallback num max");
         return;
     }
-    LBSLOGD(LOCATOR, "after RegisterLocationErrorCallback, callback size:%{public}zu",
-        locationErrorCallbackMap_.size());
+    LBSLOGD(LOCATOR, "after RegisterLocationErrorCallback, callback size:%{public}s",
+        std::to_string(locationErrorCallbackMap_.size()).c_str());
 }
 
 void RequestManager::UnRegisterLocationErrorCallback(
@@ -760,11 +805,13 @@ void RequestManager::UnRegisterLocationErrorCallback(
     if (iter != locationErrorCallbackMap_.end()) {
         auto locatorErrorCallback = iter->first;
         auto locatorErrRequest = iter->second;
-        locatorErrorCallback->RemoveDeathRecipient(locatorErrRequest->GetLocatorErrCallbackRecipient());
+        if (locatorErrorCallback != nullptr && locatorErrRequest != nullptr) {
+            locatorErrorCallback->RemoveDeathRecipient(locatorErrRequest->GetLocatorErrCallbackRecipient());
+        }
         locationErrorCallbackMap_.erase(iter);
     }
-    LBSLOGD(LOCATOR, "after UnRegisterLocationErrorCallback, callback size:%{public}zu",
-        locationErrorCallbackMap_.size());
+    LBSLOGD(LOCATOR, "after UnRegisterLocationErrorCallback, callback size:%{public}s",
+        std::to_string(locationErrorCallbackMap_.size()).c_str());
 }
 
 void RequestManager::ReportLocationError(const int errorCode, std::shared_ptr<Request> request)
@@ -772,11 +819,7 @@ void RequestManager::ReportLocationError(const int errorCode, std::shared_ptr<Re
     if (errorCode == LOCATING_FAILED_INTERNET_ACCESS_FAILURE && request->GetUid() != 0
             && !ProxyFreezeManager::GetInstance()->IsProxyPid(request->GetPid())) {
         auto locatorCallback = request->GetLocatorCallBack();
-        bool isNeedLocation = true;
-        if (request->GetRequestConfig() != nullptr) {
-            isNeedLocation = request->GetRequestConfig()->GetIsNeedLocation();
-        }
-        if (locatorCallback != nullptr && isNeedLocation) {
+        if (locatorCallback != nullptr) {
             locatorCallback->OnErrorReport(LocationErrCode::ERRCODE_LOCATING_NETWORK_FAIL);
         } else {
             LBSLOGE(REQUEST_MANAGER, "RequestManager null LocatorCallback");
@@ -810,6 +853,9 @@ void RequestManager::UpdateLocationError(std::shared_ptr<Request> request)
     std::unique_lock<ffrt::mutex> lock(locationErrorCallbackMutex_);
     for (auto iter : locationErrorCallbackMap_) {
         auto locatorErrRequest = iter.second;
+        if (locatorErrRequest == nullptr) {
+            continue;
+        }
         if (request->GetUid() != 0 && (request->GetUid() == locatorErrRequest->GetUid())) {
             locatorErrRequest->SetLastReportErrcode(LOCATING_FAILED_DEFAULT);
         }
@@ -839,6 +885,159 @@ void RequestManager::SyncIdleState(bool state)
     newDeviceState = isDeviceStillState_.load() && isDeviceIdleMode_.load();
     if (newDeviceState != oldDeviceState) {
         HandleRequest();
+    }
+}
+
+void RequestManager::InitRequestManagerMap()
+{
+    std::unique_lock<ffrt::mutex> lock(requestsMutex_);
+    if (requests_ != nullptr) {
+#ifdef FEATURE_GNSS_SUPPORT
+        std::list<std::shared_ptr<Request>> gnssList;
+        requests_->insert(make_pair("gps", gnssList));
+#endif
+#ifdef FEATURE_NETWORK_SUPPORT
+        std::list<std::shared_ptr<Request>> networkList;
+        requests_->insert(make_pair("network", networkList));
+#endif
+#ifdef FEATURE_PASSIVE_SUPPORT
+        std::list<std::shared_ptr<Request>> passiveList;
+        requests_->insert(make_pair("passive", passiveList));
+#endif
+    }
+}
+
+bool RequestManager::RemoveReceivers(const sptr<IRemoteObject>& callback)
+{
+    std::unique_lock<ffrt::mutex> lock(receiversMutex_);
+    if (receivers_ == nullptr) {
+        return false;
+    }
+    auto iter = receivers_->find(callback);
+    if (iter == receivers_->end()) {
+        return false;
+    }
+    iter->second.clear();
+    receivers_->erase(iter);
+    return true;
+}
+
+int RequestManager::GetActiveRequestNum()
+{
+    return activeRequestNum_.load();
+}
+
+void RequestManager::GetAppsPerformLocating(std::vector<AppIdentity>& performLocatingAppList)
+{
+    std::unique_lock<std::mutex> lock(performListMutex_);
+    performLocatingAppList = performLocatingAppList_;
+}
+
+void RequestManager::AddToPerformLocatingAppList(std::shared_ptr<Request> request)
+{
+    std::unique_lock<std::mutex> lock(performListMutex_);
+    AppIdentity appIdentity;
+    appIdentity.SetPid(request->GetPid());
+    appIdentity.SetUid(request->GetUid());
+    appIdentity.SetTokenId(request->GetTokenId());
+    appIdentity.SetTokenIdEx(request->GetTokenIdEx());
+    appIdentity.SetFirstTokenId(request->GetFirstTokenId());
+    appIdentity.SetBundleName(request->GetPackageName());
+    performLocatingAppList_.push_back(appIdentity);
+}
+
+void RequestManager::RemoveFromPerformLocatingAppList(std::shared_ptr<Request> request)
+{
+    std::unique_lock<std::mutex> lock(performListMutex_);
+    for (auto it = performLocatingAppList_.begin(); it != performLocatingAppList_.end();) {
+        if (it->GetUid() == request->GetUid() && it->GetTokenId() == request->GetTokenId()) {
+            it = performLocatingAppList_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+void RequestManager::RemoveInvalidRequests()
+{
+    std::list<std::shared_ptr<Request>> invalidRequestList;
+    int32_t requestNum = 0;
+    int32_t invalidRequestNum = 0;
+    {
+        std::unique_lock<ffrt::mutex> lock(requestsMutex_);
+#ifdef FEATURE_GNSS_SUPPORT
+        auto gpsListIter = requests_->find(GNSS_ABILITY);
+        if (gpsListIter != requests_->end()) {
+            auto list = &(gpsListIter->second);
+            requestNum += static_cast<int>(list->size());
+            for (auto& item : *list) {
+                if (IsInvalidRequest(item)) {
+                    invalidRequestList.push_back(item);
+                    invalidRequestNum++;
+                }
+            }
+        }
+#endif
+#ifdef FEATURE_NETWORK_SUPPORT
+        auto networkListIter = requests_->find(NETWORK_ABILITY);
+        if (networkListIter != requests_->end()) {
+            auto list = &(networkListIter->second);
+            requestNum += static_cast<int>(list->size());
+            for (auto& item : *list) {
+                if (IsInvalidRequest(item)) {
+                    invalidRequestList.push_back(item);
+                    invalidRequestNum++;
+                }
+            }
+        }
+#endif
+    }
+    int32_t stopRequestCount = 0;
+    for (auto& item : invalidRequestList) {
+        sptr<ILocatorCallback> callback = item->GetLocatorCallBack();
+        LocatorAbility::GetInstance()->StopLocating(callback);
+        stopRequestCount++;
+        if (stopRequestCount >= INVALID_REQUESTS_SIZE) {
+            return;
+        }
+    }
+}
+
+bool RequestManager::IsInvalidRequest(std::shared_ptr<Request>& request)
+{
+    int64_t timeDiff = fabs(CommonUtils::GetCurrentTime() - request->GetRequestConfig()->GetTimeStamp());
+    if (request->GetRequestConfig()->GetFixNumber() == 1 &&
+        timeDiff > (request->GetRequestConfig()->GetTimeOut() / MILLI_PER_SEC)) {
+        LBSLOGI(REQUEST_MANAGER, "once request is timeout");
+        return true;
+    }
+
+    if (timeDiff > REQUEST_DEFAULT_TIMEOUT_SECOUND &&
+        !AppBackgroundStatusManager::GetInstance()->IsProcessRunning(request->GetPid(), request->GetTokenId(), true)) {
+        LBSLOGI(REQUEST_MANAGER, "request process is not running");
+        return true;
+    }
+    return false;
+}
+
+void RequestManager::ReportNetworkLocatingError(const std::string& uuid, int errCode, const std::string& errMsg)
+{
+    std::unique_lock<ffrt::mutex> lock(requestsMutex_);
+    auto iter = requests_->find(NETWORK_ABILITY);
+    if (iter == requests_->end()) {
+        return;
+    }
+    for (auto& request : iter->second) {
+        if (request == nullptr) {
+            continue;
+        }
+        if (uuid.compare(request->GetUuid()) == 0) {
+            ReportLocationError(errCode, request);
+            WriteLocationInnerEvent(LBS_REQUEST_FAIL_DETAIL, {"REQ_APP_NAME", request->GetPackageName(),
+                "TRANS_ID", request->GetUuid(), "ERR_CODE", std::to_string(errCode),
+                "NETWORK_FAIL_CODE_MSG", errMsg});
+            break;
+        }
     }
 }
 

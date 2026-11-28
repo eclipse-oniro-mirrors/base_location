@@ -1,17 +1,17 @@
 /*
-* Copyright (C) 2026 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (C) 2026 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #ifdef FEATURE_GNSS_SUPPORT
 #include "fusion_fence_event_callback_test.h"
@@ -244,6 +244,60 @@ HWTEST_F(FusionFenceEventCallbackTest, FusionFenceEventCallbackOnRemoteRequest00
     LBSLOGI(FUSION_FENCE, "[FusionFenceEventCallbackTest] FusionFenceEventCallbackOnRemoteRequest004 end");
 }
 
+HWTEST_F(FusionFenceEventCallbackTest, FusionFenceEventCallbackOnReportOperateResult001, TestSize.Level0)
+{
+    GTEST_LOG_(INFO)
+        << "FusionFenceEventCallbackTest, FusionFenceEventCallbackOnReportOperateResult001, TestSize.Level0";
+    LBSLOGI(FUSION_FENCE, "[FusionFenceEventCallbackTest] OnReportOperateResult001 begin");
+    sptr<FusionFenceEventCallback> fusionFenceCallback = new (std::nothrow) FusionFenceEventCallback();
+    ASSERT_NE(nullptr, fusionFenceCallback);
+    // 场景: 直接回调操作结果, 预期不抛异常且正常返回
+    fusionFenceCallback->OnReportOperateResult("fence_id_001", 1, 0);
+    LBSLOGI(FUSION_FENCE, "[FusionFenceEventCallbackTest] OnReportOperateResult001 end");
+}
+
+HWTEST_F(FusionFenceEventCallbackTest, FusionFenceEventCallbackOnRemoteRequest005, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "FusionFenceEventCallbackTest, FusionFenceEventCallbackOnRemoteRequest005, TestSize.Level1";
+    LBSLOGI(FUSION_FENCE, "[FusionFenceEventCallbackTest] OnRemoteRequest005 begin");
+    sptr<FusionFenceEventCallback> fusionFenceCallback = new (std::nothrow) FusionFenceEventCallback();
+    ASSERT_NE(nullptr, fusionFenceCallback);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    // 场景: 合法 token + REPORT_OPERATE_RESULT 分支, 预期返回 0
+    data.WriteInterfaceToken(IFusionFenceCallback::GetDescriptor());
+    data.WriteString("fence_id_005");
+    data.WriteInt32(1);
+    data.WriteInt32(0);
+    uint32_t code = static_cast<uint32_t>(FusionFenceInterfaceCode::REPORT_OPERATE_RESULT);
+    EXPECT_EQ(0, fusionFenceCallback->OnRemoteRequest(code, data, reply, option));
+    LBSLOGI(FUSION_FENCE, "[FusionFenceEventCallbackTest] OnRemoteRequest005 end");
+}
+
+HWTEST_F(FusionFenceEventCallbackTest, FusionFenceEventCallbackOnRemoteRequest006, TestSize.Level1)
+{
+    GTEST_LOG_(INFO)
+        << "FusionFenceEventCallbackTest, FusionFenceEventCallbackOnRemoteRequest006, TestSize.Level1";
+    LBSLOGI(FUSION_FENCE, "[FusionFenceEventCallbackTest] OnRemoteRequest006 begin");
+    sptr<FusionFenceEventCallback> fusionFenceCallback = new (std::nothrow) FusionFenceEventCallback();
+    ASSERT_NE(nullptr, fusionFenceCallback);
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    // 场景: 合法 token + 合法 transition, 预期反序列化成功并返回 0
+    data.WriteInterfaceToken(IFusionFenceCallback::GetDescriptor());
+    FusionFenceTransition transition;
+    transition.identifier = "fence_id_006";
+    transition.scene = FusionFenceScene::AIRPORT;
+    transition.transitionEvent = GEOFENCE_TRANSITION_EVENT_ENTER;
+    ASSERT_TRUE(transition.Marshalling(data));
+    uint32_t code = static_cast<uint32_t>(FusionFenceInterfaceCode::ON_TRANSITION_STATUS_CHANGE);
+    EXPECT_EQ(0, fusionFenceCallback->OnRemoteRequest(code, data, reply, option));
+    LBSLOGI(FUSION_FENCE, "[FusionFenceEventCallbackTest] OnRemoteRequest006 end");
+}
+
 HWTEST_F(FusionFenceEventCallbackTest, FusionFenceEventCallbackDestructor001, TestSize.Level0)
 {
     GTEST_LOG_(INFO)
@@ -255,6 +309,7 @@ HWTEST_F(FusionFenceEventCallbackTest, FusionFenceEventCallbackDestructor001, Te
     }
     LBSLOGI(FUSION_FENCE, "[FusionFenceEventCallbackTest] FusionFenceEventCallbackDestructor001 end");
 }
+
 }  // namespace Location
 }  // namespace OHOS
 #endif // FEATURE_GNSS_SUPPORT

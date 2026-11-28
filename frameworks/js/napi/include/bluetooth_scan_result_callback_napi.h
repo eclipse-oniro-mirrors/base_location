@@ -35,7 +35,6 @@ public:
     virtual ~BluetoothScanResultCallbackNapi();
     virtual int OnRemoteRequest(uint32_t code,
         MessageParcel& data, MessageParcel& reply, MessageOption& option) override;
-
     void DoSendWork(uv_loop_s *&loop, uv_work_t *&work);
     void OnBluetoothScanResultChange(const std::unique_ptr<BluetoothScanResult>& bluetoothScanResult) override;
     void DeleteHandler();

@@ -115,8 +115,7 @@ int PermissionManager::GetPermissionLevel(uint32_t tokenId, uint32_t firstTokenI
 bool PermissionManager::CheckSystemPermission(uint32_t callerTokenId, uint64_t callerTokenIdEx)
 {
     auto tokenType = Security::AccessToken::AccessTokenKit::GetTokenTypeFlag(callerTokenId);
-    if (tokenType == Security::AccessToken::ATokenTypeEnum::TOKEN_NATIVE ||
-        Security::AccessToken::AccessTokenKit::IsCliToolToken(callerTokenId)) {
+    if (tokenType == Security::AccessToken::ATokenTypeEnum::TOKEN_NATIVE) {
         return true;
     }
     if (tokenType == Security::AccessToken::ATokenTypeEnum::TOKEN_SHELL ||
@@ -134,6 +133,11 @@ bool PermissionManager::CheckIsSystemSa(uint32_t tokenId)
         return true;
     }
     return false;
+}
+
+bool PermissionManager::CheckLocationSwitchControlPermission(uint32_t tokenId, uint32_t firstTokenId)
+{
+    return CheckPermission(ACCESS_CONTROL_LOCATION_SWITCH, tokenId, firstTokenId);
 }
 
 bool PermissionManager::CheckLocationSwitchIgnoredPermission(uint32_t tokenId, uint32_t firstTokenId)

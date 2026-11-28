@@ -331,6 +331,20 @@ HWTEST_F(PassiveAbilityTest, PassiveInit002, TestSize.Level1)
     ability_->Init(); // start ability again
     LBSLOGI(PASSIVE_TEST, "[PassiveAbilityStubTest] PassiveInit002 end");
 }
+
+HWTEST_F(PassiveAbilityTest, PassiveAbilityExtTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "PassiveAbilityTest, PassiveAbilityExtTest001, TestSize.Level1";
+    ASSERT_NE(ability_, nullptr);
+    ability_->CheckIfPassiveConnecting();
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    ASSERT_NE(runner, nullptr);
+    auto handler = std::make_shared<PassiveHandler>(runner);
+    ASSERT_NE(handler, nullptr);
+    auto event = AppExecFwk::InnerEvent::Get(0, 0);
+    handler->ProcessEvent(event);
+    EXPECT_NE(nullptr, handler);
+}
 } // namespace Location
 } // namespace OHOS
 #endif // FEATURE_PASSIVE_SUPPORT

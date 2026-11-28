@@ -1,17 +1,17 @@
 /*
-* Copyright (C) 2026 Huawei Device Co., Ltd.
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*     http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (C) 2026 Huawei Device Co., Ltd.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 
 #include "fusion_fence_ability.h"
 #include "location_log.h"
@@ -211,28 +211,28 @@ LocationErrCode FusionFenceAbility::RemoveFusionFence(std::shared_ptr<FusionFenc
 {
     LBSLOGI(FUSION_FENCE, "RemoveFusionFence");
     LocationErrCode errCode = ERRCODE_SUCCESS;
- 
+
     if (request == nullptr) {
         LBSLOGE(FUSION_FENCE, "RemoveFusionFence request is nullptr");
         return ERRCODE_SERVICE_UNAVAILABLE;
     }
     std::string identifier = request->GetIdentifier();
- 
+
     if (!IsFusionFenceSupported()) {
         LBSLOGI(FUSION_FENCE, "Is Not Support Geofence");
         return ERRCODE_NOT_SUPPORTED;
     }
- 
+
     std::shared_ptr<FusionFenceRequest> requestToRemove = GetFusionFenceRequest(identifier);
     if (requestToRemove == nullptr) {
         return ERRCODE_GEOFENCE_INCORRECT_ID;
     }
- 
+
     if (!ExecuteFusionFenceProcess(
         requestToRemove, static_cast<int>(GnssInterfaceCode::REMOVE_FUSION_FENCE))) {
         return ERRCODE_SERVICE_UNAVAILABLE;
     }
- 
+
     {
         std::unique_lock<ffrt::mutex> lock(fusionFenceMutex_);
         for (auto iter = fusionFenceRequestList_.begin(); iter != fusionFenceRequestList_.end(); iter++) {

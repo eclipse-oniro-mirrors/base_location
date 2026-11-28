@@ -26,7 +26,7 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Location {
 const int32_t WAIT_EVENT_TIME = 3;
-
+ 
 void AGnssNiManagerTest::SetUp()
 {
 }
@@ -60,7 +60,7 @@ HWTEST_F(AGnssNiManagerTest, AGnssNiManagerSubscribeSaStatusChangeListerner001, 
     gnssCommonEventManager->SubscribeSaStatusChangeListner();
     LBSLOGI(GNSS, "[AGnssNiManagerTest] AGnssNiManagerSubscribeSaStatusChangeListerner001 end");
 }
- 
+
 HWTEST_F(AGnssNiManagerTest, AGnssNiManagerRegisterAgnssNiEvent001, TestSize.Level0)
 {
     GTEST_LOG_(INFO)
@@ -71,7 +71,7 @@ HWTEST_F(AGnssNiManagerTest, AGnssNiManagerRegisterAgnssNiEvent001, TestSize.Lev
     gnssCommonEventManager->RegisterAgnssNiEvent();
     LBSLOGI(GNSS, "[AGnssNiManagerTest] AGnssNiManagerRegisterAgnssNiEvent001 end");
 }
- 
+
 HWTEST_F(AGnssNiManagerTest, AGnssNiManagerUnRegisterAgnssNiEvent001, TestSize.Level0)
 {
     GTEST_LOG_(INFO)
@@ -82,7 +82,7 @@ HWTEST_F(AGnssNiManagerTest, AGnssNiManagerUnRegisterAgnssNiEvent001, TestSize.L
     gnssCommonEventManager->UnRegisterAgnssNiEvent();
     LBSLOGI(GNSS, "[AGnssNiManagerTest] AGnssNiManagerUnRegisterAgnssNiEvent001 end");
 }
- 
+
 HWTEST_F(AGnssNiManagerTest, AGnssNiManagerRegisterNiResponseEvent001, TestSize.Level0)
 {
     GTEST_LOG_(INFO)
@@ -93,7 +93,7 @@ HWTEST_F(AGnssNiManagerTest, AGnssNiManagerRegisterNiResponseEvent001, TestSize.
     gnssCommonEventManager->RegisterNiResponseEvent();
     LBSLOGI(GNSS, "[AGnssNiManagerTest] AGnssNiManagerRegisterNiResponseEvent001 end");
 }
- 
+
 HWTEST_F(AGnssNiManagerTest, AGnssNiManagerUnRegisterNiResponseEvent001, TestSize.Level0)
 {
     GTEST_LOG_(INFO)
@@ -289,6 +289,18 @@ HWTEST_F(AGnssNiManagerTest, AGnssNiManagerAgnssNiSuplInit001, TestSize.Level0)
     LBSLOGI(GNSS, "[AGnssNiManagerTest] AGnssNiManagerAgnssNiSuplInit001 end");
 }
 
+HWTEST_F(AGnssNiManagerTest, AGnssNiHandler001, TestSize.Level0)
+{
+    GTEST_LOG_(INFO)
+        << "AGnssNiManagerTest, AGnssNiHandler001, TestSize.Level0";
+    LBSLOGI(GNSS, "[AGnssNiManagerTest] AGnssNiHandler001 begin");
+    auto runner = AppExecFwk::EventRunner::Create(true, AppExecFwk::ThreadMode::FFRT);
+    EXPECT_NE(nullptr, runner);
+    auto handler = std::make_shared<AGnssNiHandler>(runner);
+    EXPECT_NE(nullptr, handler);
+    LBSLOGI(GNSS, "[AGnssNiManagerTest] AGnssNiHandler001 end");
+}
+
 HWTEST_F(AGnssNiManagerTest, SystemAbilityStatusChangeListenerOnAdd001, TestSize.Level0)
 {
     GTEST_LOG_(INFO)
@@ -332,6 +344,22 @@ HWTEST_F(AGnssNiManagerTest, SystemAbilityStatusChangeListenerOnRemove002, TestS
     listener->OnRemoveSystemAbility(12345, "device123");
     LBSLOGI(GNSS, "[AGnssNiManagerTest] SystemAbilityStatusChangeListenerOnRemove002 end");
 }
+
+#ifdef HDF_DRIVERS_INTERFACE_AGNSS_ENABLE
+#ifdef NET_MANAGER_ENABLE
+HWTEST_F(AGnssNiManagerTest, AGnssNiNetworkCallbackEsTest001, TestSize.Level1)
+{
+    GTEST_LOG_(INFO) << "AGnssNiManagerTest, AGnssNiNetworkCallbackEsTest001, TestSize.Level1";
+    AGnssNiNetworkCallbackEs callback;
+    sptr<NetManagerStandard::NetHandle> netHandle = nullptr;
+    sptr<NetManagerStandard::NetLinkInfo> linkInfo = nullptr;
+    callback.NetConnectionPropertiesChange(netHandle, linkInfo);
+    callback.NetLost(netHandle);
+    callback.NetUnavailable();
+    EXPECT_TRUE(true);
+}
+#endif
+#endif
 }  // namespace Location
 }  // namespace OHOS
 #endif // FEATURE_GNSS_SUPPORT

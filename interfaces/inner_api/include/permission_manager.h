@@ -49,6 +49,7 @@ public:
     static int GetPermissionLevel(uint32_t tokenId, uint32_t firstTokenId);
     static bool CheckIsSystemSa(uint32_t tokenId);
     static bool CheckLocationSwitchIgnoredPermission(uint32_t tokenId, uint32_t firstTokenId);
+    static bool CheckLocationSwitchControlPermission(uint32_t tokenId, uint32_t firstTokenId);
 };
 } // namespace Location
 } // namespace OHOS

@@ -14,9 +14,36 @@
  */
 
 #include "app_identity.h"
+#include "parameter.h"
 
 namespace OHOS {
 namespace Location {
+static constexpr size_t MASK_KEEP_TAIL_COUNT = 4;
+static constexpr const char* BETA_USER_TYPE = "const.logsystem.versiontype";
+static constexpr int64_t BETA_USER_TYPE_LEN = 16;
+static constexpr const char* BETA_USER = "beta";
+
+static std::string MaskTokenId(const std::string& raw)
+{
+    if (raw.size() <= MASK_KEEP_TAIL_COUNT) {
+        return raw;
+    }
+    return std::string(raw.size() - MASK_KEEP_TAIL_COUNT, '*') + raw.substr(raw.size() - MASK_KEEP_TAIL_COUNT);
+}
+
+static bool IsBetaUser()
+{
+    static const bool isBeta = []() {
+        char value[BETA_USER_TYPE_LEN] = { 0 };
+        int32_t ret = GetParameter(BETA_USER_TYPE, "", value, BETA_USER_TYPE_LEN - 1);
+        if (ret < 0 || strlen(value) == 0) {
+            return false;
+        }
+        return std::string(value) == BETA_USER;
+    }();
+    return isBeta;
+}
+
 AppIdentity::AppIdentity()
 {
     uid_ = 0;
@@ -34,11 +61,20 @@ AppIdentity::AppIdentity(pid_t uid, pid_t pid, uint32_t tokenId, uint64_t tokenI
 
 std::string AppIdentity::ToString() const
 {
+    if (IsBetaUser()) {
+        std::string str = "uid : " + std::to_string(uid_) +
+            ", pid : " + std::to_string(pid_) +
+            ", Id : " + std::to_string(tokenId_) +
+            ", IdEx : " + std::to_string(tokenIdEx_) +
+            ", firstId : " + std::to_string(firstTokenId_) +
+            ", bundleName : " + bundleName_;
+        return str;
+    }
     std::string str = "uid : " + std::to_string(uid_) +
         ", pid : " + std::to_string(pid_) +
-        ", Id : " + std::to_string(tokenId_) +
-        ", IdEx : " + std::to_string(tokenIdEx_) +
-        ", firstId : " + std::to_string(firstTokenId_) +
+        ", Id : " + MaskTokenId(std::to_string(tokenId_)) +
+        ", IdEx : " + MaskTokenId(std::to_string(tokenIdEx_)) +
+        ", firstId : " + MaskTokenId(std::to_string(firstTokenId_)) +
         ", bundleName : " + bundleName_;
     return str;
 }

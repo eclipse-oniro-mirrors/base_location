@@ -37,5 +37,16 @@ FenceExtensionErrCode FenceExtensionStubImpl::OnFenceStatusChange(std::map<std::
     LBSLOGI(FENCE_EXTENSION, "stub impl end");
     return FenceExtensionErrCode::EXTENSION_SUCCESS;
 }
+
+FenceExtensionErrCode FenceExtensionStubImpl::OnLocationContextChange(std::map<std::string, std::string> additions)
+{
+    auto extension = extension_.lock();
+    if (extension != nullptr) {
+        extension->OnLocationContextChange(additions);
+    } else {
+        return FenceExtensionErrCode::EXTENSION_REMOTE_STUB_IS_NULL;
+    }
+    return FenceExtensionErrCode::EXTENSION_SUCCESS;
+}
 }  // namespace Location
 }  // namespace OHOS
