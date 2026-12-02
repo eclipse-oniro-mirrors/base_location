@@ -291,6 +291,7 @@ void RequestManager::UpdateRequestRecord(std::shared_ptr<Request> request, bool 
 
 void RequestManager::UpdateRequestRecord(std::shared_ptr<Request> request, std::string abilityName, bool shouldInsert)
 {
+    bool changed = false;
     {
         std::unique_lock<ffrt::mutex> lock(requestsMutex_);
         if (requests_ == nullptr) {
@@ -310,6 +311,7 @@ void RequestManager::UpdateRequestRecord(std::shared_ptr<Request> request, std::
             list->push_back(request);
             HandleChrEvent(*list);
             UpdateRunningUids(request, abilityName, true);
+            changed = true;
         } else {
             for (auto iter = list->begin(); iter != list->end();) {
                 auto findRequest = *iter;
@@ -318,6 +320,7 @@ void RequestManager::UpdateRequestRecord(std::shared_ptr<Request> request, std::
                 } else if (request == findRequest) {
                     iter = list->erase(iter);
                     UpdateRunningUids(findRequest, abilityName, false);
+                    changed = true;
                     LBSLOGD(REQUEST_MANAGER, "find request");
                 } else {
                     ++iter;
@@ -327,7 +330,9 @@ void RequestManager::UpdateRequestRecord(std::shared_ptr<Request> request, std::
         LBSLOGD(REQUEST_MANAGER, "%{public}s ability request size %{public}s",
             abilityName.c_str(), std::to_string(list->size()).c_str());
     }
-    ProcessRequestsForUpdateRecord(request, abilityName, shouldInsert);
+    if (changed) {
+        ProcessRequestsForUpdateRecord(request, abilityName, shouldInsert);
+    }
 }
 
 void RequestManager::ProcessRequestsForUpdateRecord(std::shared_ptr<Request> request, const std::string& abilityName,
