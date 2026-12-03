@@ -588,7 +588,7 @@ ErrCode LocatorAbility::EnableAbilityForUser(bool isEnabled, int32_t userId)
 ErrCode LocatorAbility::GetSwitchState(int32_t& state)
 {
     state = DEFAULT_SWITCH_STATE;
-    state = LocationDataRdbManager::QuerySwitchStateWithUid(IPCSkeleton::GetCallingUid());
+    state = LocationDataRdbManager::QuerySwitchStateWithUid(IPCSkeleton::GetCallingAppUid());
     return ERRCODE_SUCCESS;
 }
 
@@ -3295,7 +3295,7 @@ ErrCode LocatorAbility::GetActiveGeoFences(std::map<int, Geofence>& fenceMap)
 void LocatorAbility::GetAppIdentityInfo(AppIdentity& identity)
 {
     identity.SetPid(IPCSkeleton::GetCallingPid());
-    identity.SetAppUid(IPCSkeleton::GetCallingUid());
+    identity.SetAppUid(IPCSkeleton::GetCallingAppUid());
     identity.SetTokenId(IPCSkeleton::GetCallingTokenID());
     identity.SetTokenIdEx(IPCSkeleton::GetCallingFullTokenID());
     identity.SetFirstTokenId(IPCSkeleton::GetFirstTokenID());

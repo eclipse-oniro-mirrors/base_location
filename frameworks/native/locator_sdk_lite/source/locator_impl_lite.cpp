@@ -195,7 +195,7 @@ bool LocatorImplLite::IsLocationEnabled()
 {
     LBSLOGD(LOCATION_NAPI, "IsLocationEnabled");
     int32_t state = DEFAULT_SWITCH_STATE;
-    int32_t userId = CommonUtils::GetUserIdByUid(IPCSkeleton::GetCallingUid());
+    int32_t userId = CommonUtils::GetUserIdByUid(IPCSkeleton::GetCallingAppUid());
     state = LocationDataRdbManager::GetSwitchStateFromSysparaForUser(userId);
     if (state == DISABLED || state == ENABLED) {
         return (state == ENABLED);
@@ -305,7 +305,7 @@ LocationErrCode LocatorImplLite::RegisterSwitchCallbackV9(const sptr<IRemoteObje
     }
     AppIdentity appIdentity;
     appIdentity.SetTokenId(IPCSkeleton::GetCallingTokenID());
-    appIdentity.SetAppUid(IPCSkeleton::GetCallingUid());
+    appIdentity.SetAppUid(IPCSkeleton::GetCallingAppUid());
     return locationDataManager_->
         RegisterSwitchCallback(callback, appIdentity);
 }

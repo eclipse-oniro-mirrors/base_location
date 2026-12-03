@@ -141,7 +141,7 @@ int GeoConvertServiceStub::OnRemoteRequest(uint32_t code,
     MessageParcel &data, MessageParcel &reply, MessageOption &option)
 {
     pid_t callingPid = IPCSkeleton::GetCallingPid();
-    pid_t callingAppUid = IPCSkeleton::GetCallingUid();
+    pid_t callingAppUid = IPCSkeleton::GetCallingAppUid();
     AppIdentity identity;
     identity.SetPid(callingPid);
     identity.SetAppUid(callingAppUid);
