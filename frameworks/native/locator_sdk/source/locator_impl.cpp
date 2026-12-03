@@ -819,7 +819,7 @@ LocationErrCode LocatorImpl::RegisterSwitchCallbackV9(const sptr<IRemoteObject>&
     }
     AppIdentity appIdentity;
     appIdentity.SetTokenId(IPCSkeleton::GetCallingTokenID());
-    appIdentity.SetAppUid(IPCSkeleton::GetCallingUid());
+    appIdentity.SetAppUid(IPCSkeleton::GetCallingAppUid());
     return locationDataManager_->
         RegisterSwitchCallback(callback, appIdentity);
 }
