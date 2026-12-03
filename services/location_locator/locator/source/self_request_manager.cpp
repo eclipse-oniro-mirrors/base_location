@@ -61,8 +61,8 @@ SelfRequestManager::~SelfRequestManager()
 
 void SelfRequestManager::ProcessStartSelfRequestEvent(const std::shared_ptr<Request>& request)
 {
-    int uid = IPCSkeleton::GetCallingUid();
-    int userId = CommonUtils::GetUserIdByUid(uid);
+    int callingAppUid = IPCSkeleton::GetCallingUid();
+    int userId = CommonUtils::GetUserIdByUid(callingAppUid);
     if (isLocating_ || !(LocationDataRdbManager::QuerySwitchStateForUser(userId) == ENABLED)
         || request_ == nullptr || request == nullptr || request->GetRequestConfig() == nullptr) {
         LBSLOGD(LOCATOR, "cancel locating");

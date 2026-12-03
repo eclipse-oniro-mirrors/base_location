@@ -47,6 +47,16 @@ public:
         uid_ = uid;
     }
 
+    inline pid_t GetAppUid() const
+    {
+        return uid_;
+    }
+
+    inline void SetAppUid(pid_t appUid)
+    {
+        uid_ = appUid;
+    }
+
     inline uint32_t GetTokenId() const
     {
         return tokenId_;

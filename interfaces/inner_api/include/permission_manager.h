@@ -43,7 +43,7 @@ public:
     static bool CheckMockLocationPermission(uint32_t tokenId, uint32_t firstTokenId);
     static bool CheckPermission(const std::string &permission, uint32_t tokenId, uint32_t firstTokenId);
     static bool CheckSecureSettings(uint32_t tokenId, uint32_t firstTokenId);
-    static bool CheckCallingPermission(pid_t callingUid, pid_t callingPid, MessageParcel &reply);
+    static bool CheckCallingPermission(pid_t callingAppUid, pid_t callingPid, MessageParcel &reply);
     static bool CheckRssProcessName(uint32_t tokenId);
     static bool CheckSystemPermission(uint32_t callerTokenId, uint64_t callerTokenIdEx);
     static int GetPermissionLevel(uint32_t tokenId, uint32_t firstTokenId);

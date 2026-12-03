@@ -1862,7 +1862,7 @@ ErrCode LocatorAbility::ReportLocation(const std::string& abilityName, const Loc
     if (!CheckRequestAvailable(LocatorInterfaceCode::REPORT_LOCATION, identity)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    if (identity.GetUid() != static_cast<pid_t>(getuid()) || identity.GetPid() != getpid()) {
+    if (identity.GetAppUid() != static_cast<pid_t>(getuid()) || identity.GetPid() != getpid()) {
         LBSLOGE(LOCATOR, "check system permission failed, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
@@ -2539,7 +2539,7 @@ ErrCode LocatorAbility::ReportLocationError(int32_t errCodeNum, const std::strin
     if (!CheckRequestAvailable(LocatorInterfaceCode::REPORT_LOCATION_ERROR, identity)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    if (identity.GetUid() != static_cast<pid_t>(getuid()) || identity.GetPid() != getpid()) {
+    if (identity.GetAppUid() != static_cast<pid_t>(getuid()) || identity.GetPid() != getpid()) {
         LBSLOGE(LOCATOR, "check system permission failed, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
@@ -3295,17 +3295,17 @@ ErrCode LocatorAbility::GetActiveGeoFences(std::map<int, Geofence>& fenceMap)
 void LocatorAbility::GetAppIdentityInfo(AppIdentity& identity)
 {
     identity.SetPid(IPCSkeleton::GetCallingPid());
-    identity.SetUid(IPCSkeleton::GetCallingUid());
+    identity.SetAppUid(IPCSkeleton::GetCallingUid());
     identity.SetTokenId(IPCSkeleton::GetCallingTokenID());
     identity.SetTokenIdEx(IPCSkeleton::GetCallingFullTokenID());
     identity.SetFirstTokenId(IPCSkeleton::GetFirstTokenID());
-    if (identity.GetUid() == static_cast<pid_t>(identity.GetFirstTokenId()) &&
-        identity.GetUid() == static_cast<pid_t>(getuid()) && identity.GetPid() == getpid()) {
+    if (identity.GetAppUid() == static_cast<pid_t>(identity.GetFirstTokenId()) &&
+        identity.GetAppUid() == static_cast<pid_t>(getuid()) && identity.GetPid() == getpid()) {
         identity.SetFirstTokenId(0);
     }
     std::string bundleName = "";
-    if (!BundleMgrHelper::GetBundleNameByUid(identity.GetUid(), bundleName)) {
-        LBSLOGD(LOCATOR, "Fail to Get bundle name: uid = %{public}d.", identity.GetUid());
+    if (!BundleMgrHelper::GetBundleNameByUid(identity.GetAppUid(), bundleName)) {
+        LBSLOGD(LOCATOR, "Fail to Get bundle name: uid = %{public}d.", identity.GetAppUid());
     }
     identity.SetBundleName(bundleName);
 }

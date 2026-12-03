@@ -93,9 +93,9 @@ int LocatorCallbackStub::OnRemoteRequest(uint32_t code,
         return REPLY_CODE_EXCEPTION;
     }
     pid_t callingPid = IPCSkeleton::GetCallingPid();
-    pid_t callingUid = IPCSkeleton::GetCallingUid();
+    pid_t callingAppUid = IPCSkeleton::GetCallingUid();
     LBSLOGI(LOCATOR_CALLBACK, "OnReceived cmd = %{public}u, flags= %{public}d, pid= %{public}d, uid= %{public}d",
-        code, option.GetFlags(), callingPid, callingUid);
+        code, option.GetFlags(), callingPid, callingAppUid);
     return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
 }
 

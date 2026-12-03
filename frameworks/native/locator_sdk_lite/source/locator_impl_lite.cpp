@@ -305,7 +305,7 @@ LocationErrCode LocatorImplLite::RegisterSwitchCallbackV9(const sptr<IRemoteObje
     }
     AppIdentity appIdentity;
     appIdentity.SetTokenId(IPCSkeleton::GetCallingTokenID());
-    appIdentity.SetUid(IPCSkeleton::GetCallingUid());
+    appIdentity.SetAppUid(IPCSkeleton::GetCallingUid());
     return locationDataManager_->
         RegisterSwitchCallback(callback, appIdentity);
 }

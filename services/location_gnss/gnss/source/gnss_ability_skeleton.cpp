@@ -141,7 +141,7 @@ GnssAbilityStub::GnssAbilityStub()
 int GnssAbilityStub::SendLocationRequestInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SEND_LOCATION_REQUEST), data, reply);
@@ -152,7 +152,7 @@ int GnssAbilityStub::SendLocationRequestInner(MessageParcel &data, MessageParcel
 int GnssAbilityStub::SetMockLocationsInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SET_MOCKED_LOCATIONS), data, reply);
@@ -163,7 +163,7 @@ int GnssAbilityStub::SetMockLocationsInner(MessageParcel &data, MessageParcel &r
 int GnssAbilityStub::SetEnableInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SET_ENABLE), data, reply);
@@ -174,7 +174,7 @@ int GnssAbilityStub::SetEnableInner(MessageParcel &data, MessageParcel &reply, A
 int GnssAbilityStub::RefreshRequirementsInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(RefrashRequirements());
@@ -184,7 +184,7 @@ int GnssAbilityStub::RefreshRequirementsInner(MessageParcel &data, MessageParcel
 int GnssAbilityStub::RegisterGnssStatusCallbackInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     AppIdentity appIdentity;
@@ -197,7 +197,7 @@ int GnssAbilityStub::RegisterGnssStatusCallbackInner(MessageParcel &data, Messag
 int GnssAbilityStub::UnregisterGnssStatusCallbackInner(
     MessageParcel &data, MessageParcel &reply, AppIdentity &identity, bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     sptr<IRemoteObject> client = data.ReadObject<IRemoteObject>();
@@ -208,7 +208,7 @@ int GnssAbilityStub::UnregisterGnssStatusCallbackInner(
 int GnssAbilityStub::RegisterNmeaMessageCallbackInner(
     MessageParcel &data, MessageParcel &reply, AppIdentity &identity, bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     AppIdentity appIdentity;
@@ -221,7 +221,7 @@ int GnssAbilityStub::RegisterNmeaMessageCallbackInner(
 int GnssAbilityStub::UnregisterNmeaMessageCallbackInner(MessageParcel &data, MessageParcel &reply,
     AppIdentity &identity, bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     sptr<IRemoteObject> client = data.ReadObject<IRemoteObject>();
@@ -232,7 +232,7 @@ int GnssAbilityStub::UnregisterNmeaMessageCallbackInner(MessageParcel &data, Mes
 int GnssAbilityStub::RegisterCachedCallbackInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     std::unique_ptr<CachedGnssLocationsRequest> requestConfig = std::make_unique<CachedGnssLocationsRequest>();
@@ -249,7 +249,7 @@ int GnssAbilityStub::RegisterCachedCallbackInner(MessageParcel &data, MessagePar
 int GnssAbilityStub::UnregisterCachedCallbackInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     sptr<IRemoteObject> callback = data.ReadObject<IRemoteObject>();
@@ -260,7 +260,7 @@ int GnssAbilityStub::UnregisterCachedCallbackInner(MessageParcel &data, MessageP
 int GnssAbilityStub::GetCachedGnssLocationsSizeInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     int size = -1;
@@ -272,7 +272,7 @@ int GnssAbilityStub::GetCachedGnssLocationsSizeInner(MessageParcel &data, Messag
 int GnssAbilityStub::FlushCachedGnssLocationsInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(FlushCachedGnssLocations());
@@ -282,7 +282,7 @@ int GnssAbilityStub::FlushCachedGnssLocationsInner(MessageParcel &data, MessageP
 int GnssAbilityStub::SendCommandInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SEND_COMMANDS), data, reply);
@@ -293,7 +293,7 @@ int GnssAbilityStub::SendCommandInner(MessageParcel &data, MessageParcel &reply,
 int GnssAbilityStub::EnableMockInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(EnableMock());
@@ -303,7 +303,7 @@ int GnssAbilityStub::EnableMockInner(MessageParcel &data, MessageParcel &reply, 
 int GnssAbilityStub::DisableMockInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(DisableMock());
@@ -313,7 +313,7 @@ int GnssAbilityStub::DisableMockInner(MessageParcel &data, MessageParcel &reply,
 int GnssAbilityStub::AddFenceInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::ADD_FENCE), data, reply);
@@ -324,7 +324,7 @@ int GnssAbilityStub::AddFenceInner(MessageParcel &data, MessageParcel &reply, Ap
 int GnssAbilityStub::RemoveFenceInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::REMOVE_FENCE), data, reply);
@@ -335,7 +335,7 @@ int GnssAbilityStub::RemoveFenceInner(MessageParcel &data, MessageParcel &reply,
 int GnssAbilityStub::AddGnssGeofenceInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::ADD_GEOFENCE), data, reply);
@@ -346,7 +346,7 @@ int GnssAbilityStub::AddGnssGeofenceInner(MessageParcel &data, MessageParcel &re
 int GnssAbilityStub::RemoveGnssGeofenceInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::REMOVE_GEOFENCE), data, reply);
@@ -357,7 +357,7 @@ int GnssAbilityStub::RemoveGnssGeofenceInner(MessageParcel &data, MessageParcel 
 int GnssAbilityStub::AddFusionFenceInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::ADD_FUSION_FENCE), data, reply);
@@ -368,7 +368,7 @@ int GnssAbilityStub::AddFusionFenceInner(MessageParcel &data, MessageParcel &rep
 int GnssAbilityStub::RemoveFusionFenceInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssAbilityInterfaceCode::REMOVE_FUSION_FENCE), data, reply);
@@ -379,7 +379,7 @@ int GnssAbilityStub::RemoveFusionFenceInner(MessageParcel &data, MessageParcel &
 int GnssAbilityStub::QuerySupportCoordinateSystemTypeInner(
     MessageParcel &data, MessageParcel &reply, AppIdentity &identity, bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     std::vector<CoordinateSystemType> coordinateSystemTypes;
@@ -401,7 +401,7 @@ int GnssAbilityStub::SendNetworkLocationInner(MessageParcel &data, MessageParcel
     bool &isMessageRequest)
 {
     LBSLOGD(GNSS, "SendNetworkLocationInner");
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(GnssInterfaceCode::SEND_NETWORK_LOCATION), data, reply);
@@ -412,7 +412,7 @@ int GnssAbilityStub::SendNetworkLocationInner(MessageParcel &data, MessageParcel
 int GnssAbilityStub::GetActiveGeoFencesInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     std::map<int, std::shared_ptr<Geofence>> fenceMap;
@@ -437,10 +437,10 @@ int GnssAbilityStub::OnRemoteRequest(uint32_t code,
     MessageParcel &data, MessageParcel &reply, MessageOption &option)
 {
     pid_t callingPid = IPCSkeleton::GetCallingPid();
-    pid_t callingUid = IPCSkeleton::GetCallingUid();
+    pid_t callingAppUid = IPCSkeleton::GetCallingUid();
     AppIdentity identity;
     identity.SetPid(callingPid);
-    identity.SetUid(callingUid);
+    identity.SetAppUid(callingAppUid);
     std::string currentTime = std::to_string(CommonUtils::GetCurrentTimeStamp());
     LBSLOGI(GNSS, "%{public}s cmd = %{public}u, flags= %{public}d, identity = %{public}s, timestamp = %{public}s",
         __func__, code, option.GetFlags(), identity.ToString().c_str(), currentTime.c_str());

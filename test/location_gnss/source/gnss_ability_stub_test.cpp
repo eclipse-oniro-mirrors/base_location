@@ -33,7 +33,7 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Location {
 const int UNKNOWN_CODE = -1;
-const int UID = 1;
+const int APPUID = 1;
 const int PID = 1;
 void GnssAbilityStubTest::SetUp()
 {
@@ -448,7 +448,7 @@ HWTEST_F(GnssAbilityStubTest, GnssAbilityStubTest023, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     AppIdentity identity;
-    identity.SetUid(UID);
+    identity.SetAppUid(APPUID);
     identity.SetPid(PID);
     bool isMessageRequest = false;
     EXPECT_EQ(LOCATION_ERRCODE_PERMISSION_DENIED,
@@ -487,7 +487,7 @@ HWTEST_F(GnssAbilityStubTest, GnssAbilityStubTest025, TestSize.Level1)
     MessageParcel data;
     MessageParcel reply;
     AppIdentity identity;
-    identity.SetUid(UID);
+    identity.SetAppUid(APPUID);
     identity.SetPid(PID);
     bool isMessageRequest = false;
     EXPECT_EQ(LOCATION_ERRCODE_PERMISSION_DENIED,
