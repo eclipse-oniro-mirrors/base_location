@@ -77,6 +77,8 @@ void SelfRequestManager::ProcessStartSelfRequestEvent(const std::shared_ptr<Requ
     }
     request_->SetPackageName(packageName);
     request_->SetRequestConfig(*request->GetRequestConfig());
+    std::unique_ptr<Location> emptyLocation = std::make_unique<Location>();
+    request_->SetLastLocation(emptyLocation);
     request_->SetUuid(CommonUtils::GenerateUuid());
     request_->SetTokenId(IPCSkeleton::GetCallingTokenID());
     request_->SetTokenIdEx(IPCSkeleton::GetCallingFullTokenID());
