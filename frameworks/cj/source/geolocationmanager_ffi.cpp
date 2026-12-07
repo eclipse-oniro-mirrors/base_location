@@ -100,9 +100,19 @@ int32_t FfiGeoLocationManagerOffLocationChange(int64_t callbackId)
     return OffLocationChange(callbackId);
 }
 
+int32_t FfiGeoLocationManagerOffLocationChangeV2(int64_t callbackId)
+{
+    return OffLocationChangeV2(callbackId);
+}
+
 int32_t FfiGeoLocationManagerOffLocationChangeAll()
 {
     return OffLocationChangeAll();
+}
+
+int32_t FfiGeoLocationManagerOffLocationChangeAllV2()
+{
+    return OffLocationChangeAllV2();
 }
 
 int32_t FfiGeoLocationManagerOnLocationError(int64_t callbackId)
@@ -115,9 +125,19 @@ int32_t FfiGeoLocationManagerOffLocationError(int64_t callbackId)
     return OffLocationError(callbackId);
 }
 
+int32_t FfiGeoLocationManagerOffLocationErrorV2(int64_t callbackId)
+{
+    return OffLocationErrorV2(callbackId);
+}
+
 int32_t FfiGeoLocationManagerOffLocationErrorAll()
 {
     return OffLocationErrorAll();
+}
+
+int32_t FfiGeoLocationManagerOffLocationErrorAllV2()
+{
+    return OffLocationErrorAllV2();
 }
 
 int32_t FfiGeoLocationManagerOnLocationEnabledChange(int64_t callbackId)
@@ -130,9 +150,19 @@ int32_t FfiGeoLocationManagerOffLocationEnabledChange(int64_t callbackId)
     return OffLocationEnabledChange(callbackId);
 }
 
+int32_t FfiGeoLocationManagerOffLocationEnabledChangeV2(int64_t callbackId)
+{
+    return OffLocationEnabledChangeV2(callbackId);
+}
+
 int32_t FfiGeoLocationManagerOffLocationEnabledChangeAll()
 {
     return OffLocationEnabledChangeAll();
+}
+
+int32_t FfiGeoLocationManagerOffLocationEnabledChangeAllV2()
+{
+    return OffLocationEnabledChangeAllV2();
 }
 
 int32_t FfiGeoLocationManagerOnCachedGnssLocationsChange(CJCachedGnssLocationsRequest request,
@@ -161,9 +191,19 @@ int32_t FfiGeoLocationManagerOffSatelliteStatusChange(int64_t callbackId)
     return OffSatelliteStatusChange(callbackId);
 }
 
+int32_t FfiGeoLocationManagerOffSatelliteStatusChangeV2(int64_t callbackId)
+{
+    return OffSatelliteStatusChangeV2(callbackId);
+}
+
 int32_t FfiGeoLocationManagerOffSatelliteStatusChangeAll()
 {
     return OffSatelliteStatusChangeAll();
+}
+
+int32_t FfiGeoLocationManagerOffSatelliteStatusChangeAllV2()
+{
+    return OffSatelliteStatusChangeAllV2();
 }
 
 int32_t FfiGeoLocationManagerOnNmeaMessage(int64_t callbackId)
@@ -176,9 +216,19 @@ int32_t FfiGeoLocationManagerOffNmeaMessage(int64_t callbackId)
     return OffNmeaMessage(callbackId);
 }
 
+int32_t FfiGeoLocationManagerOffNmeaMessageV2(int64_t callbackId)
+{
+    return OffNmeaMessageV2(callbackId);
+}
+
 int32_t FfiGeoLocationManagerOffNmeaMessageAll()
 {
     return OffNmeaMessageAll();
+}
+
+int32_t FfiGeoLocationManagerOffNmeaMessageAllV2()
+{
+    return OffNmeaMessageAllV2();
 }
 
 int32_t FfiGeoLocationManagerOnCountryCodeChange(int64_t callbackId)
@@ -191,9 +241,19 @@ int32_t FfiGeoLocationManagerOffCountryCodeChange(int64_t callbackId)
     return OffCountryCodeChange(callbackId);
 }
 
+int32_t FfiGeoLocationManagerOffCountryCodeChangeV2(int64_t callbackId)
+{
+    return OffCountryCodeChangeV2(callbackId);
+}
+
 int32_t FfiGeoLocationManagerOffCountryCodeChangeAll()
 {
     return OffCountryCodeChangeAll();
+}
+
+int32_t FfiGeoLocationManagerOffCountryCodeChangeAllV2()
+{
+    return OffCountryCodeChangeAllV2();
 }
 
 CArrI32 FfiGeoLocationManagerGetGeofenceSupportedCoordTypes(int32_t* errCode)

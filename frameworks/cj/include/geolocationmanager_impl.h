@@ -58,19 +58,33 @@ int32_t OnContinuousLocationRequest(CJContinuousLocationRequest request, int64_t
 
 int32_t OffLocationChange(int64_t callbackId);
 
+// V2 variants are used by the new location_cangjie_wrapper only. The non-V2
+// symbols keep the legacy behavior required by cangjie_compatible.
+int32_t OffLocationChangeV2(int64_t callbackId);
+
 int32_t OffLocationChangeAll();
+
+int32_t OffLocationChangeAllV2();
 
 int32_t OnLocationError(int64_t callbackId);
 
 int32_t OffLocationError(int64_t callbackId);
 
+int32_t OffLocationErrorV2(int64_t callbackId);
+
 int32_t OffLocationErrorAll();
+
+int32_t OffLocationErrorAllV2();
 
 int32_t OnLocationEnabledChange(int64_t callbackId);
 
 int32_t OffLocationEnabledChange(int64_t callbackId);
 
+int32_t OffLocationEnabledChangeV2(int64_t callbackId);
+
 int32_t OffLocationEnabledChangeAll();
+
+int32_t OffLocationEnabledChangeAllV2();
 
 int32_t OnCachedGnssLocationsChange(CJCachedGnssLocationsRequest request,
     int64_t callbackId);
@@ -83,19 +97,31 @@ int32_t OnSatelliteStatusChange(int64_t callbackId);
 
 int32_t OffSatelliteStatusChange(int64_t callbackId);
 
+int32_t OffSatelliteStatusChangeV2(int64_t callbackId);
+
 int32_t OffSatelliteStatusChangeAll();
+
+int32_t OffSatelliteStatusChangeAllV2();
 
 int32_t OnNmeaMessage(int64_t callbackId);
 
 int32_t OffNmeaMessage(int64_t callbackId);
 
+int32_t OffNmeaMessageV2(int64_t callbackId);
+
 int32_t OffNmeaMessageAll();
+
+int32_t OffNmeaMessageAllV2();
 
 int32_t OnCountryCodeChange(int64_t callbackId);
 
 int32_t OffCountryCodeChange(int64_t callbackId);
 
+int32_t OffCountryCodeChangeV2(int64_t callbackId);
+
 int32_t OffCountryCodeChangeAll();
+
+int32_t OffCountryCodeChangeAllV2();
 
 CArrI32 GetGeofenceSupportedCoordTypes(int32_t& errCode);
 
