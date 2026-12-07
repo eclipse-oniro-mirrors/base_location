@@ -2225,6 +2225,7 @@ void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
     }
     if (permissionMap_->find(callingTokenId) != permissionMap_->end()) {
         LBSLOGI(LOCATOR, "%{public}d already registered permission callback", callingTokenId);
+        return;
     }
     PermStateChangeScope scopeInfo;
     scopeInfo.permList = permissionNameList;
@@ -2249,7 +2250,7 @@ void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
 void LocatorAbility::UnregisterPermissionCallback(const uint32_t callingTokenId)
 {
     if (RequestManager::GetInstance()->IsTokenStillRequesting(callingTokenId)) {
-        LBSLOGI("still hass active location request, keep permission callback", callingTokenId);
+        LBSLOGI(LOCATOR, "%{public}d still has active location request, keep permission callback", callingTokenId);
         return;
     }
     std::unique_lock<ffrt::mutex> lock(permissionMapMutex_);
