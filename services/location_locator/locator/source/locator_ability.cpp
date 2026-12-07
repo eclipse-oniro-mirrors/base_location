@@ -1862,7 +1862,7 @@ ErrCode LocatorAbility::ReportLocation(const std::string& abilityName, const Loc
     if (!CheckRequestAvailable(LocatorInterfaceCode::REPORT_LOCATION, identity)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    if (identity.GetAppUid() != static_cast<pid_t>(getuid()) || identity.GetPid() != getpid()) {
+    if (identity.GetAppUid() != static_cast<pid_t>(getappuid()) || identity.GetPid() != getpid()) {
         LBSLOGE(LOCATOR, "check system permission failed, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
@@ -2539,7 +2539,7 @@ ErrCode LocatorAbility::ReportLocationError(int32_t errCodeNum, const std::strin
     if (!CheckRequestAvailable(LocatorInterfaceCode::REPORT_LOCATION_ERROR, identity)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
-    if (identity.GetAppUid() != static_cast<pid_t>(getuid()) || identity.GetPid() != getpid()) {
+    if (identity.GetAppUid() != static_cast<pid_t>(getappuid()) || identity.GetPid() != getpid()) {
         LBSLOGE(LOCATOR, "check system permission failed, [%{public}s]", identity.ToString().c_str());
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
@@ -3300,7 +3300,7 @@ void LocatorAbility::GetAppIdentityInfo(AppIdentity& identity)
     identity.SetTokenIdEx(IPCSkeleton::GetCallingFullTokenID());
     identity.SetFirstTokenId(IPCSkeleton::GetFirstTokenID());
     if (identity.GetAppUid() == static_cast<pid_t>(identity.GetFirstTokenId()) &&
-        identity.GetAppUid() == static_cast<pid_t>(getuid()) && identity.GetPid() == getpid()) {
+        identity.GetAppUid() == static_cast<pid_t>(getappuid()) && identity.GetPid() == getpid()) {
         identity.SetFirstTokenId(0);
     }
     std::string bundleName = "";
