@@ -2223,11 +2223,13 @@ void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
         LBSLOGE(LOCATOR, "permissionMap is null.");
         return;
     }
+    if (permissionMap_->find(callingTokenId) != permissionMap_->end()) {
+        LBSLOGI(LOCATOR, "%{public}d already registered permission callback", callingTokenId);
+    }
     PermStateChangeScope scopeInfo;
     scopeInfo.permList = permissionNameList;
     scopeInfo.tokenIDs = {callingTokenId};
     auto callbackPtr = std::make_shared<PermissionStatusChangeCb>(scopeInfo);
-    permissionMap_->erase(callingTokenId);
     if (permissionMap_->size() < MAX_PERMISSION_NUM) {
         permissionMap_->insert(std::make_pair(callingTokenId, callbackPtr));
     } else {
@@ -2239,12 +2241,17 @@ void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
         callingTokenId, std::to_string(permissionMap_->size()).c_str());
     int32_t res = AccessTokenKit::RegisterPermStateChangeCallback(callbackPtr);
     if (res != SUCCESS) {
-        LBSLOGE(LOCATOR, "RegisterPermStateChangeCallback failed.");
+        LBSLOGE(LOCATOR, "RegisterPermStateChangeCallback failed. errorCode:%{public}d", res);
+        permissionMap_->erase(callingTokenId);
     }
 }
 
 void LocatorAbility::UnregisterPermissionCallback(const uint32_t callingTokenId)
 {
+    if (RequestManager::GetInstance()->IsTokenStillRequesting(callingTokenId)) {
+        LBSLOGI("still hass active location request, keep permission callback", callingTokenId);
+        return;
+    }
     std::unique_lock<ffrt::mutex> lock(permissionMapMutex_);
     if (permissionMap_ == nullptr) {
         LBSLOGE(LOCATOR, "permissionMap is null.");

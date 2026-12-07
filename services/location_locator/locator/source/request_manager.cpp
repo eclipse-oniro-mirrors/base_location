@@ -400,8 +400,31 @@ void RequestManager::HandleStopLocating(sptr<ILocatorCallback> callback)
     }
     RemoveReceivers(deadCallback);
     DeleteRequestRecord(deadRequests);
+    for (auto iter = deadRequests->begin(); iter != deadRequests->end(); ++iter) {
+        auto request = *iter;
+        if (request != nullptr) {
+            locatorAbility->UnregisterPermissionCallback(request->GetTokenId());
+        }
+    }
     deadRequests->clear();
     HandleRequest();
+}
+
+bool RequestManager::IsTokenStillRequesting(const uint32_t tokenId)
+{
+    std::unique_lock<ffrt::mutex> lock(receiversMutex_);
+    if (receivers_ == nullptr) {
+        return false;
+    }
+    for (auto iter = receivers_->begin(); iter != receivers_->end(); ++iter) {
+        for (auto requestIter = iter->second.begin(); requestIter != iter->second.end(); ++requestIter) {
+            auto request = *requestIter;
+            if (request != nullptr && request->GetTokenId() == tokenId) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void RequestManager::CollectDeadRequests(const sptr<IRemoteObject>& deadCallback,
@@ -414,7 +437,6 @@ void RequestManager::CollectDeadRequests(const sptr<IRemoteObject>& deadCallback
         if (request == nullptr) {
             continue;
         }
-        LocatorAbility::GetInstance()->UnregisterPermissionCallback(request->GetTokenId());
         deadRequests->push_back(request);
         HookUtils::ExecuteHookWhenStopLocation(request);
         request->ClearAllCategoryCounts();
