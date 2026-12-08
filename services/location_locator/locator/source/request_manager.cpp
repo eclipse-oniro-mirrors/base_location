@@ -146,6 +146,7 @@ bool RequestManager::UpdateUsingApproximatelyPermission(std::shared_ptr<Request>
         DecreaseWorkingPidsCount(request->GetPid());
         bool isNeedStop = IsNeedStopUsingPermission(request->GetPid());
         if (isNeedStop) {
+            locatorAbility->UnregisterPermissionCallback(request->GetTokenId());
             ret = PrivacyKit::StopUsingPermission(callingTokenId, ACCESS_APPROXIMATELY_LOCATION, request->GetPid());
             if (ret != ERRCODE_SUCCESS && locatorAbility->IsHapCaller(callingTokenId)) {
                 LBSLOGE(REQUEST_MANAGER, "StopUsingPermission failed ret=%{public}d", ret);
