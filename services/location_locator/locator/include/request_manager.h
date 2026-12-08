@@ -130,7 +130,6 @@ public:
 
     bool RemoveReceivers(const sptr<IRemoteObject>& callback);
     bool IsInvalidRequest(std::shared_ptr<Request>& request);
-    bool IsTokenStillRequesting(const uint32_t tokenId);
 
 private:
     bool RestorRequest(std::shared_ptr<Request> request);

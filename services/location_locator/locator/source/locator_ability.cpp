@@ -2249,10 +2249,6 @@ void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
 
 void LocatorAbility::UnregisterPermissionCallback(const uint32_t callingTokenId)
 {
-    if (RequestManager::GetInstance()->IsTokenStillRequesting(callingTokenId)) {
-        LBSLOGI(LOCATOR, "%{public}d still has active location request, keep permission callback", callingTokenId);
-        return;
-    }
     std::unique_lock<ffrt::mutex> lock(permissionMapMutex_);
     if (permissionMap_ == nullptr) {
         LBSLOGE(LOCATOR, "permissionMap is null.");
