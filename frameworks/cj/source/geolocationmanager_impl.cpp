@@ -43,6 +43,84 @@ auto g_geofenceClient = Location::GeofenceManager::GetInstance();
 
 const int MIN_TIMEOUTMS_FOR_LOCATIONONCE = 1000;
 
+// Use a temporary callback to run the real native unregister path when the
+// requested callback is not registered, so the returned error code is exactly
+// the one produced by the native SDK/service (permission, service availability,
+// capability, and any other business error).
+int32_t CheckOffLocationChange()
+{
+    if (g_locatorProxy == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    auto callbackHost = sptr<LocatorCallback>(new (std::nothrow) LocatorCallback());
+    if (callbackHost == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    sptr<Location::ILocatorCallback> callback = callbackHost;
+    return g_locatorProxy->StopLocatingV9(callback);
+}
+
+int32_t CheckOffLocationError()
+{
+    if (g_locatorProxy == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    auto callbackHost = sptr<LocationErrorCallback>(new (std::nothrow) LocationErrorCallback());
+    if (callbackHost == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    sptr<Location::ILocatorCallback> callback = callbackHost;
+    return g_locatorProxy->UnSubscribeLocationError(callback);
+}
+
+int32_t CheckOffLocationEnabledChange()
+{
+    if (g_locatorProxy == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    auto callbackHost = sptr<LocationSwitchCallback>(new (std::nothrow) LocationSwitchCallback());
+    if (callbackHost == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    return g_locatorProxy->UnregisterSwitchCallbackV9(callbackHost);
+}
+
+int32_t CheckOffSatelliteStatusChange()
+{
+    if (g_locatorProxy == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    auto callbackHost = sptr<GnssStatusCallback>(new (std::nothrow) GnssStatusCallback());
+    if (callbackHost == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    return g_locatorProxy->UnregisterGnssStatusCallbackV9(callbackHost);
+}
+
+int32_t CheckOffNmeaMessage()
+{
+    if (g_locatorProxy == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    auto callbackHost = sptr<NmeaMessageCallback>(new (std::nothrow) NmeaMessageCallback());
+    if (callbackHost == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    return g_locatorProxy->UnregisterNmeaMessageCallbackV9(callbackHost);
+}
+
+int32_t CheckOffCountryCodeChange()
+{
+    if (g_locatorProxy == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    auto callbackHost = sptr<CountryCodeCallback>(new (std::nothrow) CountryCodeCallback());
+    if (callbackHost == nullptr) {
+        return ERRCODE_MEMORY_ERROR;
+    }
+    return g_locatorProxy->UnregisterCountryCodeCallbackV9(callbackHost);
+}
+
 sptr<LocatorCallback> CreateSingleLocationCallbackHost()
 {
     auto callbackHost =
@@ -416,11 +494,16 @@ int32_t OnContinuousLocationRequest(CJContinuousLocationRequest request, int64_t
     return OnLocationChange(requestConfig, callbackId);
 }
 
-int32_t OffLocationChange(int64_t callbackId)
+// enhanced == false keeps the legacy behavior used by the compatibility package:
+// always report success after the local callback list has been processed.
+// enhanced == true is the new wrapper behavior: when no local callback matched,
+// run the real native unregister path so its business error is reported.
+static int32_t OffLocationChangeInternal(int64_t callbackId, bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_locationCallbacks.begin(); it != g_locationCallbacks.end();) {
         if (*it == nullptr) {
             it = g_locationCallbacks.erase(it);
@@ -430,6 +513,7 @@ int32_t OffLocationChange(int64_t callbackId)
             ++it;
             continue;
         }
+        found = true;
         auto locatorCallback = sptr<Location::ILocatorCallback>(*it);
         Location::LocationErrCode errorCode = g_locatorProxy->StopLocatingV9(locatorCallback);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
@@ -437,19 +521,34 @@ int32_t OffLocationChange(int64_t callbackId)
         }
         it = g_locationCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffLocationChange();
 }
 
-int32_t OffLocationChangeAll()
+int32_t OffLocationChange(int64_t callbackId)
+{
+    return OffLocationChangeInternal(callbackId, false);
+}
+
+int32_t OffLocationChangeV2(int64_t callbackId)
+{
+    return OffLocationChangeInternal(callbackId, true);
+}
+
+static int32_t OffLocationChangeAllInternal(bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_locationCallbacks.begin(); it != g_locationCallbacks.end();) {
         if (*it == nullptr) {
             it = g_locationCallbacks.erase(it);
             continue;
         }
+        found = true;
         auto locatorCallback = sptr<Location::ILocatorCallback>(*it);
         Location::LocationErrCode errorCode = g_locatorProxy->StopLocatingV9(locatorCallback);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
@@ -457,7 +556,20 @@ int32_t OffLocationChangeAll()
         }
         it = g_locationCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffLocationChange();
+}
+
+int32_t OffLocationChangeAll()
+{
+    return OffLocationChangeAllInternal(false);
+}
+
+int32_t OffLocationChangeAllV2()
+{
+    return OffLocationChangeAllInternal(true);
 }
 
 int32_t OnLocationError(int64_t callbackId)
@@ -478,11 +590,12 @@ int32_t OnLocationError(int64_t callbackId)
     return errorCode;
 }
 
-int32_t OffLocationError(int64_t callbackId)
+static int32_t OffLocationErrorInternal(int64_t callbackId, bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_locationErrorCallbackHosts.begin(); it != g_locationErrorCallbackHosts.end();) {
         if (*it == nullptr) {
             it = g_locationErrorCallbackHosts.erase(it);
@@ -492,6 +605,7 @@ int32_t OffLocationError(int64_t callbackId)
             ++it;
             continue;
         }
+        found = true;
         auto locatorCallback = sptr<Location::ILocatorCallback>(*it);
         Location::LocationErrCode errorCode = g_locatorProxy->UnSubscribeLocationError(locatorCallback);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
@@ -499,19 +613,34 @@ int32_t OffLocationError(int64_t callbackId)
         }
         it = g_locationErrorCallbackHosts.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffLocationError();
 }
 
-int32_t OffLocationErrorAll()
+int32_t OffLocationError(int64_t callbackId)
+{
+    return OffLocationErrorInternal(callbackId, false);
+}
+
+int32_t OffLocationErrorV2(int64_t callbackId)
+{
+    return OffLocationErrorInternal(callbackId, true);
+}
+
+static int32_t OffLocationErrorAllInternal(bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_locationErrorCallbackHosts.begin(); it != g_locationErrorCallbackHosts.end();) {
         if (*it == nullptr) {
             it = g_locationErrorCallbackHosts.erase(it);
             continue;
         }
+        found = true;
         auto locatorCallback = sptr<Location::ILocatorCallback>(*it);
         Location::LocationErrCode errorCode = g_locatorProxy->UnSubscribeLocationError(locatorCallback);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
@@ -519,7 +648,20 @@ int32_t OffLocationErrorAll()
         }
         it = g_locationErrorCallbackHosts.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffLocationError();
+}
+
+int32_t OffLocationErrorAll()
+{
+    return OffLocationErrorAllInternal(false);
+}
+
+int32_t OffLocationErrorAllV2()
+{
+    return OffLocationErrorAllInternal(true);
 }
 
 int32_t OnLocationEnabledChange(int64_t callbackId)
@@ -539,11 +681,12 @@ int32_t OnLocationEnabledChange(int64_t callbackId)
     return errorCode;
 }
 
-int32_t OffLocationEnabledChange(int64_t callbackId)
+static int32_t OffLocationEnabledChangeInternal(int64_t callbackId, bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_switchCallbacks.begin(); it != g_switchCallbacks.end();) {
         if (*it == nullptr) {
             it = g_switchCallbacks.erase(it);
@@ -553,32 +696,61 @@ int32_t OffLocationEnabledChange(int64_t callbackId)
             ++it;
             continue;
         }
+        found = true;
         Location::LocationErrCode errorCode = g_locatorProxy->UnregisterSwitchCallbackV9(*it);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
             return errorCode;
         }
         it = g_switchCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffLocationEnabledChange();
 }
 
-int32_t OffLocationEnabledChangeAll()
+int32_t OffLocationEnabledChange(int64_t callbackId)
+{
+    return OffLocationEnabledChangeInternal(callbackId, false);
+}
+
+int32_t OffLocationEnabledChangeV2(int64_t callbackId)
+{
+    return OffLocationEnabledChangeInternal(callbackId, true);
+}
+
+static int32_t OffLocationEnabledChangeAllInternal(bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_switchCallbacks.begin(); it != g_switchCallbacks.end();) {
         if (*it == nullptr) {
             it = g_switchCallbacks.erase(it);
             continue;
         }
+        found = true;
         Location::LocationErrCode errorCode = g_locatorProxy->UnregisterSwitchCallbackV9(*it);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
             return errorCode;
         }
         it = g_switchCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffLocationEnabledChange();
+}
+
+int32_t OffLocationEnabledChangeAll()
+{
+    return OffLocationEnabledChangeAllInternal(false);
+}
+
+int32_t OffLocationEnabledChangeAllV2()
+{
+    return OffLocationEnabledChangeAllInternal(true);
 }
 
 int32_t OnCachedGnssLocationsChange(CJCachedGnssLocationsRequest request,
@@ -672,11 +844,12 @@ int32_t OnSatelliteStatusChange(int64_t callbackId)
     return errorCode;
 }
 
-int32_t OffSatelliteStatusChange(int64_t callbackId)
+static int32_t OffSatelliteStatusChangeInternal(int64_t callbackId, bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_gnssStatusInfoCallbacks.begin(); it != g_gnssStatusInfoCallbacks.end();) {
         if (*it == nullptr) {
             it = g_gnssStatusInfoCallbacks.erase(it);
@@ -686,32 +859,61 @@ int32_t OffSatelliteStatusChange(int64_t callbackId)
             ++it;
             continue;
         }
+        found = true;
         Location::LocationErrCode errorCode = g_locatorProxy->UnregisterGnssStatusCallbackV9(*it);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
             return errorCode;
         }
         it = g_gnssStatusInfoCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffSatelliteStatusChange();
 }
 
-int32_t OffSatelliteStatusChangeAll()
+int32_t OffSatelliteStatusChange(int64_t callbackId)
+{
+    return OffSatelliteStatusChangeInternal(callbackId, false);
+}
+
+int32_t OffSatelliteStatusChangeV2(int64_t callbackId)
+{
+    return OffSatelliteStatusChangeInternal(callbackId, true);
+}
+
+static int32_t OffSatelliteStatusChangeAllInternal(bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_gnssStatusInfoCallbacks.begin(); it != g_gnssStatusInfoCallbacks.end();) {
         if (*it == nullptr) {
             it = g_gnssStatusInfoCallbacks.erase(it);
             continue;
         }
+        found = true;
         Location::LocationErrCode errorCode = g_locatorProxy->UnregisterGnssStatusCallbackV9(*it);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
             return errorCode;
         }
         it = g_gnssStatusInfoCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffSatelliteStatusChange();
+}
+
+int32_t OffSatelliteStatusChangeAll()
+{
+    return OffSatelliteStatusChangeAllInternal(false);
+}
+
+int32_t OffSatelliteStatusChangeAllV2()
+{
+    return OffSatelliteStatusChangeAllInternal(true);
 }
 
 int32_t OnNmeaMessage(int64_t callbackId)
@@ -735,11 +937,12 @@ int32_t OnNmeaMessage(int64_t callbackId)
     return errorCode;
 }
 
-int32_t OffNmeaMessage(int64_t callbackId)
+static int32_t OffNmeaMessageInternal(int64_t callbackId, bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_nmeaCallbacks.begin(); it != g_nmeaCallbacks.end();) {
         if (*it == nullptr) {
             it = g_nmeaCallbacks.erase(it);
@@ -749,32 +952,61 @@ int32_t OffNmeaMessage(int64_t callbackId)
             ++it;
             continue;
         }
+        found = true;
         Location::LocationErrCode errorCode = g_locatorProxy->UnregisterNmeaMessageCallbackV9(*it);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
             return errorCode;
         }
         it = g_nmeaCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffNmeaMessage();
 }
 
-int32_t OffNmeaMessageAll()
+int32_t OffNmeaMessage(int64_t callbackId)
+{
+    return OffNmeaMessageInternal(callbackId, false);
+}
+
+int32_t OffNmeaMessageV2(int64_t callbackId)
+{
+    return OffNmeaMessageInternal(callbackId, true);
+}
+
+static int32_t OffNmeaMessageAllInternal(bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_nmeaCallbacks.begin(); it != g_nmeaCallbacks.end();) {
         if (*it == nullptr) {
             it = g_nmeaCallbacks.erase(it);
             continue;
         }
+        found = true;
         Location::LocationErrCode errorCode = g_locatorProxy->UnregisterNmeaMessageCallbackV9(*it);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
             return errorCode;
         }
         it = g_nmeaCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffNmeaMessage();
+}
+
+int32_t OffNmeaMessageAll()
+{
+    return OffNmeaMessageAllInternal(false);
+}
+
+int32_t OffNmeaMessageAllV2()
+{
+    return OffNmeaMessageAllInternal(true);
 }
 
 int32_t OnCountryCodeChange(int64_t callbackId)
@@ -795,11 +1027,12 @@ int32_t OnCountryCodeChange(int64_t callbackId)
     return errorCode;
 }
 
-int32_t OffCountryCodeChange(int64_t callbackId)
+static int32_t OffCountryCodeChangeInternal(int64_t callbackId, bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_countryCodeCallbacks.begin(); it != g_countryCodeCallbacks.end();) {
         if (*it == nullptr) {
             it = g_countryCodeCallbacks.erase(it);
@@ -809,32 +1042,61 @@ int32_t OffCountryCodeChange(int64_t callbackId)
             ++it;
             continue;
         }
+        found = true;
         Location::LocationErrCode errorCode = g_locatorProxy->UnregisterCountryCodeCallbackV9(*it);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
             return errorCode;
         }
         it = g_countryCodeCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffCountryCodeChange();
 }
 
-int32_t OffCountryCodeChangeAll()
+int32_t OffCountryCodeChange(int64_t callbackId)
+{
+    return OffCountryCodeChangeInternal(callbackId, false);
+}
+
+int32_t OffCountryCodeChangeV2(int64_t callbackId)
+{
+    return OffCountryCodeChangeInternal(callbackId, true);
+}
+
+static int32_t OffCountryCodeChangeAllInternal(bool enhanced)
 {
     if (g_locatorProxy == nullptr) {
         return ERRCODE_MEMORY_ERROR;
     }
+    bool found = false;
     for (auto it = g_countryCodeCallbacks.begin(); it != g_countryCodeCallbacks.end();) {
         if (*it == nullptr) {
             it = g_countryCodeCallbacks.erase(it);
             continue;
         }
+        found = true;
         Location::LocationErrCode errorCode = g_locatorProxy->UnregisterCountryCodeCallbackV9(*it);
         if (errorCode != Location::LocationErrCode::ERRCODE_SUCCESS) {
             return errorCode;
         }
         it = g_countryCodeCallbacks.erase(it);
     }
-    return Location::LocationErrCode::ERRCODE_SUCCESS;
+    if (!enhanced) {
+        return Location::LocationErrCode::ERRCODE_SUCCESS;
+    }
+    return found ? Location::LocationErrCode::ERRCODE_SUCCESS : CheckOffCountryCodeChange();
+}
+
+int32_t OffCountryCodeChangeAll()
+{
+    return OffCountryCodeChangeAllInternal(false);
+}
+
+int32_t OffCountryCodeChangeAllV2()
+{
+    return OffCountryCodeChangeAllInternal(true);
 }
 
 CArrI32 GetGeofenceSupportedCoordTypes(int32_t& errCode)

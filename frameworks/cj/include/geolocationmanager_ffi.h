@@ -62,19 +62,33 @@ FFI_EXPORT int32_t FfiGeoLocationManagerOnContinuousLocationRequest(CJContinuous
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationChange(int64_t callbackId);
 
+// V2 variants are used by the new location_cangjie_wrapper only. The non-V2
+// symbols keep the legacy behavior required by cangjie_compatible.
+FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationChangeV2(int64_t callbackId);
+
 FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationChangeAll();
+
+FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationChangeAllV2();
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOnLocationError(int64_t callbackId);
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationError(int64_t callbackId);
 
+FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationErrorV2(int64_t callbackId);
+
 FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationErrorAll();
+
+FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationErrorAllV2();
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOnLocationEnabledChange(int64_t callbackId);
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationEnabledChange(int64_t callbackId);
 
+FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationEnabledChangeV2(int64_t callbackId);
+
 FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationEnabledChangeAll();
+
+FFI_EXPORT int32_t FfiGeoLocationManagerOffLocationEnabledChangeAllV2();
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOnCachedGnssLocationsChange(CJCachedGnssLocationsRequest request,
     int64_t callbackId);
@@ -87,19 +101,31 @@ FFI_EXPORT int32_t FfiGeoLocationManagerOnSatelliteStatusChange(int64_t callback
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOffSatelliteStatusChange(int64_t callbackId);
 
+FFI_EXPORT int32_t FfiGeoLocationManagerOffSatelliteStatusChangeV2(int64_t callbackId);
+
 FFI_EXPORT int32_t FfiGeoLocationManagerOffSatelliteStatusChangeAll();
+
+FFI_EXPORT int32_t FfiGeoLocationManagerOffSatelliteStatusChangeAllV2();
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOnNmeaMessage(int64_t callbackId);
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOffNmeaMessage(int64_t callbackId);
 
+FFI_EXPORT int32_t FfiGeoLocationManagerOffNmeaMessageV2(int64_t callbackId);
+
 FFI_EXPORT int32_t FfiGeoLocationManagerOffNmeaMessageAll();
+
+FFI_EXPORT int32_t FfiGeoLocationManagerOffNmeaMessageAllV2();
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOnCountryCodeChange(int64_t callbackId);
 
 FFI_EXPORT int32_t FfiGeoLocationManagerOffCountryCodeChange(int64_t callbackId);
 
+FFI_EXPORT int32_t FfiGeoLocationManagerOffCountryCodeChangeV2(int64_t callbackId);
+
 FFI_EXPORT int32_t FfiGeoLocationManagerOffCountryCodeChangeAll();
+
+FFI_EXPORT int32_t FfiGeoLocationManagerOffCountryCodeChangeAllV2();
 
 FFI_EXPORT CArrI32 FfiGeoLocationManagerGetGeofenceSupportedCoordTypes(int32_t* errCode);
 }
