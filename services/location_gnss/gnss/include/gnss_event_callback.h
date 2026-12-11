@@ -17,6 +17,10 @@
 #define GNSS_EVENT_CALLBACK_H
 #ifdef FEATURE_GNSS_SUPPORT
 
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <string>
 #include <v2_0/ignss_callback.h>
 #include "satellite_status.h"
 
@@ -29,6 +33,8 @@ using HDI::Location::Gnss::V2_0::GnssCapabilities;
 using HDI::Location::Gnss::V2_0::SatelliteStatusInfo;
 using HDI::Location::Gnss::V2_0::GnssRefInfoType;
 using HDI::Location::Gnss::V2_0::GnssNiNotificationRequest;
+
+class Location;
 
 class GnssEventCallback : public IGnssCallback {
 public:
@@ -44,12 +50,17 @@ public:
     int32_t ReportGnssNiNotification(const GnssNiNotificationRequest& notification) override;
 private:
     void SendDummySvInfo();
+    void ParseFloorDataInfo(std::string& nmea);
+    void AddFloorInfoToLocation(std::shared_ptr<Location>& location);
     bool IsNeedSvIncrease();
     bool IsSvTypeGps(const std::unique_ptr<SatelliteStatus> &sv, int index);
     bool IsSvUsed(const std::unique_ptr<SatelliteStatus> &sv, int index);
     void AddDummySv(std::unique_ptr<SatelliteStatus> &sv, int svid, int cN0Dbhz);
     void ReportDummySv(const std::unique_ptr<SatelliteStatus> &sv);
     std::mutex svInfoMutex_;
+    std::mutex floorInfoMutex_;
+    std::string floorData_;
+    int64_t lastFloorDataTime_ = 0;
 };
 }  // namespace Location
 }  // namespace OHOS
