@@ -234,7 +234,10 @@ public:
     ErrCode SetFreezeLocatingInterval(int32_t uid, const std::vector<int32_t>& pidList,
         int32_t interval) override;
     int GetActiveRequestNum();
+    void PreRegisterPermissionCallback(const uint32_t callingTokenId,
+        const std::vector<std::string>& permissionNameList);
     void RegisterPermissionCallback(const uint32_t callingTokenId, const std::vector<std::string>& permissionNameList);
+    void PreUnregisterPermissionCallback(const uint32_t callingTokenId);
     void UnregisterPermissionCallback(const uint32_t callingTokenId);
     int UpdatePermissionUsedRecord(uint32_t tokenId, std::string permissionName,
         int permUsedType, int succCnt, int failCnt);

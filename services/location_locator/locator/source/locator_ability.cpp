@@ -2215,6 +2215,19 @@ ErrCode LocatorAbility::SetFreezeLocatingInterval(
     return ERRCODE_SUCCESS;
 }
 
+void LocatorAbility::PreRegisterPermissionCallback(const uint32_t callingTokenId,
+    const std::vector<std::string>& permissionNameList)
+{
+    auto task = [=]() {
+        LocatorAbility::GetInstance()->RegisterPermissionCallback(callingTokenId, permissionNameList);
+    };
+    if (locatorHandler_ == nullptr) {
+        LBSLOGE(LOCATOR, "null locatorHandler_");
+        return;
+    }
+    locatorHandler_->PostTask(task);
+}
+
 void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
     const std::vector<std::string>& permissionNameList)
 {
@@ -2223,11 +2236,14 @@ void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
         LBSLOGE(LOCATOR, "permissionMap is null.");
         return;
     }
+    if (permissionMap_->find(callingTokenId) != permissionMap_->end()) {
+        LBSLOGI(LOCATOR, "%{public}d already registered permission callback", callingTokenId);
+        return;
+    }
     PermStateChangeScope scopeInfo;
     scopeInfo.permList = permissionNameList;
     scopeInfo.tokenIDs = {callingTokenId};
     auto callbackPtr = std::make_shared<PermissionStatusChangeCb>(scopeInfo);
-    permissionMap_->erase(callingTokenId);
     if (permissionMap_->size() < MAX_PERMISSION_NUM) {
         permissionMap_->insert(std::make_pair(callingTokenId, callbackPtr));
     } else {
@@ -2239,8 +2255,21 @@ void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
         callingTokenId, std::to_string(permissionMap_->size()).c_str());
     int32_t res = AccessTokenKit::RegisterPermStateChangeCallback(callbackPtr);
     if (res != SUCCESS) {
-        LBSLOGE(LOCATOR, "RegisterPermStateChangeCallback failed.");
+        LBSLOGE(LOCATOR, "RegisterPermStateChangeCallback failed. errorCode:%{public}d", res);
+        permissionMap_->erase(callingTokenId);
     }
+}
+
+void LocatorAbility::PreUnregisterPermissionCallback(const uint32_t callingTokenId)
+{
+    auto task = [=]() {
+        LocatorAbility::GetInstance()->UnregisterPermissionCallback(callingTokenId);
+    };
+    if (locatorHandler_ == nullptr) {
+        LBSLOGE(LOCATOR, "null locatorHandler_");
+        return;
+    }
+    locatorHandler_->PostTask(task);
 }
 
 void LocatorAbility::UnregisterPermissionCallback(const uint32_t callingTokenId)
