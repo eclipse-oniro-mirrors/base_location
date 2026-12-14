@@ -146,7 +146,7 @@ bool RequestManager::UpdateUsingApproximatelyPermission(std::shared_ptr<Request>
         DecreaseWorkingPidsCount(request->GetPid());
         bool isNeedStop = IsNeedStopUsingPermission(request->GetPid());
         if (isNeedStop) {
-            locatorAbility->UnregisterPermissionCallback(request->GetTokenId());
+            locatorAbility->PreUnregisterPermissionCallback(request->GetTokenId());
             ret = PrivacyKit::StopUsingPermission(callingTokenId, ACCESS_APPROXIMATELY_LOCATION, request->GetPid());
             if (ret != ERRCODE_SUCCESS && locatorAbility->IsHapCaller(callingTokenId)) {
                 LBSLOGE(REQUEST_MANAGER, "StopUsingPermission failed ret=%{public}d", ret);
@@ -212,7 +212,7 @@ void RequestManager::HandleStartLocating(std::shared_ptr<Request> request)
     bool isNewRequest = RestorRequest(request);
     // update request map
     if (isNewRequest) {
-        locatorAbility->RegisterPermissionCallback(request->GetTokenId(),
+        locatorAbility->PreRegisterPermissionCallback(request->GetTokenId(),
             {ACCESS_APPROXIMATELY_LOCATION, ACCESS_LOCATION, ACCESS_BACKGROUND_LOCATION});
         UpdateRequestRecord(request, true);
         locatorDftManager->LocationSessionStart(request);

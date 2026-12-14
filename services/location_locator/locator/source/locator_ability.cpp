@@ -2215,6 +2215,19 @@ ErrCode LocatorAbility::SetFreezeLocatingInterval(
     return ERRCODE_SUCCESS;
 }
 
+void LocatorAbility::PreRegisterPermissionCallback(const uint32_t callingTokenId,
+    const std::vector<std::string>& permissionNameList)
+{
+    auto task = [=]() {
+        LocatorAbility::GetInstance()->RegisterPermissionCallback(callingTokenId, permissionNameList);
+    };
+    if (locatorHandler_ == nullptr) {
+        LBSLOGE(LOCATOR, "null locatorHandler_");
+        return;
+    }
+    locatorHandler_->PostTask(task);
+}
+
 void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
     const std::vector<std::string>& permissionNameList)
 {
@@ -2245,6 +2258,18 @@ void LocatorAbility::RegisterPermissionCallback(const uint32_t callingTokenId,
         LBSLOGE(LOCATOR, "RegisterPermStateChangeCallback failed. errorCode:%{public}d", res);
         permissionMap_->erase(callingTokenId);
     }
+}
+
+void LocatorAbility::PreUnregisterPermissionCallback(const uint32_t callingTokenId)
+{
+    auto task = [=]() {
+        LocatorAbility::GetInstance()->UnregisterPermissionCallback(callingTokenId);
+    };
+    if (locatorHandler_ == nullptr) {
+        LBSLOGE(LOCATOR, "null locatorHandler_");
+        return;
+    }
+    locatorHandler_->PostTask(task);
 }
 
 void LocatorAbility::UnregisterPermissionCallback(const uint32_t callingTokenId)
