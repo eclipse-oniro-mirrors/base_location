@@ -1,0 +1,15 @@
+{
+  global:
+    Create;
+    __cfi_check;
+    _ZTV*;
+    _ZTT*;
+    _ZTC*;
+    _ZTI*;
+    _ZTS*;
+    extern "C++" {
+      OHOS::Location::LbsResource::*;
+    };
+  local:
+    *;
+};

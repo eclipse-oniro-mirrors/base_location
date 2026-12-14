@@ -68,6 +68,8 @@ ohos_shared_library("location_ndk") {
     "ipc:ipc_single",
   ]
 
+  version_script = "liblocationndk.map"
+
   relative_install_dir = "ndk"
   part_name = "location"
   subsystem_name = "location"

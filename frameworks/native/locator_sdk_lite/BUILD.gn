@@ -68,6 +68,8 @@ ohos_shared_library("locator_sdk_lite") {
     "-fdata-sections",
   ]
 
+  version_script = "liblocator_sdk_lite.map"
+
   defines = []
 
   innerapi_tags = [ "platformsdk" ]

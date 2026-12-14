@@ -1,49 +1,92 @@
+# Version script for liblbsservice_common.z.so.
+# Strategy: demangled whitelist. Tool classes and data classes are
+# declared in public inner API headers (interfaces/inner_api/include).
+# Location / RequestConfig / SatelliteStatus copies are compiled from
+# base_module sources; the authoritative provider is liblbsbase_module.z.so,
+# but not every caller links it (e.g. nfc_ext_service, msdp device_status
+# link only lbsservice_common), so their symbols must stay exported here.
+# std::__h weak template vtables and thunks are hidden.
+# Note: verified against product binaries (lld behavior):
+# - exact quoted demangled names inside the extern "C++" block DO match
+# - wildcard quoted demangled names ("vtable for *") do NOT match
+# - top-level mangled globs (_ZTV* etc.) DO match
+# RTTI patterns below therefore use top-level mangled globs.
+# Construction vtables for data classes stay hidden (verified: no
+# downstream UND references); the vtable/VTT entries are exported
+# via exact quoted names. UIExtensionAbilityConnection (KEEP class,
+# multiple virtual inheritance) gets a class-scoped cvtable glob.
+# Exception: webview (base/web, not modifiable here) and the cj FFI
+# module (frameworks/cj) link against this SO and reference data-class
+# symbols directly without declaring a lbsbase_module dependency; they
+# were resolved from the copies compiled into this SO before
+# governance. Export the exact mangled names so those copies survive
+# --gc-sections and those callers keep resolving them from
+# liblbsservice_common.z.so.
+ 
 {
   global:
-    "*RequestConfig*";
-    "*LocationSaLoadManager*";
-    "*Unmarshalling*";
-    "*GetLabel*";
-    "*GetCapability*";
-    "*Request*";
-    "*SetLocationWorkingState*";
-    "*LocationDumper*";
-    "*CommonUtils*";
-    "*GeocodingMockInfo*";
-    "*PermissionManager*";
-    "*AppIdentity*";
-    "*QuerySwitchState*";
-    "*WriteLocationInnerEvent*";
+    __cfi_check;
+    # Location / RequestConfig / SatelliteStatus data classes are also consumed
+    # directly by callers that do not link the authoritative liblbsbase_module
+    # provider (liblocation_framework_ext, nfc_ext_service, msdp device_status).
     "*Location*Location*";
-    "*Location*CountDownLatch*";
-    "*Location*GeoAddress*";
-    "*Location*UIExtensionAbilityConnection*";
-    "*Location*WriteGnssStateEvent*";
-    "*Location*SatelliteStatus*";
-    "*Location*WriteAppLocatingStateEvent*";
-    "*ExecuteHookWhenAddWorkRecord*";
-    "*LOCATOR_SA_LOCATION_PERMISSION_CHECK*";
-    "*ExecuteHookReportManagerGetCacheLocation*";
-    "*ExecuteHookEnableAbility*";
-    "*ExecuteHookWhenSetAgnssServer*";
-    "*ExecuteHookWhenSimStateChange*";
-    "*ExecuteHookWhenApproximatelyLocation*";
-    "*BluetoothScanResult*";
-    "*ExecuteHookWhenStartScanBluetoothDevice*";
-    "*ExecuteHookWhenReportBluetoothScanResult*";
-    "*ProxyFreezeManager*";
-    "*ExecuteHookWhenWifiScanStateChanged*";
-    "*ExecuteHookWhenCustConfigPolicyChange*";
-    "*ExecuteHookWhenCheckIsAppBackground*";
-    "*BeaconFence*";
-    "*ExecuteHookWhenOnUserSwitch*";
-    "*ExecuteHookWhenStartCellScan*";
-    "*DistrictInfoRequest*";
-    "*DistrictInfo*";
-    "*ExecuteHookWhenStartSkiingMode*";
-    "*ExecuteHookWhenStopSkiingMode*";
-    "*ExecuteHookWhenReportSkiSessions*";
-    "*ExecuteHookWhenHandleRequest*";
+    "*RequestConfig*";
+    "*SatelliteStatus*";
+    _ZTC*UIExtensionAbilityConnection*;
+    _ZTI*UIExtensionAbilityConnection*;
+    _ZTS*UIExtensionAbilityConnection*;
+    _ZN4OHOS8Location8LocationC1ERKS1_;
+    _ZN4OHOS8Location8LocationC2ERKS1_;
+    _ZN4OHOS8Location8Location23UnmarshallingMakeUniqueERNS_6ParcelE;
+    _ZN4OHOS8Location13RequestConfigC1Ev;
+    _ZN4OHOS8Location13RequestConfigC2Ev;
+    _ZN4OHOS8Location15SatelliteStatus13UnmarshallingERNS_6ParcelE;
+    extern "C++" {
+      OHOS::Location::Request::*;
+      OHOS::Location::CommonUtils::*;
+      OHOS::Location::HookUtils::*;
+      OHOS::Location::LocationDataRdbManager::*;
+      OHOS::Location::LocationDataRdbHelper::*;
+      OHOS::Location::PermissionManager::*;
+      OHOS::Location::LocationDumper::*;
+      OHOS::Location::CountDownLatch::*;
+      OHOS::Location::ProxyFreezeManager::*;
+      OHOS::Location::SaLoadWithStatistic::*;
+      OHOS::Location::UIExtensionAbilityConnection::*;
+      OHOS::Location::AppIdentity::*;
+      OHOS::Location::BeaconFence::*;
+      OHOS::Location::BeaconFenceRequest::*;
+      OHOS::Location::BluetoothScanResult::*;
+      OHOS::Location::DistrictInfo::*;
+      OHOS::Location::DistrictInfoRequest::*;
+      OHOS::Location::GeoAddress::*;
+      OHOS::Location::GeocodeConvertAddressRequest::*;
+      OHOS::Location::GeocodeConvertLocationRequest::*;
+      OHOS::Location::GeocodingMockInfo::*;
+      OHOS::Location::Write*;
+      "vtable for OHOS::Location::AppIdentity";
+      "vtable for OHOS::Location::BeaconFence";
+      "vtable for OHOS::Location::BeaconFenceRequest";
+      "vtable for OHOS::Location::BluetoothScanResult";
+      "vtable for OHOS::Location::CommonUtils::ProxyDeathRecipient";
+      "vtable for OHOS::Location::DistrictInfo";
+      "vtable for OHOS::Location::DistrictInfoRequest";
+      "vtable for OHOS::Location::GeoAddress";
+      "vtable for OHOS::Location::GeocodeConvertAddressRequest";
+      "vtable for OHOS::Location::GeocodeConvertLocationRequest";
+      "vtable for OHOS::Location::GeocodingMockInfo";
+      "vtable for OHOS::Location::UIExtensionAbilityConnection";
+      "VTT for OHOS::Location::BeaconFence";
+      "VTT for OHOS::Location::BeaconFenceRequest";
+      "VTT for OHOS::Location::BluetoothScanResult";
+      "VTT for OHOS::Location::DistrictInfo";
+      "VTT for OHOS::Location::DistrictInfoRequest";
+      "VTT for OHOS::Location::GeoAddress";
+      "VTT for OHOS::Location::GeocodeConvertAddressRequest";
+      "VTT for OHOS::Location::GeocodeConvertLocationRequest";
+      "VTT for OHOS::Location::GeocodingMockInfo";
+      "VTT for OHOS::Location::UIExtensionAbilityConnection";
+    };
   local:
     *;
 };

@@ -1,0 +1,22 @@
+# Used to control the export of dynamic library symbols.
+# KEEP: public ABI of LocatorAgentManager (interfaces/inner_api/include/locator_agent.h) + CFI check.
+# HIDE: private methods, Native*CallbackHost RTTI family, LocatorServiceProxy::delegator_ WEAK copy.
+{
+  global:
+    __cfi_check;
+    extern "C++" {
+      "OHOS::Location::LocatorAgentManager::GetInstance()";
+      "OHOS::Location::LocatorAgentManager::LocatorAgentManager()";
+      "OHOS::Location::LocatorAgentManager::~LocatorAgentManager()";
+      "OHOS::Location::LocatorAgentManager::StartGnssLocating(OHOS::Location::LocationCallbackIfaces const&)";
+      "OHOS::Location::LocatorAgentManager::StopGnssLocating()";
+      "OHOS::Location::LocatorAgentManager::RegisterGnssStatusCallback(OHOS::Location::SvStatusCallbackIfaces const&)";
+      "OHOS::Location::LocatorAgentManager::UnregisterGnssStatusCallback()";
+      "OHOS::Location::LocatorAgentManager::RegisterNmeaMessageCallback(OHOS::Location::GnssNmeaCallbackIfaces const&)";
+      "OHOS::Location::LocatorAgentManager::UnregisterNmeaMessageCallback()";
+      "OHOS::Location::LocatorAgentManager::ResetLocatorAgent(OHOS::wptr<OHOS::IRemoteObject> const&)";
+    };
+ 
+  local:
+    *;
+};

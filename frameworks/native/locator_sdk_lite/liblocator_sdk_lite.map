@@ -1,0 +1,21 @@
+{
+  global:
+    __cfi_check;
+    _ZTCN4OHOS*;
+    _ZTIN4OHOS*;
+    _ZTSN4OHOS*;
+    extern "C++" {
+      OHOS::Location::LocatorImplLite::*;
+      OHOS::Location::LocationDataManager::*;
+      OHOS::Location::CallbackResumeManager::*;
+      OHOS::Location::LocatorSystemAbilityListener::*;
+      OHOS::Location::SwitchCallbackProxy::*;
+      "vtable for OHOS::Location::LocatorSystemAbilityListener";
+      "VTT for OHOS::Location::LocatorSystemAbilityListener";
+      "vtable for OHOS::Location::SwitchCallbackProxy";
+      "VTT for OHOS::Location::SwitchCallbackProxy";
+      "vtable for OHOS::Location::CallbackResumeManager";
+    };
+  local:
+    *;
+};

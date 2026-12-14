@@ -28,6 +28,9 @@
 #include "location_log.h"
 #include "location_sa_load_manager.h"
 #include "locator.h"
+// Keep the generated proxy header included so the BrokerDelegator/LocatorServiceProxy
+// references make the linker retain liblocator_interface_proxy.z.so under --as-needed.
+#include "locator_service_proxy.h"
 #include "app_identity.h"
 #include "permission_manager.h"
 #include "geocode_convert_address_request.h"

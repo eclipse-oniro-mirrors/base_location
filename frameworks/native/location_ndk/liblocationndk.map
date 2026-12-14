@@ -1,0 +1,15 @@
+{
+  global:
+    OH_Location*;
+    __cfi_check;
+    _ZTVN4OHOS*;
+    _ZTTN4OHOS*;
+    _ZTCN4OHOS*;
+    _ZTIN4OHOS*;
+    _ZTSN4OHOS*;
+    extern "C++" {
+      OHOS::Location::LocationInfoCallbackHost::*;
+    };
+  local:
+    *;
+};
