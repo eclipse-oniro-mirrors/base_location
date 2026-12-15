@@ -28,6 +28,7 @@
     _ZTVN4OHOS8Location18LocatorServiceStubE;
     _ZTTN4OHOS8Location18LocatorServiceStubE;
     _ZTCN4OHOS8Location18LocatorServiceStubE*;
+    _ZN4OHOS8Location15GeofenceRequest13UnmarshallingE*;
   local:
     *;
 };
