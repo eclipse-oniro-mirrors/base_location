@@ -79,6 +79,7 @@ if (location_feature_with_gnss) {
       "relational_store:native_rdb",
       "safwk:system_ability_fwk",
       "samgr:samgr_proxy",
+      "init:libbegetutil",
       "resource_schedule_service:ressched_client",
     ]
 
@@ -218,6 +219,7 @@ if (location_feature_with_gnss) {
       "relational_store:native_rdb",
       "safwk:system_ability_fwk",
       "samgr:samgr_proxy",
+      "init:libbegetutil",
       "resource_schedule_service:ressched_client",
     ]
 

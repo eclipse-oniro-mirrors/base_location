@@ -15,8 +15,11 @@
 
 #ifdef FEATURE_GNSS_SUPPORT
 #include "gnss_event_callback.h"
+#include <chrono>
 #include <singleton.h>
 #include <sys/time.h>
+#include <vector>
+#include "parameters.h"
 #include "ipc_skeleton.h"
 #include "common_utils.h"
 #include "gnss_ability.h"
@@ -78,6 +81,7 @@ int32_t GnssEventCallback::ReportLocation(const LocationInfo& location)
         IPCSkeleton::SetCallingIdentity(identity);
         return ERR_OK;
     }
+    AddFloorInfoToLocation(locationNew);
     // add dummy sv if needed
     SendDummySvInfo();
     struct timeval now;
@@ -106,6 +110,7 @@ int32_t GnssEventCallback::ReportNmea(int64_t timestamp, const std::string& nmea
 {
     auto gnssAbility = GnssAbility::GetInstance();
     std::string nmeaStr = nmea;
+    ParseFloorDataInfo(nmeaStr);
     gnssAbility->ReportNmea(timestamp, nmeaStr);
     return ERR_OK;
 }
@@ -313,6 +318,103 @@ int32_t GnssEventCallback::ReportGnssNiNotification(const GnssNiNotificationRequ
     auto agnssNiManager = AGnssNiManager::GetInstance();
     agnssNiManager->HandleNiNotification(notification);
     return ERR_OK;
+}
+
+namespace {
+constexpr int64_t FLOOR_DATA_VALID_MS = 1500;
+constexpr size_t FLOOR_DATA_MIN_FIELDS = 4;
+constexpr size_t FLOOR_DATA_FULL_FIELDS = 7;
+constexpr size_t FLOOR_FIELD_IDX = 1;
+constexpr size_t FLOOR_INFO_FIELD_IDX = 2;
+constexpr size_t FLOOR_ACC_FIELD_IDX = 3;
+constexpr size_t FLOOR_LIST_FIELD_IDX = 4;
+constexpr size_t LOCATION_ADDRESS_FIELD_IDX = 5;
+constexpr size_t BUILDING_ID_FIELD_IDX = 6;
+constexpr const char* FLOOR_TAG = "$FloorDataInfo";
+constexpr const char* FLOOR_ADDITION_KEY = "autoFloor:";
+constexpr const char* FLOOR_INFO_ADDITION_KEY = "autoFloorInfo:";
+constexpr const char* FLOOR_ACC_ADDITION_KEY = "autoFloorAcc:";
+constexpr const char* FLOOR_LIST_ADDITION_KEY = "autoFloorList:";
+constexpr const char* ADDRESS_ADDITION_KEY = "autoLocationAddress:";
+constexpr const char* BUILDING_ID_ADDITION_KEY = "autoBuildingId:";
+constexpr const char* SYSPARAM_DEVICE_TYPE = "const.product.devicetype";
+constexpr const char* DEVICE_TYPE_CAR = "car";
+
+bool IsCarDevice()
+{
+    static const bool isCarDevice = (system::GetParameter(SYSPARAM_DEVICE_TYPE, "") == DEVICE_TYPE_CAR);
+    return isCarDevice;
+}
+
+void TrimTrailingWhitespace(std::string& str)
+{
+    while (!str.empty() && (str.back() == '\r' || str.back() == '\n' ||
+        str.back() == ' ' || str.back() == '\t')) {
+            str.pop_back();
+        }
+}
+}
+
+void GnssEventCallback::ParseFloorDataInfo(std::string& nmea)
+{
+    if (!IsCarDevice()) {
+        return;
+    }
+    std::string::size_type pos = nmea.find(FLOOR_TAG);
+    if (pos == std::string::npos) {
+        return;
+    }
+    std::string::size_type end = nmea.find('$', pos + 1);
+    std::string floorLine = (end == std::string::npos) ? nmea.substr(pos) : nmea.substr(pos, end - pos);
+    size_t floorRawLen = floorLine.length();
+    TrimTrailingWhitespace(floorLine);
+    if (floorLine.empty()) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(floorInfoMutex_);
+        floorData_ = floorLine;
+        lastFloorDataTime_ = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+    nmea.erase(pos, floorRawLen);
+}
+
+void GnssEventCallback::AddFloorInfoToLocation(std::shared_ptr<Location>& location)
+{
+    if (location == nullptr || !IsCarDevice()) {
+        return;
+    }
+    std::string floorData;
+    {
+        std::lock_guard<std::mutex> lock(floorInfoMutex_);
+        int64_t currentTime = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (floorData_.empty() || (currentTime - lastFloorDataTime_) > FLOOR_DATA_VALID_MS) {
+            LBSLOGW(GNSS, "floor data expired or empty, skip attach");
+            return;
+        }
+        floorData = floorData_;
+    }
+    std::vector<std::string> fields = CommonUtils::Split(floorData, ",");
+    if (fields.size() != FLOOR_DATA_MIN_FIELDS && fields.size() != FLOOR_DATA_FULL_FIELDS) {
+        LBSLOGW(GNSS, "unsupported floor field count: %{public}zu, drop", fields.size());
+        return;
+    }
+    if (fields[FLOOR_FIELD_IDX].empty() || fields[FLOOR_ACC_FIELD_IDX].empty()) {
+        LBSLOGW(GNSS, "invalid floor data: %{public}s", floorData.c_str());
+        return;
+    }
+    std::vector<std::string> additions;
+    additions.emplace_back(std::string(FLOOR_ADDITION_KEY) + fields[FLOOR_FIELD_IDX]);
+    additions.emplace_back(std::string(FLOOR_INFO_ADDITION_KEY) + fields[FLOOR_INFO_FIELD_IDX]);
+    additions.emplace_back(std::string(FLOOR_ACC_ADDITION_KEY) + fields[FLOOR_ACC_FIELD_IDX]);
+    if (fields.size() == FLOOR_DATA_FULL_FIELDS) {
+        additions.emplace_back(std::string(FLOOR_LIST_ADDITION_KEY) + fields[FLOOR_LIST_FIELD_IDX]);
+        additions.emplace_back(std::string(ADDRESS_ADDITION_KEY) + fields[LOCATION_ADDRESS_FIELD_IDX]);
+        additions.emplace_back(std::string(BUILDING_ID_ADDITION_KEY) + fields[BUILDING_ID_FIELD_IDX]);
+    }
+    location->SetAdditions(additions, false);
 }
 }  // namespace Location
 }  // namespace OHOS
