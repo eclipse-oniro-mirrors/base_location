@@ -3610,6 +3610,8 @@ HWTEST_F(GnssAbilityTest, ProcessReportLocationMockNonEmpty001, TestSize.Level1)
     locations.push_back(location);
     ability_->SetMocked(0, locations);
     ability_->ProcessReportLocationMock();
+    EXPECT_EQ(1u, ability_->GetLocationMock().size());
+    ability_->ProcessReportLocationMock();
     EXPECT_EQ(0u, ability_->GetLocationMock().size());
     EXPECT_EQ(ERRCODE_SUCCESS, ability_->DisableMock());
     EXPECT_FALSE(ability_->IsMockEnabled());
