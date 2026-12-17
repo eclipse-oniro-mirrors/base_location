@@ -65,7 +65,7 @@ PassiveAbilityStub::PassiveAbilityStub()
 int PassiveAbilityStub::SendLocationRequestInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     std::unique_ptr<WorkRecord> workrecord = WorkRecord::Unmarshalling(data);
@@ -76,7 +76,7 @@ int PassiveAbilityStub::SendLocationRequestInner(MessageParcel &data, MessagePar
 int PassiveAbilityStub::SetEnableInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(SetEnable(data.ReadBool()));
@@ -86,7 +86,7 @@ int PassiveAbilityStub::SetEnableInner(MessageParcel &data, MessageParcel &reply
 int PassiveAbilityStub::EnableMockInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(EnableMock());
@@ -96,7 +96,7 @@ int PassiveAbilityStub::EnableMockInner(MessageParcel &data, MessageParcel &repl
 int PassiveAbilityStub::DisableMockInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(DisableMock());
@@ -106,7 +106,7 @@ int PassiveAbilityStub::DisableMockInner(MessageParcel &data, MessageParcel &rep
 int PassiveAbilityStub::SetMockedLocationsInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(PassiveInterfaceCode::SET_MOCKED_LOCATIONS), data, reply);
@@ -118,12 +118,12 @@ int PassiveAbilityStub::OnRemoteRequest(uint32_t code,
     MessageParcel &data, MessageParcel &reply, MessageOption &option)
 {
     pid_t callingPid = IPCSkeleton::GetCallingPid();
-    pid_t callingUid = IPCSkeleton::GetCallingUid();
+    pid_t callingAppUid = IPCSkeleton::GetCallingAppUid();
     AppIdentity identity;
     identity.SetPid(callingPid);
-    identity.SetUid(callingUid);
+    identity.SetAppUid(callingAppUid);
     LBSLOGD(PASSIVE, "OnRemoteRequest cmd = %{public}u, flags= %{public}d, pid= %{public}d, uid= %{public}d",
-        code, option.GetFlags(), callingPid, callingUid);
+        code, option.GetFlags(), callingPid, callingAppUid);
 
     if (data.ReadInterfaceToken() != GetDescriptor()) {
         LBSLOGE(PASSIVE, "invalid token.");

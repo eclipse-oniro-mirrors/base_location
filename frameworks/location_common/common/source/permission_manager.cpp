@@ -84,9 +84,9 @@ bool PermissionManager::CheckSecureSettings(uint32_t tokenId, uint32_t firstToke
     return CheckPermission(MANAGE_SECURE_SETTINGS, tokenId, firstTokenId);
 }
 
-bool PermissionManager::CheckCallingPermission(pid_t callingUid, pid_t callingPid, MessageParcel &reply)
+bool PermissionManager::CheckCallingPermission(pid_t callingAppUid, pid_t callingPid, MessageParcel &reply)
 {
-    if (callingUid != static_cast<pid_t>(getuid()) || callingPid != getpid()) {
+    if (callingAppUid != static_cast<pid_t>(getappuid()) || callingPid != getpid()) {
         LBSLOGE(LOCATOR, "uid pid not match locationhub process.");
         reply.WriteInt32(LOCATION_ERRCODE_PERMISSION_DENIED);
         return false;

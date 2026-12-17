@@ -67,7 +67,7 @@ NetworkAbilityStub::NetworkAbilityStub()
 int NetworkAbilityStub::SendLocationRequestInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(NetworkInterfaceCode::SEND_LOCATION_REQUEST), data, reply);
@@ -78,7 +78,7 @@ int NetworkAbilityStub::SendLocationRequestInner(MessageParcel &data, MessagePar
 int NetworkAbilityStub::SetMockLocationsInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     SendMessage(static_cast<uint32_t>(NetworkInterfaceCode::SET_MOCKED_LOCATIONS), data, reply);
@@ -89,7 +89,7 @@ int NetworkAbilityStub::SetMockLocationsInner(MessageParcel &data, MessageParcel
 int NetworkAbilityStub::SetEnableInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(SetEnable(data.ReadBool()));
@@ -99,7 +99,7 @@ int NetworkAbilityStub::SetEnableInner(MessageParcel &data, MessageParcel &reply
 int NetworkAbilityStub::EnableMockInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(EnableMock());
@@ -109,7 +109,7 @@ int NetworkAbilityStub::EnableMockInner(MessageParcel &data, MessageParcel &repl
 int NetworkAbilityStub::DisableMockInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity,
     bool &isMessageRequest)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     reply.WriteInt32(DisableMock());
@@ -120,14 +120,14 @@ int NetworkAbilityStub::OnRemoteRequest(uint32_t code,
     MessageParcel &data, MessageParcel &reply, MessageOption &option)
 {
     pid_t callingPid = IPCSkeleton::GetCallingPid();
-    pid_t callingUid = IPCSkeleton::GetCallingUid();
+    pid_t callingAppUid = IPCSkeleton::GetCallingAppUid();
     AppIdentity identity;
     identity.SetPid(callingPid);
-    identity.SetUid(callingUid);
+    identity.SetAppUid(callingAppUid);
     std::string currentTime = std::to_string(CommonUtils::GetCurrentTimeStamp());
     LBSLOGI(NETWORK,
         "OnRemoteRequest cmd=%{public}u,flags=%{public}d,pid=%{public}d,uid=%{public}d,time=%{public}s",
-        code, option.GetFlags(), callingPid, callingUid, currentTime.c_str());
+        code, option.GetFlags(), callingPid, callingAppUid, currentTime.c_str());
 
     if (data.ReadInterfaceToken() != GetDescriptor()) {
         LBSLOGE(NETWORK, "invalid token.");

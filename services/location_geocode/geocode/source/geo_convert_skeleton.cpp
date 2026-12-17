@@ -78,7 +78,7 @@ std::vector<std::shared_ptr<GeocodingMockInfo>> GeoConvertServiceStub::ParseGeoc
 
 int GeoConvertServiceStub::IsGeoConvertAvailableInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     IsGeoConvertAvailable(reply);
@@ -87,7 +87,7 @@ int GeoConvertServiceStub::IsGeoConvertAvailableInner(MessageParcel &data, Messa
 
 int GeoConvertServiceStub::GetAddressByCoordinateInner(MessageParcel &data, MessageParcel &reply, AppIdentity &identity)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     GetAddressByCoordinate(data, reply);
@@ -97,7 +97,7 @@ int GeoConvertServiceStub::GetAddressByCoordinateInner(MessageParcel &data, Mess
 int GeoConvertServiceStub::GetAddressByLocationNameInner(
     MessageParcel &data, MessageParcel &reply, AppIdentity &identity)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     GetAddressByLocationName(data, reply);
@@ -107,7 +107,7 @@ int GeoConvertServiceStub::GetAddressByLocationNameInner(
 int GeoConvertServiceStub::EnableReverseGeocodingMockInner(
     MessageParcel &data, MessageParcel &reply, AppIdentity &identity)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     EnableReverseGeocodingMock() ? reply.WriteInt32(ERRCODE_SUCCESS) :
@@ -118,7 +118,7 @@ int GeoConvertServiceStub::EnableReverseGeocodingMockInner(
 int GeoConvertServiceStub::DisableReverseGeocodingMockInner(
     MessageParcel &data, MessageParcel &reply, AppIdentity &identity)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     DisableReverseGeocodingMock() ? reply.WriteInt32(ERRCODE_SUCCESS) :
@@ -129,7 +129,7 @@ int GeoConvertServiceStub::DisableReverseGeocodingMockInner(
 int GeoConvertServiceStub::SetGeocodingMockInfoInner(
     MessageParcel &data, MessageParcel &reply, AppIdentity &identity)
 {
-    if (!PermissionManager::CheckCallingPermission(identity.GetUid(), identity.GetPid(), reply)) {
+    if (!PermissionManager::CheckCallingPermission(identity.GetAppUid(), identity.GetPid(), reply)) {
         return LOCATION_ERRCODE_PERMISSION_DENIED;
     }
     std::vector<std::shared_ptr<GeocodingMockInfo>> mockInfo = ParseGeocodingMockInfos(data);
@@ -141,13 +141,13 @@ int GeoConvertServiceStub::OnRemoteRequest(uint32_t code,
     MessageParcel &data, MessageParcel &reply, MessageOption &option)
 {
     pid_t callingPid = IPCSkeleton::GetCallingPid();
-    pid_t callingUid = IPCSkeleton::GetCallingUid();
+    pid_t callingAppUid = IPCSkeleton::GetCallingAppUid();
     AppIdentity identity;
     identity.SetPid(callingPid);
-    identity.SetUid(callingUid);
+    identity.SetAppUid(callingAppUid);
     LBSLOGI(GEO_CONVERT,
         "cmd = %{public}u, flags= %{public}d, pid= %{public}d, uid = %{public}d, timestamp = %{public}s",
-        code, option.GetFlags(), callingPid, callingUid, std::to_string(CommonUtils::GetCurrentTimeStamp()).c_str());
+        code, option.GetFlags(), callingPid, callingAppUid, std::to_string(CommonUtils::GetCurrentTimeStamp()).c_str());
     if (data.ReadInterfaceToken() != GetDescriptor()) {
         LBSLOGE(GEO_CONVERT, "invalid token.");
         return ERRCODE_SERVICE_UNAVAILABLE;

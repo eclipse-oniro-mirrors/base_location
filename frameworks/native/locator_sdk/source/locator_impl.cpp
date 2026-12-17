@@ -77,7 +77,7 @@ bool LocatorImpl::IsLocationEnabled()
 {
     LBSLOGD(LOCATION_NAPI, "IsLocationEnabled");
     int32_t state = DEFAULT_SWITCH_STATE;
-    int userId = CommonUtils::GetUserIdByUid(IPCSkeleton::GetCallingUid());
+    int userId = CommonUtils::GetUserIdByUid(IPCSkeleton::GetCallingAppUid());
     state = LocationDataRdbManager::GetSwitchStateFromSysparaForUser(userId);
     if (state == DISABLED || state == ENABLED) {
         return (state == ENABLED);
@@ -198,7 +198,7 @@ bool LocatorImpl::RegisterSwitchCallback(const sptr<IRemoteObject>& callback, pi
     }
     AppIdentity appIdentity;
     appIdentity.SetTokenId(IPCSkeleton::GetCallingTokenID());
-    appIdentity.SetUid(IPCSkeleton::GetCallingUid());
+    appIdentity.SetAppUid(IPCSkeleton::GetCallingAppUid());
     return locationDataManager_->RegisterSwitchCallback(callback, appIdentity) == ERRCODE_SUCCESS;
 }
 
@@ -301,7 +301,7 @@ bool LocatorImpl::RegisterCountryCodeCallback(const sptr<IRemoteObject>& callbac
     }
     AppIdentity identity;
     identity.SetPid(IPCSkeleton::GetCallingPid());
-    identity.SetUid(IPCSkeleton::GetCallingUid());
+    identity.SetAppUid(IPCSkeleton::GetCallingAppUid());
     identity.SetTokenId(IPCSkeleton::GetCallingTokenID());
     identity.SetTokenIdEx(IPCSkeleton::GetCallingFullTokenID());
     identity.SetFirstTokenId(IPCSkeleton::GetFirstTokenID());
@@ -647,7 +647,7 @@ LocationErrCode LocatorImpl::IsLocationEnabledV9(bool &isEnabled)
 {
     LBSLOGD(LOCATOR_STANDARD, "LocatorImpl::IsLocationEnabledV9()");
     int32_t state = DEFAULT_SWITCH_STATE;
-    int userId = CommonUtils::GetUserIdByUid(IPCSkeleton::GetCallingUid());
+    int userId = CommonUtils::GetUserIdByUid(IPCSkeleton::GetCallingAppUid());
     state = LocationDataRdbManager::GetSwitchStateFromSysparaForUser(userId);
     if (state == DISABLED || state == ENABLED) {
         isEnabled = (state == ENABLED);
@@ -819,7 +819,7 @@ LocationErrCode LocatorImpl::RegisterSwitchCallbackV9(const sptr<IRemoteObject>&
     }
     AppIdentity appIdentity;
     appIdentity.SetTokenId(IPCSkeleton::GetCallingTokenID());
-    appIdentity.SetUid(IPCSkeleton::GetCallingUid());
+    appIdentity.SetAppUid(IPCSkeleton::GetCallingAppUid());
     return locationDataManager_->
         RegisterSwitchCallback(callback, appIdentity);
 }
@@ -938,7 +938,7 @@ LocationErrCode LocatorImpl::RegisterCountryCodeCallbackV9(const sptr<IRemoteObj
     }
     AppIdentity identity;
     identity.SetPid(IPCSkeleton::GetCallingPid());
-    identity.SetUid(IPCSkeleton::GetCallingUid());
+    identity.SetAppUid(IPCSkeleton::GetCallingAppUid());
     identity.SetTokenId(IPCSkeleton::GetCallingTokenID());
     identity.SetTokenIdEx(IPCSkeleton::GetCallingFullTokenID());
     identity.SetFirstTokenId(IPCSkeleton::GetFirstTokenID());

@@ -17,7 +17,7 @@
 
 namespace OHOS {
 const int DEFAULT_CODE = 0;
-pid_t IPCSkeleton::GetCallingUid()
+pid_t IPCSkeleton::GetCallingAppUid()
 {
     return DEFAULT_CODE;
 }
