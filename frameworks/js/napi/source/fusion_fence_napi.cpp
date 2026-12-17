@@ -306,7 +306,7 @@ static bool ParseWifiMacAddresses(napi_env env, napi_value featureValue, Wireles
         }
         std::regex macRegex("^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$");
         if (!std::regex_match(mac, macRegex)) {
-            LBSLOGE(FUSION_FENCE, "invalid mac format at index %{public}u: %{public}s", j, mac.c_str());
+            LBSLOGE(FUSION_FENCE, "invalid mac format at index %{public}u", j);
             return false;
         }
         feature.mac.push_back(mac);
