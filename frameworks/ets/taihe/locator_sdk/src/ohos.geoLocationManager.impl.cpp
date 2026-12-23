@@ -216,10 +216,12 @@ bool IsCachedGnssServiceSupported()
     requestConfig->SetFixNumber(1);
     if (!IsRequestConfigValid(requestConfig)) {
         Util::ThrowBussinessError(LocationErrCode::ERRCODE_INVALID_PARAM);
+        return result;
     }
     auto singleLocatorCallbackHost = CreateSingleLocationCallbackHost();
     if (singleLocatorCallbackHost == nullptr) {
         Util::ThrowBussinessError(LocationErrCode::ERRCODE_SERVICE_UNAVAILABLE);
+        return result;
     }
     singleLocatorCallbackHost->SetLocationPriority(GetCurrentLocationType(requestConfig));
 
@@ -265,10 +267,12 @@ bool IsCachedGnssServiceSupported()
     requestConfig->SetFixNumber(1);
     if (!IsRequestConfigValid(requestConfig)) {
         Util::ThrowBussinessError(LocationErrCode::ERRCODE_INVALID_PARAM);
+        return result;
     }
     auto singleLocatorCallbackHost = CreateSingleLocationCallbackHost();
     if (singleLocatorCallbackHost == nullptr) {
         Util::ThrowBussinessError(LocationErrCode::ERRCODE_SERVICE_UNAVAILABLE);
+        return result;
     }
     singleLocatorCallbackHost->SetLocationPriority(GetCurrentLocationType(requestConfig));
 
@@ -652,7 +656,6 @@ void RemoveGnssGeofenceSync(int32_t geofenceId)
     }
     auto singleLocatingRequiredDataCallbackHost =
         OHOS::sptr<LocatingRequiredDataCallbackTaihe>(new LocatingRequiredDataCallbackTaihe());
-    g_taiheLocatingRequiredDataCallbackMap.push_back(singleLocatingRequiredDataCallbackHost);
     auto locatingRequiredDataCallback =
         OHOS::sptr<ILocatingRequiredDataCallback>(singleLocatingRequiredDataCallbackHost);
     LocationErrCode errorCode =
