@@ -133,7 +133,7 @@ static void CleanUp(void* data)
 #ifdef ENABLE_NAPI_MANAGER
     OffAllLocatingRequiredDataChangeCallback(that->env_);
     OffAllBluetoothScanResultChangeCallback(that->env_);
-#else
+#endif
     napi_delete_reference(that->env_, that->ref_);
     that->env_ = nullptr;
     that->ref_ = nullptr;
