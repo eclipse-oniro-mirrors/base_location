@@ -403,7 +403,7 @@ void DisableLocationMock()
     if (!IsLocationEnabled()) {
         Util::ThrowBussinessError(LocationErrCode::ERRCODE_SWITCH_OFF);
     }
-    LocationErrCode errorCode = Locator::GetInstance()->EnableLocationMockV9();
+    LocationErrCode errorCode = Locator::GetInstance()->DisableLocationMockV9();
     if (errorCode != ERRCODE_SUCCESS) {
         Util::ThrowBussinessError(errorCode);
     }
