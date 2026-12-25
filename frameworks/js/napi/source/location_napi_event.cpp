@@ -130,6 +130,10 @@ static void CleanUp(void* data)
     OffAllNmeaMessageChangeCallback(that->env_);
     OffAllCachedGnssLocationsReportingCallback(that->env_);
     OffAllCountryCodeChangeCallback(that->env_);
+#ifdef ENABLE_NAPI_MANAGER
+    OffAllLocatingRequiredDataChangeCallback(that->env_);
+    OffAllBluetoothScanResultChangeCallback(that->env_);
+#endif
     napi_delete_reference(that->env_, that->ref_);
     that->env_ = nullptr;
     that->ref_ = nullptr;
@@ -1811,6 +1815,7 @@ bool OffLocationErrorCallback(const napi_env& env, const napi_value& handler)
             return false;
         }
         g_locationErrorCallbackHosts.DeleteCallback(env, handler);
+        locationErrorCallbackHost->DeleteHandler();
         locationErrorCallbackHost = nullptr;
         return true;
     }

@@ -652,7 +652,6 @@ void RemoveGnssGeofenceSync(int32_t geofenceId)
     }
     auto singleLocatingRequiredDataCallbackHost =
         OHOS::sptr<LocatingRequiredDataCallbackTaihe>(new LocatingRequiredDataCallbackTaihe());
-    g_taiheLocatingRequiredDataCallbackMap.push_back(singleLocatingRequiredDataCallbackHost);
     auto locatingRequiredDataCallback =
         OHOS::sptr<ILocatingRequiredDataCallback>(singleLocatingRequiredDataCallbackHost);
     LocationErrCode errorCode =
