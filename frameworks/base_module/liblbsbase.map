@@ -1,0 +1,18 @@
+{
+  global:
+    __cfi_check;
+    _ZTV*;
+    _ZTT*;
+    _ZTC*;
+    _ZTI*;
+    _ZTS*;
+    extern "C++" {
+      OHOS::Location::Location::*;
+      OHOS::Location::RequestConfig::*;
+      OHOS::Location::SatelliteStatus::*;
+      OHOS::Location::LocationSaLoadManager::*;
+      OHOS::Location::LocationSaLoadCallback::*;
+    };
+  local:
+    *;
+};

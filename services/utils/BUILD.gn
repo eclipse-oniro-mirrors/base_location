@@ -52,7 +52,7 @@ ohos_shared_library("lbsresources") {
     "-ffunction-sections",
     "-fdata-sections",
   ]
-
+  version_script = "liblbsresources.map"
   part_name = "location"
   subsystem_name = "location"
 }

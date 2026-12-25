@@ -25,6 +25,8 @@ config("lbs_base_module_config") {
 ohos_shared_library("lbsbase_module") {
   public_configs = [ ":lbs_base_module_config" ]
 
+  version_script = "liblbsbase.map"
+
   sources = [
     "$LOCATION_ROOT_DIR/frameworks/base_module/source/location.cpp",
     "$LOCATION_ROOT_DIR/frameworks/base_module/source/location_sa_load_manager.cpp",

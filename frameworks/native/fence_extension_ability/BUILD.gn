@@ -73,6 +73,8 @@ ohos_shared_library("fence_extension_ability") {
 
   external_deps = fence_extension_ability_external_deps
 
+  version_script = "libfence_extension_ability_version_script.txt"
+
   relative_install_dir = "extensionability/"
 
   subsystem_name = "location"
@@ -90,10 +92,7 @@ ohos_shared_library("fence_extension_ability") {
     "-fno-rtti",
   ]
 
-  ldflags = [
-    "-fPIC",
-    "-Wl,-E",
-  ]
+  ldflags = [ "-fPIC" ]
 
   branch_protector_ret = "pac_ret"
 }

@@ -1,13 +1,39 @@
+# Used to control the export of dynamic library symbols.
+# KEEP: public ABI - LocatorImpl full class (interfaces/inner_api/include/locator_impl.h,
+#       wildcard per sdk_lite precedent), Locator::GetInstance, CountryCodeManager::GetInstance,
+#       DistrictInfoCallbackHost family (public API signature type; its vtable/VTT are
+#       referenced by external consumers via inline construction), LocatorCallbackHost family
+#       (public base class derived by external consumers such as fence_extension, so its
+#       methods/vtable/VTT/construction vtables must stay exported), LocatingRequiredDataCallbackHost
+#       (constructed directly by liblocation_framework_ext), LocationSwitch/CountryCode
+#       CallbackHost families (public base classes derived by external consumers such as
+#       libservicebroker_location, so their methods/vtable/VTT/construction vtables must
+#       stay exported), and the CFI check entry.
+# HIDE (local): DelayedRefSingleton
+#       telephony inline WEAK copies (authoritative in telephony libs), duplicate
+#       LocationDataManager::GetInstance (authoritative copy in liblocator_sdk_lite),
+#       thunks and internal WEAK vtables.
 {
   global:
-    "*LocatorImpl*";
-    "*GetInstance*";
-    "*LocatorProxy*";
-    "*LocationSwitchCallbackHost*";
+    __cfi_check;
     "*LocatorCallbackHost*";
-    "*CountryCodeCallbackHost*";
     "*LocatingRequiredDataCallbackHost*";
-    "*DistrictInfoCallbackHost*";
+    "*LocationSwitchCallbackHost*";
+    "*CountryCodeCallbackHost*";
+    extern "C++" {
+      OHOS::Location::CountryCodeManager::GetInstance*;
+      OHOS::Location::Locator::GetInstance*;
+      OHOS::Location::LocatorImpl::*;
+      OHOS::Location::DistrictInfoCallbackHost::*;
+      "vtable for OHOS::Location::DistrictInfoCallbackHost";
+      "VTT for OHOS::Location::DistrictInfoCallbackHost";
+      "construction vtable for OHOS::IRemoteObject-in-OHOS::Location::DistrictInfoCallbackHost";
+      "construction vtable for OHOS::Location::IDistrictInfoCallback-in-OHOS::Location::DistrictInfoCallbackHost";
+      "construction vtable for OHOS::IPCObjectStub-in-OHOS::Location::DistrictInfoCallbackHost";
+      "construction vtable for OHOS::IRemoteStub<OHOS::Location::IDistrictInfoCallback>-in-OHOS::Location::DistrictInfoCallbackHost";
+      "construction vtable for OHOS::IRemoteBroker-in-OHOS::Location::DistrictInfoCallbackHost";
+      "construction vtable for OHOS::Parcelable-in-OHOS::Location::DistrictInfoCallbackHost";
+    };
   local:
     *;
 };

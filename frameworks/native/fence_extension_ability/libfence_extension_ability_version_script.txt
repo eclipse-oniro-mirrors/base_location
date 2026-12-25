@@ -1,6 +1,26 @@
-1.0 {
+{
   global:
-    *;
+    OHOS_EXTENSION_GetExtensionModule;
+    __cfi_check;
+    extern "C++" {
+      # ---- public API declared in include/ headers ----
+      # FenceExtension{,Context,Stub,StubImpl,ModuleLoader} members are all public API
+      OHOS::Location::FenceExtension*;
+      OHOS::Location::JsFenceExtensionContext::*;
+      OHOS::Location::JsFenceExtension::JsFenceExtension*;
+      OHOS::Location::JsFenceExtension::~JsFenceExtension*;
+      "OHOS::Location::JsFenceExtension::Create(*";
+      OHOS::Location::JsFenceExtension::Init*;
+      OHOS::Location::JsFenceExtension::On*;
+      # ---- CFI cross-DSO required vtable family ----
+      "vtable for OHOS::Location::FenceExtension*";
+      "vtable for OHOS::Location::JsFenceExtension*";
+      "VTT for OHOS::Location::FenceExtension*";
+      "construction vtable for *OHOS::Location::FenceExtension*";
+      # ---- Singleton entity (conservative, REVIEW) ----
+      "OHOS::Singleton<OHOS::Location::FenceExtensionModuleLoader>::instance_*";
+      "guard variable for OHOS::Singleton<OHOS::Location::FenceExtensionModuleLoader>::instance_*";
+    };
   local:
     *;
 };

@@ -74,7 +74,64 @@ ohos_shared_library("locator_agent") {
     defines += [ "EMULATOR_ENABLED" ]
   }
 
+  # Used to control the export of dynamic library symbols.
+  version_script = "liblocator_agent.map"
+
   innerapi_tags = [ "platformsdk" ]
+  part_name = "location"
+  subsystem_name = "location"
+}
+
+ohos_static_library("locator_agent_static") {
+  public_configs = [
+    ":locator_agent_config",
+    "$LOCATION_NATIVE_DIR/locator_sdk:locator_interface_config",
+  ]
+ 
+  sources = [
+    "$LOCATION_ROOT_DIR/frameworks/native/locator_agent/source/locator_agent.cpp",
+    "$LOCATION_ROOT_DIR/frameworks/native/locator_agent/source/native_location_callback_host.cpp",
+    "$LOCATION_ROOT_DIR/frameworks/native/locator_agent/source/native_nmea_callback_host.cpp",
+    "$LOCATION_ROOT_DIR/frameworks/native/locator_agent/source/native_sv_callback_host.cpp",
+  ]
+ 
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+    cfi_vcall_icall_only = true
+  }
+ 
+  branch_protector_ret = "pac_ret"
+ 
+  deps = [
+    "$LOCATION_COMMON_DIR:lbsservice_common",
+    "$LOCATION_NATIVE_DIR/locator_sdk:liblocator_interface_proxy",
+    "$LOCATION_ROOT_DIR/frameworks/base_module:lbsbase_module",
+  ]
+ 
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "ipc:ipc_single",
+    "samgr:samgr_proxy",
+  ]
+ 
+  ldflags = [
+    "-Wl,--as-needed",
+    "-Wl,--gc-sections",
+  ]
+ 
+  cflags_cc = [
+    "-ffunction-sections",
+    "-fdata-sections",
+  ]
+ 
+  defines = []
+  if (is_emulator) {
+    defines += [ "EMULATOR_ENABLED" ]
+  }
+ 
   part_name = "location"
   subsystem_name = "location"
 }

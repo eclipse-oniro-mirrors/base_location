@@ -92,6 +92,8 @@ idl_gen_interface("locator_interface") {
   log_tag = "Locator"
   part_name = "location"
   subsystem_name = "location"
+  client_version_script = "client.map"
+  server_version_script = "server.map"
 }
 
 local_base_sources = [
