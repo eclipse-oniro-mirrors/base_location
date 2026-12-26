@@ -55,7 +55,7 @@ int CachedLocationsCallback::OnRemoteRequest(
         case Location::ICachedLocationsCallback::RECEIVE_CACHED_LOCATIONS_EVENT: {
             int size = data.ReadInt32();
             if (size > 0 && size < Location::MAXIMUM_CACHE_LOCATIONS) {
-                std::vector<std::unique_ptr<Location::Location>> locations(size);
+                std::vector<std::unique_ptr<Location::Location>> locations;
                 for (int i = 0; i < size; i++) {
                     locations.push_back(Location::Location::UnmarshallingMakeUnique(data));
                 }
