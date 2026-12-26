@@ -395,6 +395,7 @@ void EnableLocationMock()
 {
     if (!IsLocationEnabled()) {
         Util::ThrowBussinessError(LocationErrCode::ERRCODE_SWITCH_OFF);
+        return;
     }
     LocationErrCode errorCode = Locator::GetInstance()->EnableLocationMockV9();
     if (errorCode != ERRCODE_SUCCESS) {
@@ -406,8 +407,9 @@ void DisableLocationMock()
 {
     if (!IsLocationEnabled()) {
         Util::ThrowBussinessError(LocationErrCode::ERRCODE_SWITCH_OFF);
+        return;
     }
-    LocationErrCode errorCode = Locator::GetInstance()->EnableLocationMockV9();
+    LocationErrCode errorCode = Locator::GetInstance()->DisableLocationMockV9();
     if (errorCode != ERRCODE_SUCCESS) {
         Util::ThrowBussinessError(errorCode);
     }
@@ -417,6 +419,7 @@ void SetMockedLocations(::ohos::geoLocationManager::LocationMockConfig const& co
 {
     if (!IsLocationEnabled()) {
         Util::ThrowBussinessError(LocationErrCode::ERRCODE_SWITCH_OFF);
+        return;
     }
     std::vector<std::shared_ptr<Location>> locations;
     for (auto it = config.locations.begin(); it != config.locations.end(); ++it) {
